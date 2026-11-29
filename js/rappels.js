@@ -52,7 +52,7 @@ TDA.rappels = (function () {
     if (TDA.app) TDA.app.afficherBandeau(titre);
   }
 
-  // Petit rappel AVANT l'heure d'une tâche récurrente (« Dans 1 h »).
+  // Petit rappel AVANT l'heure du rappel (« Dans 1 h »).
   async function notifierAvant(tache, minutes) {
     const delai = minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
     const titre = '🔔 Dans ' + delai + ' : ' + tache.titre;
@@ -68,11 +68,12 @@ TDA.rappels = (function () {
     if (TDA.app) TDA.app.afficherBandeau(titre);
   }
 
-  // Les rappels "avant l'heure" des tâches récurrentes (1 h avant, 15 min
+  // Les rappels "avant l'heure" de toutes les tâches (1 h avant, 15 min
   // avant : voir config.js). On note dans la tâche ceux déjà faits, sous la
   // forme "date du rappel|minutes", pour ne pas les refaire.
   function verifierAvant(tache, maintenant) {
-    if (!tache.recurrence) return false;
+    // Tâche reportée (« Pas maintenant ») : pas de rappel « avant » en plus.
+    if (tache.reporteJusqua && tache.reporteJusqua === tache.rappel) return false;
     const heure = new Date(tache.rappel);
     if (heure <= maintenant) return false;
     // On ne garde que les marques du rappel actuel (les anciennes ne servent plus).
@@ -80,7 +81,7 @@ TDA.rappels = (function () {
     let modifie = faits.length !== (tache.preRappelsFaits || []).length;
     // Du plus tôt au plus tard ; si plusieurs sont dus (appli rouverte tard),
     // on ne montre que le plus proche de l'heure.
-    const dus = TDA.config.RECURRENCE.PRE_RAPPELS_MINUTES
+    const dus = TDA.config.PRE_RAPPELS_MINUTES
       .filter(m => heure - m * 60000 <= maintenant && !faits.includes(tache.rappel + '|' + m))
       .sort((a, b) => a - b);
     if (dus.length) {

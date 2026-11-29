@@ -38,6 +38,15 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 | 22 | Widget | D'accord ; **confidentialité : il faut ouvrir l'appli pour voir la tâche** | Widget sans titre de tâche (pas de réglage pour l'afficher, ou masqué par défaut). |
 | 23 | iPhone | Oui, identifiant Apple fourni | Adresse dans l'Excel (dossier local) ; à inviter dans TestFlight. |
 
+### 📱 29/11 soir — retour de Max (APK 1.17) → `tda-v24`, APK 1.18
+- ✅ Déverrouillage par **empreinte** : fonctionne.
+- ℹ️ **Visage impossible sur le Xiaomi** : comme la plupart des Android (hors Pixel et quelques autres), le déverrouillage par visage de MIUI est jugé trop peu sûr par Android pour être prêté aux applis (classe « pratique », pas « biométrie »). Aucune appli ne peut l'utiliser : rien à corriger de notre côté. Sur iPhone, Face ID sera utilisable (version TestFlight).
+- ✅ Widget : affiche le bon nombre de tâches.
+- ❌ → corrigé : **pas de rappel 1 h avant** pour une tâche simple « test » à 20 h. Les rappels « Dans 1 h / Dans 15 min » n'existaient que pour les tâches récurrentes. **Désormais pour toutes les tâches qui ont un rappel**, sauf une tâche reportée avec « Pas maintenant ». Réglage déplacé : `PRE_RAPPELS_MINUTES` (en haut de `js/config.js`, plus dans `RECURRENCE`).
+- **Rappel facultatif** (décision de Max) : « 🔔 Me le rappeler (facultatif) », champ vide pour une nouvelle tâche ; boutons « Dans 15 min », « Dans 1 h », « À 18 h », « Demain 9 h » et nouveau « Pas de rappel ». Toujours nécessaire pour une tâche qui se répète. `RAPPEL_PAR_DEFAUT_MINUTES` supprimé. ⚠️ Change le principe « rappel obligatoire » (article de référence) : à signaler à Learnhavior.
+- Testé dans Chrome : tâche sans rappel créée et affichée, boutons, liste Android (tâche simple : 1 h + 15 min avant ; tâche reportée : rien en plus), rappel « Dans 1 h » appli ouverte.
+- À vérifier sur le Xiaomi : une tâche simple à H+2 doit sonner à H+1 (« Dans 1 h »), H+1 h 45 (« Dans 15 min ») puis H+2.
+
 ### 🐞 29/11 matin — bug trouvé grâce au message d'erreur (`tda-v23`, APK 1.17)
 - Sur le téléphone, ⚙️ affichait « Indisponible : window.Capacitor.registerPlugin is not a function ». Cause : dans l'APK (sans paquet JavaScript de Capacitor), `registerPlugin` n'existe pas. **Corrigé** dans `js/natif.js` (`maison()`) : on passe par `Capacitor.Plugins.NomDeLOutil`, sinon par `Capacitor.nativePromise(…)`. Testé en simulant les deux cas, sans `registerPlugin`.
 - Le **widget** passait par le même chemin : il n'a probablement jamais reçu le nombre de tâches (il affichait sans doute « Ouvrir l'appli pour commencer »), et l'erreur pouvait interrompre l'affichage de la fin de la liste. Corrigé + protégé (`try/catch` : un souci de widget n'empêche plus jamais l'appli de s'afficher).
@@ -126,7 +135,7 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 - Format : PWA (site installable), HTML/CSS/JS sans framework.
 - Stockage des tâches : sur l'appareil uniquement (localStorage) ; comptes peut-être en phase 3.
 - Priorisation : article « Comment prioriser ses tâches avec un TDAH » (le-tdah-au-quotidien.com), avec la matrice d'Eisenhower (② important passe avant ③ urgent seul).
-- Rappel obligatoire ; « Nouveau » automatique (moins de 48 h).
+- ~~Rappel obligatoire~~ → **rappel facultatif** (29/11) ; « Nouveau » automatique (moins de 48 h).
 - Hébergement de l'appli : GitHub Pages, dépôt `Madix-Sanzeu/Tout-Dans-L-Agenda`, adresse https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/
 - Rappels appli fermée : notifications push via un projet Supabase dédié « TDA » (`qcnxjmmcrxrnjnrzcqrn`, Paris), dans l'organisation « madix's Org », séparé de « Max Kompte ».
 - Don : ~~décision repoussée~~ → **28/11 : appli à 1,99 € + don Tipeee** (voir le retour de Learnhavior ; conformité aux règles des stores à vérifier). `LIEN_DON` vide = bouton caché.

@@ -45,10 +45,9 @@ TDA.config = {
   NOUVEAU: { id: 'nouveau', nom: 'Nouveau', emoji: '✨', couleur: '#1c7ed6' },
   NOUVEAU_DUREE_HEURES: 48,
 
-  /* ---------- Le rappel (OBLIGATOIRE) ----------
-     Chaque tâche doit avoir un rappel. Valeur proposée par défaut
-     quand on crée une tâche : dans RAPPEL_PAR_DEFAUT_MINUTES. */
-  RAPPEL_PAR_DEFAUT_MINUTES: 60,
+  /* ---------- Le rappel : FACULTATIF (décision du 29/11) ----------
+     Champ vide pour une nouvelle tâche ; les boutons « Dans 15 min »,
+     « Dans 1 h »… du formulaire le remplissent en un geste. */
 
   /* ---------- Les tâches récurrentes (anniversaires, médicaments…) ----------
      Voir js/recurrence.js pour le calcul des dates. */
@@ -57,9 +56,6 @@ TDA.config = {
     // rappel (ici 1 h avant, demande de Learnhavior). Le reste du temps,
     // elle attend dans la zone repliable « Récurrentes à venir ».
     AFFICHER_AVANT_MINUTES: 60,
-    // Petits rappels AVANT l'heure (en minutes) : « Dans 1 h : … » puis
-    // « Dans 15 min : … », en plus du rappel à l'heure. Mettre [] pour aucun.
-    PRE_RAPPELS_MINUTES: [60, 15],
     // Pour que les rappels arrivent même si l'appli n'est pas rouverte,
     // on envoie à l'avance au serveur les prochaines dates :
     PUSH_NOMBRE: 14,   // au plus 14 dates par tâche...
@@ -154,6 +150,11 @@ TDA.config = {
 
   // Le moment spécial "N'importe quand" : ses tâches sont toujours visibles.
   MOMENT_PARTOUT: { id: 'partout', nom: "N'importe quand", emoji: '🕒', couleur: '#868e96' },
+
+  // Petits rappels AVANT l'heure du rappel (en minutes), pour TOUTES les
+  // tâches qui ont un rappel : « Dans 1 h : … » puis « Dans 15 min : … ».
+  // Pas pour une tâche reportée avec « Pas maintenant ». Mettre [] pour aucun.
+  PRE_RAPPELS_MINUTES: [60, 15],
 
   // "Pas maintenant" : les choix proposés pour repousser une tâche
   // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.

@@ -170,14 +170,15 @@
       </label>
 
       <label class="champ">
-        <span>🔔 Me le rappeler (obligatoire)</span>
-        <input id="champ-rappel" name="rappel" type="datetime-local" required>
+        <span>🔔 Me le rappeler (facultatif)</span>
+        <input id="champ-rappel" name="rappel" type="datetime-local">
       </label>
       <div class="raccourcis">
         <button type="button" data-rappel="15">Dans 15 min</button>
         <button type="button" data-rappel="60">Dans 1 h</button>
         <button type="button" data-rappel="soir">À 18 h</button>
         <button type="button" data-rappel="demain">Demain 9 h</button>
+        <button type="button" data-rappel="aucun">Pas de rappel</button>
       </div>
 
       <!-- La répétition : la règle part de la date du rappel ci-dessus.

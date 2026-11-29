@@ -124,7 +124,7 @@ Dans l'appli, le bouton « Pourquoi ? » d'une tâche affiche ce détail.
 
 **Autres règles de l'article reprises dans l'appli :**
 - **« Nouveau » est automatique** : une tâche créée depuis moins de 48 h (`NOUVEAU_DUREE_HEURES`).
-- **Le rappel est obligatoire** : le formulaire propose d'office « dans 1 h », et « Pas maintenant » reprogramme le rappel à la fin du report.
+- **Le rappel est facultatif** (depuis le 29/11) : le champ est vide pour une nouvelle tâche, les boutons « Dans 15 min », « Dans 1 h »… le remplissent en un geste ; « Pas de rappel » le vide. Il reste nécessaire pour une tâche qui se répète. « Pas maintenant » reprogramme le rappel à la fin du report.
 - **La durée est affichée avec un tiers de marge** (`MARGE_DUREE`).
 - **Découper en étapes** : une zone « une étape par ligne », cochables sur la carte « Maintenant ». L'appli suggère de découper toute tâche d'une heure ou plus.
 - **Un verbe d'action** : c'est rappelé dans le formulaire.
@@ -221,8 +221,8 @@ Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans 
 
 `natif.js` programme les rappels avec la même liste que celle envoyée au serveur dans la version web (`TDA.push.rappelsAVenir()`). À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
 
-### Les rappels « avant l'heure » (tâches récurrentes)
-Pour une tâche récurrente (médicament…), en plus du rappel à l'heure, Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`RECURRENCE.PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+### Les rappels « avant l'heure »
+Pour toute tâche qui a un rappel (sauf une tâche reportée avec « Pas maintenant »), en plus du rappel à l'heure, Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
 
 ⚠️ Les deux versions ne partagent pas leurs tâches : chacune a sa propre mémoire. Pour passer de l'une à l'autre, on fait **Sauvegarder** d'un côté, puis **Restaurer** de l'autre.
 
@@ -285,9 +285,8 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 | Changer l'importance d'un critère | `js/config.js` → `POIDS` | Modifier le nombre |
 | Changer quand une tâche devient urgente toute seule | `js/config.js` → `REGLES` | Modifier les nombres de jours ou de minutes |
 | Changer la durée pendant laquelle une tâche est « Nouvelle » | `js/config.js` | `NOUVEAU_DUREE_HEURES` |
-| Changer le rappel proposé par défaut | `js/config.js` | `RAPPEL_PAR_DEFAUT_MINUTES` |
 | Changer les choix de « Pas maintenant » (1 h, 3 h…) | `js/config.js` | `REPORTS_MINUTES` (en minutes) |
-| Changer les rappels « avant l'heure » des tâches récurrentes | `js/config.js` → `RECURRENCE` | `PRE_RAPPELS_MINUTES` (`[60, 15]` ; `[]` = aucun) et `AFFICHER_AVANT_MINUTES` |
+| Changer les rappels « avant l'heure » | `js/config.js` | `PRE_RAPPELS_MINUTES` (`[60, 15]` ; `[]` = aucun) ; pour l'apparition des tâches récurrentes : `RECURRENCE.AFFICHER_AVANT_MINUTES` |
 | Changer le délai avant de reverrouiller | `js/config.js` | `VERROU_APRES_MINUTES` |
 | Afficher le bouton de don | `js/config.js` | Mettre l'adresse dans `LIEN_DON` |
 | Changer une couleur générale | `css/style.css` | Variables au début du fichier (`--principal`, `--fond`…) |

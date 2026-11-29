@@ -113,18 +113,18 @@ TDA.push = (function () {
   // Ne garde que ce que le serveur a besoin de savoir : les rappels À VENIR.
   // Pour une tâche RÉCURRENTE, on envoie aussi les prochaines dates à l'avance :
   // ainsi le rappel du médicament de demain arrive même si l'appli n'a pas été rouverte.
-  // avecAvance = true (appli Android) : on ajoute, pour les tâches récurrentes,
-  // les petits rappels AVANT l'heure (config RECURRENCE.PRE_RAPPELS_MINUTES),
+  // avecAvance = true (appli Android) : on ajoute les petits rappels AVANT
+  // l'heure (config PRE_RAPPELS_MINUTES), sauf pour une tâche reportée,
   // avec un champ "avant" (en minutes). Le serveur web ne les reçoit pas.
   function rappelsAVenir(taches, masquerTitres, avecAvance = false) {
     const maintenant = new Date();
     const R = TDA.config.RECURRENCE;
     const liste = [];
     // Ajoute un rappel, et ses rappels "avant" si demandé.
-    const ajouter = (tacheId, quand, titre, recurrente) => {
+    const ajouter = (tacheId, quand, titre, avecAvant) => {
       liste.push({ tacheId, quand, titre });
-      if (!avecAvance || !recurrente) return;
-      for (const avant of R.PRE_RAPPELS_MINUTES) {
+      if (!avecAvance || !avecAvant) return;
+      for (const avant of TDA.config.PRE_RAPPELS_MINUTES) {
         const date = new Date(new Date(quand).getTime() - avant * 60000);
         if (date > maintenant) liste.push({ tacheId: tacheId + '@' + avant, quand: date.toISOString(), titre, avant });
       }
@@ -133,7 +133,8 @@ TDA.push = (function () {
       if (t.faiteLe || !t.rappel) continue;
       const titre = masquerTitres ? null : t.titre.slice(0, 140);
       if (!t.rappelEnvoye && new Date(t.rappel) > maintenant) {
-        ajouter(t.id, t.rappel, titre, Boolean(t.recurrence));
+        // Tâche reportée (« Pas maintenant ») : pas de « Dans 1 h » en plus.
+        ajouter(t.id, t.rappel, titre, t.reporteJusqua !== t.rappel);
       }
       if (t.recurrence) {
         // Chaque date a son propre identifiant : "idDeLaTache~1", "~2"...

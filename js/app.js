@@ -510,10 +510,9 @@ TDA.app = (function () {
     // Les repères d'échéance (« Aujourd'hui », « Cette semaine »...)
     $('raccourcis-echeance').innerHTML = TDA.config.HORIZONS
       .map(h => `<button type="button" data-horizon="${h.id}">${h.nom}</button>`).join('');
-    // Rappel OBLIGATOIRE : pour une nouvelle tâche (ou un rappel déjà passé),
-    // on propose d'office une heure, que l'utilisateur peut changer.
-    const rappelPropose = new Date(Date.now() + TDA.config.RAPPEL_PAR_DEFAUT_MINUTES * 60000).toISOString();
-    $('champ-rappel').value = versChampDate(t && !t.rappelEnvoye && t.rappel ? t.rappel : rappelPropose);
+    // Rappel FACULTATIF (décision du 29/11) : vide pour une nouvelle tâche ;
+    // les boutons « Dans 15 min », « Dans 1 h »… le remplissent en un geste.
+    $('champ-rappel').value = t && !t.rappelEnvoye && t.rappel ? versChampDate(t.rappel) : '';
     afficherRepetition(t ? t.recurrence : null);
     // "Répéter" ne sert qu'à personnaliser une tâche existante :
     // pour en créer une, il y a l'assistant « 🔁 Rappel récurrent ».
@@ -532,9 +531,10 @@ TDA.app = (function () {
     evenement.preventDefault(); // empêche le rechargement de la page
     const titre = $('champ-titre').value.trim();
     if (!titre) return;
-    // Pas de rappel = pas d'enregistrement (le champ est aussi "required" dans le HTML).
-    if (!$('champ-rappel').value) {
-      afficherBandeau('Un rappel est obligatoire : choisis quand y repenser.');
+    // Le rappel est facultatif… sauf pour une tâche qui se répète :
+    // ses dates sont calculées à partir de l'heure du rappel.
+    if (!$('champ-rappel').value && $('champ-repetition').value) {
+      afficherBandeau('Pour répéter une tâche, choisis l\'heure de son rappel.');
       $('champ-rappel').focus();
       return;
     }
@@ -854,6 +854,7 @@ TDA.app = (function () {
 
   // Les boutons "Dans 15 min", "Dans 1 h", "Demain 9 h", "Aucun"
   function raccourciRappel(valeur) {
+    if (valeur === 'aucun') { $('champ-rappel').value = ''; return; }
     let d = new Date();
     if (valeur === 'soir') { d.setHours(18, 0, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); }
     else if (valeur === 'demain') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
