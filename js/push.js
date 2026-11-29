@@ -169,10 +169,10 @@ TDA.push = (function () {
   // 1. ACTIVER (appelé par le bouton dans les réglages)
   async function activer(taches, masquerTitres) {
     if (!serveurConfigure()) throw new Error('Le serveur de notifications n\'est pas encore configuré.');
-    if (!compatible()) throw new Error('Ce navigateur ne gère pas les notifications push. Sur iPhone, ajoutez d\'abord l\'appli à l\'écran d\'accueil.');
+    if (!compatible()) throw new Error('Ce navigateur ne gère pas les notifications push. Sur iPhone, ajoute d\'abord l\'appli à l\'écran d\'accueil.');
 
     const permission = await Notification.requestPermission();
-    if (permission !== 'granted') throw new Error('Notifications refusées : autorisez-les dans les réglages du téléphone.');
+    if (permission !== 'granted') throw new Error('Notifications refusées : autorise-les dans les réglages du téléphone.');
 
     try {
       await enregistrer(taches, masquerTitres);
@@ -273,7 +273,7 @@ TDA.push = (function () {
     const etat = lireEtat();
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-      throw new Error('Le téléphone refuse les notifications : autorisez-les pour TDA dans ses réglages, puis réessayez.');
+      throw new Error('Le téléphone refuse les notifications : autorise-les pour TDA dans ses réglages, puis réessaie.');
     }
     await enregistrer(taches, etat ? etat.masquerTitres : false);
     noterSynchro(true, 'Rappels réactivés');

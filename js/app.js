@@ -241,7 +241,7 @@ TDA.app = (function () {
       $('maintenant').innerHTML = `
         <div class="carte-vide">
           <strong>${aFaire.length ? 'Rien pour ce moment-ci 🎉' : 'Aucune tâche pour l\'instant'}</strong>
-          ${aFaire.length ? 'Profitez-en, ou cochez « Tous les moments ».' : 'Ajoutez la première avec le bouton ci-dessous.'}
+          ${aFaire.length ? 'Profites-en, ou coche « Tous les moments ».' : 'Ajoute la première avec le bouton ci-dessous.'}
           ${etat.taches.length ? '' : '<p><button class="bouton-secondaire" data-action="exemple">👀 Voir un exemple</button></p>'}
         </div>`;
     }
@@ -534,7 +534,7 @@ TDA.app = (function () {
     if (!titre) return;
     // Pas de rappel = pas d'enregistrement (le champ est aussi "required" dans le HTML).
     if (!$('champ-rappel').value) {
-      afficherBandeau('Un rappel est obligatoire : choisissez quand y repenser.');
+      afficherBandeau('Un rappel est obligatoire : choisis quand y repenser.');
       $('champ-rappel').focus();
       return;
     }
@@ -959,7 +959,7 @@ TDA.app = (function () {
     $('bloc-notifications-web').hidden = TDA.natif.estNatif();
     const textes = {
       granted: '✅ Notifications activées (elles sonnent quand l\'appli est ouverte ou en arrière-plan récent).',
-      denied: '🚫 Notifications refusées. Réactivez-les dans les réglages du navigateur ; en attendant, un bandeau s\'affiche dans l\'appli.',
+      denied: '🚫 Notifications refusées. Réactive-les dans les réglages du navigateur ; en attendant, un bandeau s\'affiche dans l\'appli.',
       default: 'Les notifications ne sont pas encore activées.'
     };
     const permission = TDA.rappels.disponibles() ? Notification.permission : 'indisponible';
@@ -976,7 +976,7 @@ TDA.app = (function () {
     if (natif) message = '📱 Appli Android : les rappels sont programmés directement sur le téléphone, sans Internet ni serveur.';
     else if (!TDA.push.serveurConfigure()) message = '⏳ Bientôt disponible.';
     else if (actif) message = '✅ Activé sur cet appareil.';
-    else if (!TDA.push.compatible()) message = 'Non disponible dans ce navigateur. Sur iPhone : ajoutez d\'abord l\'appli à l\'écran d\'accueil (voir « Installer l\'appli »).';
+    else if (!TDA.push.compatible()) message = 'Non disponible dans ce navigateur. Sur iPhone : ajoute d\'abord l\'appli à l\'écran d\'accueil (voir « Installer l\'appli »).';
     $('etat-push').textContent = message;
     $('zone-activer-push').hidden = actif || !TDA.push.serveurConfigure() || !TDA.push.compatible();
     $('zone-desactiver-push').hidden = !actif;
@@ -1025,7 +1025,7 @@ TDA.app = (function () {
     bouton.disabled = true;
     try {
       await TDA.push.tester(etat.taches);
-      afficherBandeau('Notification de test demandée : elle arrive dans moins d\'une minute. Vous pouvez fermer l\'appli.');
+      afficherBandeau('Notification de test demandée : elle arrive dans moins d\'une minute. Tu peux fermer l\'appli.');
     } catch (e) {
       afficherBandeau('Test impossible : ' + e.message);
     }
@@ -1059,17 +1059,22 @@ TDA.app = (function () {
     const actif = TDA.verrou.estActif();
     $('choix-verrou').checked = actif;
     $('zone-verrou-actif').hidden = !actif;
-    $('choix-biometrie').checked = TDA.verrou.biometrieActive();
-    $('zone-biometrie').hidden = !(actif && await TDA.verrou.biometriePossible());
+    // Empreinte / visage : seulement dans l'appli Android. Si le téléphone
+    // ne le permet pas, la case est grisée et on dit pourquoi.
+    $('zone-biometrie').hidden = !(actif && TDA.natif.estNatif());
+    if (!actif || !TDA.natif.estNatif()) return;
+    const bio = await TDA.verrou.etatBiometrie();
+    $('choix-biometrie').checked = bio.possible && TDA.verrou.biometrieActive();
+    $('choix-biometrie').disabled = !bio.possible;
+    $('info-biometrie').textContent = bio.possible
+      ? 'Attention : toute empreinte ou tout visage enregistré dans le téléphone pourra alors ouvrir l\'appli.'
+      : '⚠️ ' + bio.raison;
   }
 
   async function changerVerrou(e) {
     if (e.target.checked) {
-      const ok = await TDA.verrou.activer();
-      if (ok) afficherBandeau('🔒 Verrouillage activé.');
-    } else if (await demanderConfirmation('Enlever le verrouillage ?',
-        'L\'appli s\'ouvrira sans code.', 'Enlever')) {
-      TDA.verrou.desactiver();
+      if (await TDA.verrou.activer()) afficherBandeau('🔒 Verrouillage activé.');
+    } else if (await TDA.verrou.desactiver()) {
       afficherBandeau('Verrouillage enlevé.');
     }
     afficherReglageVerrou();
@@ -1165,7 +1170,7 @@ TDA.app = (function () {
   function sauvegardeReussie() {
     TDA.stockage.noterSauvegarde();
     afficherEtatSauvegarde();
-    afficherBandeau('Sauvegarde faite. 💾 Gardez bien ce fichier.');
+    afficherBandeau('Sauvegarde faite. 💾 Garde bien ce fichier.');
   }
 
   // Bouton "Restaurer" : on relit un fichier de sauvegarde.
@@ -1185,9 +1190,9 @@ TDA.app = (function () {
       const date = donnees.exporteLe ? new Date(donnees.exporteLe).toLocaleDateString('fr-FR') : '?';
       demanderConfirmation('Restaurer la sauvegarde ?',
         'Sauvegarde du ' + date + ' : ' + pluriel(apres, 'tâche') + '. '
-        + (avant === 0 ? 'Votre liste actuelle est vide.'
-          : avant === 1 ? 'Elle remplacera votre tâche actuelle.'
-          : 'Elle remplacera vos ' + avant + ' tâches actuelles.'),
+        + (avant === 0 ? 'Ta liste actuelle est vide.'
+          : avant === 1 ? 'Elle remplacera ta tâche actuelle.'
+          : 'Elle remplacera tes ' + avant + ' tâches actuelles.'),
         'Restaurer'
       ).then(ok => { if (ok) restaurer(donnees); });
     });

@@ -13,7 +13,7 @@
    garderont l'ancienne copie.
    ===================================================================== */
 
-const VERSION = 'tda-v21';
+const VERSION = 'tda-v22';
 const FICHIERS = [
   './', 'index.html', 'aide.html', 'confidentialite.html', 'mentions-legales.html',
   'css/style.css', 'manifest.json', 'icone.svg', 'icone-192.png', 'icone-512.png',
@@ -26,7 +26,7 @@ self.addEventListener('push', (e) => {
   let donnees = {};
   try { donnees = e.data ? e.data.json() : {}; } catch (erreur) { /* paquet illisible */ }
   e.waitUntil(self.registration.showNotification(donnees.titre || '⏰ Tout Dans l\'Agenda', {
-    body: donnees.corps || 'Une tâche vous attend.',
+    body: donnees.corps || 'Une tâche t\'attend.',
     icon: 'icone-192.png',
     badge: 'icone-192.png',
     tag: donnees.tacheId || 'tda',   // même tâche = la notification remplace la précédente

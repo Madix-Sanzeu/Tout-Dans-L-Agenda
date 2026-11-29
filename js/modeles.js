@@ -104,7 +104,7 @@ TDA.modeles = (function () {
       const titre = heures.length > 1 ? `${base.titre} (${i + 1}/${heures.length} · ${heureCourte(heure)})` : base.titre;
       taches.push({ ...base, titre, rappel: rappel.toISOString(), recurrence: regle });
     });
-    if (!taches.length) throw new Error('Toutes les dates sont déjà passées : vérifiez la date de fin.');
+    if (!taches.length) throw new Error('Toutes les dates sont déjà passées : vérifie la date de fin.');
     return taches;
   }
 
@@ -116,10 +116,10 @@ TDA.modeles = (function () {
     /* ---------- 🎂 Anniversaire ---------- */
     {
       id: 'anniversaire', emoji: '🎂', nom: 'Anniversaire', exemples: 'Famille, amis, collègues',
-      description: 'Un rappel le jour J chaque année, et si vous voulez, un autre quelques jours avant pour penser au cadeau.',
+      description: 'Un rappel le jour J chaque année, et si tu veux, un autre quelques jours avant pour penser au cadeau.',
       champs: [
         { id: 'nom', type: 'texte', label: 'L\'anniversaire de qui ?', placeholder: 'Ex. : Léa', requis: true },
-        { id: 'date', type: 'date', label: 'Date de naissance', requis: true, aide: 'Année inconnue ? Mettez n\'importe laquelle et répondez « Non » juste en dessous.' },
+        { id: 'date', type: 'date', label: 'Date de naissance', requis: true, aide: 'Année inconnue ? Mets n\'importe laquelle et réponds « Non » juste en dessous.' },
         { id: 'age', type: 'choix', label: 'Afficher l\'âge dans le rappel ?', defaut: 'oui', options: [
           ['oui', 'Oui, l\'année est la bonne'], ['non', 'Non, année inconnue']] },
         { id: 'heure', type: 'heure', label: 'Heure du rappel', defaut: () => A().HEURE_ANNIVERSAIRE },
@@ -142,7 +142,7 @@ TDA.modeles = (function () {
         // et l'appli recalcule l'âge du titre chaque année (voir app.js, majAge).
         const anneeNaissance = r.age === 'oui' ? Number(r.date.slice(0, 4)) : null;
         if (anneeNaissance && anneeNaissance > new Date().getFullYear()) {
-          throw new Error('L\'année de naissance est dans le futur : vérifiez la date.');
+          throw new Error('L\'année de naissance est dans le futur : vérifie la date.');
         }
         const avecAge = (titre, dateAnniv) => anneeNaissance ? titre + ' ' + texteAge(dateAnniv.getFullYear() - anneeNaissance) : titre;
 
@@ -171,7 +171,7 @@ TDA.modeles = (function () {
     /* ---------- 💊 Médicament ---------- */
     {
       id: 'medicament', emoji: '💊', nom: 'Médicament', exemples: 'Traitement, vitamines, pilule',
-      description: 'Une tâche par prise, à l\'heure choisie. Suivez toujours la prescription de votre médecin : TDA n\'est qu\'un aide-mémoire.',
+      description: 'Une tâche par prise, à l\'heure choisie. Suis toujours la prescription de ton médecin : TDA n\'est qu\'un aide-mémoire.',
       champs: [
         { id: 'nom', type: 'texte', label: 'Quel médicament ?', placeholder: 'Ex. : Doliprane, traitement du matin', requis: true },
         ...champsPrises('Combien de fois par jour ?'),
@@ -271,9 +271,9 @@ TDA.modeles = (function () {
     /* ---------- ✏️ Personnalisé ---------- */
     {
       id: 'personnalise', emoji: '✏️', nom: 'Personnalisé', exemples: 'Toutes les options',
-      description: 'Réglez tout vous-même. Chaque rappel reste modifiable ensuite avec ✎.',
+      description: 'Règle tout toi-même. Chaque rappel reste modifiable ensuite avec ✎.',
       champs: [
-        { id: 'titre', type: 'texte', label: 'Quoi ? (commencez par un verbe d\'action)', placeholder: 'Ex. : Appeler maman', requis: true },
+        { id: 'titre', type: 'texte', label: 'Quoi ? (commence par un verbe d\'action)', placeholder: 'Ex. : Appeler maman', requis: true },
         { id: 'unite', type: 'choix', label: 'Répéter', defaut: 'jour', options: [
           ['jour', 'Tous les jours'], ['semaine', 'Toutes les semaines'], ['mois', 'Tous les mois'], ['an', 'Tous les ans']] },
         { id: 'intervalle', type: 'nombre', label: 'Espacement (1 = à chaque fois, 2 = une fois sur deux…)', min: 1, max: 99, defaut: 1 },

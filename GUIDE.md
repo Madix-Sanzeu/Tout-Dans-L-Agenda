@@ -239,7 +239,7 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 | `WidgetPlugin.java` | Reçoit le nombre envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()`) |
 | `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte / de visage d'Android. Refuse volontairement le code du téléphone |
 
-**Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale ou le visage est un raccourci facultatif. Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
+**Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale ou le visage est un raccourci facultatif. Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). Enlever le verrou, changer le code ou retirer l'empreinte demande d'abord le code actuel (fenêtre « C'est bien toi ? »). Si le téléphone refuse l'empreinte, les réglages affichent la raison donnée par Android (`RAISONS` dans `verrou.js`). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
 
 ## 8. Les données
 
@@ -276,6 +276,9 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 ---
 
 ## 9. Recettes de modifications courantes
+
+**Ton de l'appli :** on **tutoie** (ton professionnel et amical, sans familiarité), sauf dans les pages juridiques (`confidentialite.html`, `mentions-legales.html`).
+
 
 | Je veux… | Où | Quoi faire |
 |---|---|---|

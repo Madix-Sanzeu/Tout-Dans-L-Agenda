@@ -38,10 +38,18 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 | 22 | Widget | D'accord ; **confidentialité : il faut ouvrir l'appli pour voir la tâche** | Widget sans titre de tâche (pas de réglage pour l'afficher, ou masqué par défaut). |
 | 23 | iPhone | Oui, identifiant Apple fourni | Adresse dans l'Excel (dossier local) ; à inviter dans TestFlight. |
 
+### 📱 Retour de Max sur le téléphone (29/11, APK 1.15) → corrections `tda-v22`
+- ✅ « Pas maintenant » au choix : fonctionne.
+- ✅ Widget : fonctionne, redimensionnement OK.
+- ⏳ Rappels 1 h / 15 min avant (tâches récurrentes) : pas encore vérifié.
+- **Tutoiement partout** (décision de Max : ton pro et amical, pas « copain copain ») : appli, `aide.html`, messages et notifications. Restent au vouvoiement : `confidentialite.html` et `mentions-legales.html` (textes juridiques, à réécrire de toute façon : plus de mention TDA/TDAH, données du cycle).
+- ❌ → corrigé : **l'empreinte / le visage n'était pas proposé**. La case est maintenant toujours visible dans l'appli Android quand le verrou est actif ; si le téléphone ne le permet pas, elle est grisée et **la raison s'affiche** (ex. aucune empreinte enregistrée ; sur Xiaomi, le déverrouillage par visage n'est en général pas proposé aux applis : il faut une empreinte). → **Max : relire ce message dans ⚙️ et me le transmettre si la case reste grisée.**
+- **Nouveau : enlever le verrouillage, changer le code ou retirer l'empreinte demande d'abord le code actuel (ou l'empreinte)** : fenêtre « C'est bien toi ? », même compteur d'erreurs que l'écran de verrouillage.
+
 ### ✅ Codé le 29/11 (`tda-v21`) — à vérifier sur le Xiaomi
 1. **Report au choix** : « Pas maintenant » ouvre une fenêtre 1 h / 3 h / 6 h / 24 h (`REPORTS_MINUTES` dans `js/config.js`).
 2. **Tâches récurrentes** : visibles dans la liste **1 h avant** (au lieu de 30 min) ; **rappels « 🔔 Dans 1 h » puis « Dans 15 min »** en plus du rappel à l'heure (`RECURRENCE.PRE_RAPPELS_MINUTES`, `[]` pour les supprimer). Android : notifications programmées ; appli ouverte : `rappels.js` (marques dans `tache.preRappelsFaits`). Le serveur web ne les reçoit pas.
-3. **Rappel de sauvegarde tutoyé** : « Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾 ». Le reste de l'appli vouvoie encore → **décision de Max en attente** (tutoyer partout ?).
+3. **Rappel de sauvegarde tutoyé** : « Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾 » (puis tutoiement partout en `tda-v22`).
 4. **Widget Android 3 × 2** (`android-ressources/java/WidgetTDA.java`, `WidgetPlugin.java`, `android-ressources/widget/`) : nom de l'appli + nombre de tâches à faire maintenant, **jamais les titres** ; toucher = ouvrir l'appli. Couleurs neutres provisoires (à refaire avec le logo vert).
 5. **Verrouillage par code propre à l'appli** (décision de Max : PAS le code du téléphone, pour pouvoir prêter son téléphone et son code) : option « 🔒 Verrouiller l'appli avec un code » dans ⚙️ ; code de 4 à 6 chiffres, jamais stocké en clair (empreinte PBKDF2) ; **empreinte / visage = raccourci facultatif** (Android, `VerrouPlugin.java` avec androidx.biometric, bouton « Utiliser mon code ») ; 5 erreurs puis attente croissante (compteur conservé même si on ferme l'appli) ; reverrouillage après 1 min d'absence (`VERROU_APRES_MINUTES`) ; avertissement « code oublié = réinstaller, tâches perdues sauf sauvegarde ». Nouveau fichier `js/verrou.js`.
 - Testé dans Chrome (aucune erreur) : choix du report, pré-rappels (liste Android et appli ouverte), message tutoyé, verrou (code faux / différent, 5 erreurs, Échap bloqué, bon code, reverrouillage au retour), et en **simulant l'appli Android** : widget mis à jour (2 → 1 après « C'est fait »), empreinte acceptée / refusée puis code.

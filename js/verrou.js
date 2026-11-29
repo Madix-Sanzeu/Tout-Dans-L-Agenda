@@ -73,10 +73,26 @@ TDA.verrou = (function () {
     return Boolean(v && v.biometrie) && TDA.natif.estNatif();
   }
 
-  // Le téléphone a-t-il une empreinte ou un visage enregistré ? (Android seulement)
-  async function biometriePossible() {
-    if (!TDA.natif.estNatif()) return false;
-    try { return await TDA.natif.biometrieDisponible(); } catch (e) { return false; }
+  // Les réponses d'Android quand l'empreinte / le visage n'est pas possible
+  // (codes de BiometricManager), en clair.
+  const RAISONS = {
+    1: 'Le capteur est indisponible pour le moment.',
+    11: 'Aucune empreinte (ou aucun visage utilisable par les applis) n\'est enregistré dans le téléphone. Sur beaucoup de téléphones (dont Xiaomi), le visage ne sert qu\'à déverrouiller l\'écran : enregistre plutôt une empreinte.',
+    12: 'Ce téléphone n\'a pas de capteur d\'empreinte ou de visage utilisable par les applis.',
+    15: 'Une mise à jour de sécurité du téléphone est nécessaire.'
+  };
+
+  // Le téléphone permet-il l'empreinte / le visage ? (Android seulement)
+  // Renvoie { possible: true/false, raison: 'texte' }.
+  async function etatBiometrie() {
+    if (!TDA.natif.estNatif()) return { possible: false, raison: '' };
+    try {
+      const r = await TDA.natif.biometrieDisponible();
+      if (r.disponible) return { possible: true, raison: '' };
+      return { possible: false, raison: RAISONS[r.code] || 'Indisponible sur ce téléphone (code ' + r.code + ').' };
+    } catch (e) {
+      return { possible: false, raison: 'Indisponible : ' + (e.message || e) };
+    }
   }
 
   /* ---------- L'écran de verrouillage ---------- */
@@ -92,8 +108,6 @@ TDA.verrou = (function () {
   }
 
   function ouvrir() {
-    // Bonne ouverture : on remet le compteur d'erreurs à zéro.
-    TDA.stockage.ecrireEssaisVerrou({ erreurs: 0, attendreJusqua: 0 });
     $('ecran-verrou').close();
   }
 
@@ -102,40 +116,86 @@ TDA.verrou = (function () {
     biometrieEnCours = true;
     try {
       const r = await TDA.natif.authentifier('Ouvrir ' + TDA.config.NOM);
-      if (r.ok) return ouvrir();
+      if (r.ok) {
+        TDA.stockage.ecrireEssaisVerrou({ erreurs: 0, attendreJusqua: 0 });
+        return ouvrir();
+      }
       // Annulé ou « Utiliser mon code » : on laisse taper le code.
       $('champ-code-verrou').focus();
     } catch (e) {
-      $('message-verrou').textContent = 'Empreinte / visage indisponible : tapez votre code.';
+      $('message-verrou').textContent = 'Empreinte / visage indisponible : tape ton code.';
     } finally {
       biometrieEnCours = false;
       cacheLe = null;   // la fenêtre d'empreinte n'est pas une "absence"
     }
   }
 
-  async function validerCodeEcran(e) {
-    e.preventDefault();
-    const champ = $('champ-code-verrou');
+  // Essaie un code, en tenant le compteur d'erreurs (le même pour l'écran de
+  // verrouillage et pour la fenêtre « C'est bien toi ? »).
+  // Renvoie { ok: true } ou { ok: false, message }.
+  async function tenterCode(code) {
     // { erreurs, attendreJusqua } : erreurs depuis la dernière bonne ouverture,
     // et heure avant laquelle on ne peut pas réessayer (après trop d'erreurs).
     const essais = TDA.stockage.lireEssaisVerrou();
     const attente = Math.ceil((essais.attendreJusqua - Date.now()) / 1000);
-    if (attente > 0) {
-      $('message-verrou').textContent = `Trop d'essais : patientez ${attente} s.`;
-      return;
+    if (attente > 0) return { ok: false, message: `Trop d'essais : patiente ${attente} s.` };
+    if (await codeCorrect(code)) {
+      TDA.stockage.ecrireEssaisVerrou({ erreurs: 0, attendreJusqua: 0 });
+      return { ok: true };
     }
-    if (await codeCorrect(champ.value)) return ouvrir();
     essais.erreurs++;
-    champ.value = '';
+    let message = 'Code incorrect.';
     if (essais.erreurs >= ESSAIS_LIBRES) {
       // 30 s, puis 60 s, 120 s… à chaque nouvelle erreur (au plus 1 h)
       const secondes = Math.min(30 * 2 ** (essais.erreurs - ESSAIS_LIBRES), 3600);
       essais.attendreJusqua = Date.now() + secondes * 1000;
-      $('message-verrou').textContent = `Code incorrect. Patientez ${secondes} s avant de réessayer.`;
-    } else {
-      $('message-verrou').textContent = 'Code incorrect.';
+      message = `Code incorrect. Patiente ${secondes} s avant de réessayer.`;
     }
     TDA.stockage.ecrireEssaisVerrou(essais);
+    return { ok: false, message };
+  }
+
+  async function validerCodeEcran(e) {
+    e.preventDefault();
+    const champ = $('champ-code-verrou');
+    const r = await tenterCode(champ.value);
+    if (r.ok) return ouvrir();
+    champ.value = '';
+    $('message-verrou').textContent = r.message;
+  }
+
+  // Avant une action sensible (enlever le verrou, changer le code) :
+  // la personne tape son code actuel, ou utilise son empreinte / son visage.
+  // Renvoie une promesse : true si c'est bien elle, false si elle annule.
+  function verifierIdentite(titre) {
+    const dialogue = $('dialogue-verifier');
+    $('titre-verifier').textContent = titre;
+    $('champ-code-verifier').value = '';
+    $('message-verifier').textContent = '';
+    $('bouton-biometrie-verifier').hidden = !biometrieActive();
+    return new Promise(resoudre => {
+      const finir = (ok) => { dialogue.close(); resoudre(ok); };
+      $('formulaire-verifier').onsubmit = async e => {
+        e.preventDefault();
+        const r = await tenterCode($('champ-code-verifier').value);
+        if (r.ok) return finir(true);
+        $('champ-code-verifier').value = '';
+        $('message-verifier').textContent = r.message;
+      };
+      $('bouton-biometrie-verifier').onclick = async () => {
+        biometrieEnCours = true;
+        try {
+          const r = await TDA.natif.authentifier(titre);
+          if (r.ok) finir(true);
+        } catch (e) {
+          $('message-verifier').textContent = 'Empreinte / visage indisponible : tape ton code.';
+        } finally { biometrieEnCours = false; cacheLe = null; }
+      };
+      $('bouton-annuler-verifier').onclick = () => finir(false);
+      dialogue.oncancel = () => resoudre(false);   // touche "retour"
+      dialogue.showModal();
+      $('champ-code-verifier').focus();
+    });
   }
 
   // Quand on quitte l'appli puis qu'on revient : reverrouiller si l'absence a duré.
@@ -149,7 +209,7 @@ TDA.verrou = (function () {
 
   /* ---------- Choisir le code (réglages) ---------- */
 
-  // Ouvre la fenêtre "Choisissez votre code". Renvoie une promesse :
+  // Ouvre la fenêtre "Choisis ton code". Renvoie une promesse :
   // le code fabriqué (empreinte), ou null si la personne annule.
   function demanderNouveauCode() {
     const dialogue = $('dialogue-code');
@@ -182,6 +242,7 @@ TDA.verrou = (function () {
   }
 
   async function changerCode() {
+    if (!(await verifierIdentite('Changer le code'))) return false;
     const code = await demanderNouveauCode();
     if (!code) return false;
     const v = TDA.stockage.lireVerrou();
@@ -189,8 +250,12 @@ TDA.verrou = (function () {
     return true;
   }
 
-  function desactiver() {
+  // Enlever le verrouillage : seulement après le code (ou l'empreinte).
+  // Renvoie true si c'est fait.
+  async function desactiver() {
+    if (!(await verifierIdentite('Enlever le verrouillage'))) return false;
     TDA.stockage.ecrireVerrou(null);
+    return true;
   }
 
   // Le raccourci empreinte / visage : on vérifie qu'il marche AVANT de l'activer.
@@ -198,8 +263,11 @@ TDA.verrou = (function () {
     const v = TDA.stockage.lireVerrou();
     if (!v) return false;
     if (actif) {
+      // On vérifie que l'empreinte / le visage marche AVANT de l'activer.
       const r = await TDA.natif.authentifier('Activer l\'empreinte ou le visage');
       if (!r.ok) return false;
+    } else if (!(await verifierIdentite('Ne plus utiliser l\'empreinte'))) {
+      return false;
     }
     TDA.stockage.ecrireVerrou({ ...v, biometrie: Boolean(actif) });
     return true;
@@ -217,6 +285,6 @@ TDA.verrou = (function () {
     if (estActif()) verrouiller();
   }
 
-  return { demarrer, estActif, biometrieActive, biometriePossible,
+  return { demarrer, estActif, biometrieActive, etatBiometrie,
            activer, changerCode, desactiver, changerBiometrie };
 })();

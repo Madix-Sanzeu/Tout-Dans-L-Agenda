@@ -71,7 +71,7 @@ TDA.natif = (function () {
   async function preparerCanal() {
     try {
       await LN().createChannel({
-        id: CANAL, name: 'Rappels', description: 'Les rappels de vos tâches',
+        id: CANAL, name: 'Rappels', description: 'Les rappels de tes tâches',
         importance: 5, visibility: 1, vibration: true
       });
     } catch (e) { /* Android trop ancien : le canal par défaut suffit */ }
@@ -136,7 +136,7 @@ TDA.natif = (function () {
   async function reactiver(taches) {
     const r = await LN().requestPermissions();
     if (r.display !== 'granted') {
-      throw new Error('Les notifications sont refusées : autorisez-les pour TDA dans les réglages du téléphone.');
+      throw new Error('Les notifications sont refusées : autorise-les pour TDA dans les réglages du téléphone.');
     }
     await preparerCanal();
     return planifierMaintenant(taches);
@@ -174,9 +174,10 @@ TDA.natif = (function () {
   }
 
   /* ---------- Empreinte / visage (verrouillage, voir verrou.js) ---------- */
+  // Renvoie { disponible: true/false, code } ; le code dit POURQUOI ce n'est
+  // pas possible (codes d'Android, traduits dans verrou.js).
   async function biometrieDisponible() {
-    const r = await maison('VerrouTDA').disponible();
-    return Boolean(r.disponible);
+    return maison('VerrouTDA').disponible();
   }
 
   // Renvoie { ok: true } si c'est bien la personne ; { ok: false } si elle
