@@ -124,7 +124,7 @@ Dans l'appli, le bouton « Pourquoi ? » d'une tâche affiche ce détail.
 
 **Autres règles de l'article reprises dans l'appli :**
 - **« Nouveau » est automatique** : une tâche créée depuis moins de 48 h (`NOUVEAU_DUREE_HEURES`).
-- **Le rappel est facultatif** (depuis le 29/11) : le champ est vide pour une nouvelle tâche, les boutons « Dans 15 min », « Dans 1 h »… le remplissent en un geste ; « Pas de rappel » le vide. Il reste nécessaire pour une tâche qui se répète. « Pas maintenant » reprogramme le rappel à la fin du report.
+- **Le rappel est facultatif** (depuis le 29/11) : « Pas de rappel », « X heure(s) / X jour(s) avant l'échéance » ou « À une date précise » (`lireRappel()` et `majChampsRappel()` dans `app.js` ; le choix est gardé dans `tache.rappelAvant`). Il reste nécessaire pour une tâche qui se répète. « Pas maintenant » reprogramme le rappel à la fin du report.
 - **La durée est affichée avec un tiers de marge** (`MARGE_DUREE`).
 - **Découper en étapes** : une zone « une étape par ligne », cochables sur la carte « Maintenant ». L'appli suggère de découper toute tâche d'une heure ou plus.
 - **Un verbe d'action** : c'est rappelé dans le formulaire.

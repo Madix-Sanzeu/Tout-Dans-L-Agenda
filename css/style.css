@@ -176,7 +176,7 @@ button { cursor: pointer; }
 .dialogue h3 { margin: 22px 0 6px; font-size: 1rem; }
 
 .champ { display: grid; gap: 6px; margin: 0 0 14px; border: none; padding: 0; }
-.champ > span, .champ > legend { font-size: .85rem; font-weight: 600; color: var(--texte-doux); padding: 0; margin-bottom: 6px; }
+.champ > span, .champ > legend, .champ > label { font-size: .85rem; font-weight: 600; color: var(--texte-doux); padding: 0; margin-bottom: 6px; }
 .champ input, .champ select, .moment-edition input {
   width: 100%; min-height: 46px; padding: 10px 12px;
   border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond);
@@ -338,3 +338,8 @@ button { cursor: pointer; }
 }
 .formulaire-code input { width: 9em; }
 .message-code { min-height: 1.3em; color: var(--danger); font-weight: 600; }
+
+/* ---------- Le rappel du formulaire : « 2 jour(s) avant l'échéance » ---------- */
+.ligne-rappel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.ligne-rappel input { width: 5em; }
+#champ-rappel { margin-top: 6px; }

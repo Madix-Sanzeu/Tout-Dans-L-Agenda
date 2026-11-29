@@ -38,13 +38,13 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 | 22 | Widget | D'accord ; **confidentialité : il faut ouvrir l'appli pour voir la tâche** | Widget sans titre de tâche (pas de réglage pour l'afficher, ou masqué par défaut). |
 | 23 | iPhone | Oui, identifiant Apple fourni | Adresse dans l'Excel (dossier local) ; à inviter dans TestFlight. |
 
-### 📱 29/11 soir — retour de Max (APK 1.17) → `tda-v24`, APK 1.18
+### 📱 29/11 soir — retour de Max (APK 1.17) → `tda-v24` puis `tda-v25`, APK 1.19
 - ✅ Déverrouillage par **empreinte** : fonctionne.
 - ℹ️ **Visage impossible sur le Xiaomi** : comme la plupart des Android (hors Pixel et quelques autres), le déverrouillage par visage de MIUI est jugé trop peu sûr par Android pour être prêté aux applis (classe « pratique », pas « biométrie »). Aucune appli ne peut l'utiliser : rien à corriger de notre côté. Sur iPhone, Face ID sera utilisable (version TestFlight).
 - ✅ Widget : affiche le bon nombre de tâches.
 - ❌ → corrigé : **pas de rappel 1 h avant** pour une tâche simple « test » à 20 h. Les rappels « Dans 1 h / Dans 15 min » n'existaient que pour les tâches récurrentes. **Désormais pour toutes les tâches qui ont un rappel**, sauf une tâche reportée avec « Pas maintenant ». Réglage déplacé : `PRE_RAPPELS_MINUTES` (en haut de `js/config.js`, plus dans `RECURRENCE`).
-- **Rappel facultatif** (décision de Max) : « 🔔 Me le rappeler (facultatif) », champ vide pour une nouvelle tâche ; boutons « Dans 15 min », « Dans 1 h », « À 18 h », « Demain 9 h » et nouveau « Pas de rappel ». Toujours nécessaire pour une tâche qui se répète. `RAPPEL_PAR_DEFAUT_MINUTES` supprimé. ⚠️ Change le principe « rappel obligatoire » (article de référence) : à signaler à Learnhavior.
-- Testé dans Chrome : tâche sans rappel créée et affichée, boutons, liste Android (tâche simple : 1 h + 15 min avant ; tâche reportée : rien en plus), rappel « Dans 1 h » appli ouverte.
+- **Rappel facultatif et relatif à l'échéance** (décisions de Max, 29/11 ; `tda-v25`, APK 1.19) : « 🔔 Me le rappeler (facultatif) » = liste **Pas de rappel / Avant l'échéance… (X heure(s) ou X jour(s)) / À une date précise…** (pour une tâche sans échéance). Aperçu de la date calculée (« → demain 20:00 »), refus si l'échéance manque ou si le rappel tomberait dans le passé. Le choix est gardé dans la tâche (`rappelAvant: { nombre, unite }`) et recalculé si l'échéance change. Les boutons « Dans 15 min / 1 h / À 18 h / Demain 9 h » sont supprimés. Rappel toujours nécessaire pour une tâche qui se répète. `RAPPEL_PAR_DEFAUT_MINUTES` supprimé. ⚠️ Change le principe « rappel obligatoire » (article de référence) : à signaler à Learnhavior.
+- Testé dans Chrome : tâche sans rappel, rappel « 2 jours avant » (calcul, enregistrement, réouverture), refus sans échéance et dans le passé, date précise, liste Android (tâche simple : 1 h + 15 min avant ; tâche reportée : rien en plus), rappel « Dans 1 h » appli ouverte.
 - À vérifier sur le Xiaomi : une tâche simple à H+2 doit sonner à H+1 (« Dans 1 h »), H+1 h 45 (« Dans 15 min ») puis H+2.
 
 ### 🐞 29/11 matin — bug trouvé grâce au message d'erreur (`tda-v23`, APK 1.17)

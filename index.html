@@ -169,16 +169,26 @@
         <span id="aide-decouper" class="aide aide-forte" hidden>Plus d'une heure : pense à découper jusqu'à ce que chaque étape soit facile à démarrer.</span>
       </label>
 
-      <label class="champ">
-        <span>🔔 Me le rappeler (facultatif)</span>
-        <input id="champ-rappel" name="rappel" type="datetime-local">
-      </label>
-      <div class="raccourcis">
-        <button type="button" data-rappel="15">Dans 15 min</button>
-        <button type="button" data-rappel="60">Dans 1 h</button>
-        <button type="button" data-rappel="soir">À 18 h</button>
-        <button type="button" data-rappel="demain">Demain 9 h</button>
-        <button type="button" data-rappel="aucun">Pas de rappel</button>
+      <!-- Le rappel (facultatif) : X heures ou X jours AVANT l'échéance,
+           ou à une date précise (pour une tâche sans échéance). -->
+      <div class="champ">
+        <label for="champ-type-rappel">🔔 Me le rappeler (facultatif)</label>
+        <select id="champ-type-rappel">
+          <option value="">Pas de rappel</option>
+          <option value="avant">Avant l'échéance…</option>
+          <option value="date">À une date précise…</option>
+        </select>
+        <div id="zone-rappel-avant" class="ligne-rappel" hidden>
+          <input id="champ-rappel-nombre" type="number" min="0" max="365" step="1" value="1" aria-label="Combien">
+          <select id="champ-rappel-unite" aria-label="Heures ou jours">
+            <option value="heure">heure(s)</option>
+            <option value="jour">jour(s)</option>
+          </select>
+          <span>avant l'échéance</span>
+        </div>
+        <input id="champ-rappel" name="rappel" type="datetime-local" aria-label="Date du rappel" hidden>
+        <!-- « → dim. 30 nov. à 19:00 » : la date calculée, pour vérifier d'un coup d'œil -->
+        <span id="apercu-rappel" class="aide"></span>
       </div>
 
       <!-- La répétition : la règle part de la date du rappel ci-dessus.

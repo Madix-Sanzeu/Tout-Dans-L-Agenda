@@ -510,9 +510,16 @@ TDA.app = (function () {
     // Les repères d'échéance (« Aujourd'hui », « Cette semaine »...)
     $('raccourcis-echeance').innerHTML = TDA.config.HORIZONS
       .map(h => `<button type="button" data-horizon="${h.id}">${h.nom}</button>`).join('');
-    // Rappel FACULTATIF (décision du 29/11) : vide pour une nouvelle tâche ;
-    // les boutons « Dans 15 min », « Dans 1 h »… le remplissent en un geste.
-    $('champ-rappel').value = t && !t.rappelEnvoye && t.rappel ? versChampDate(t.rappel) : '';
+    // Rappel FACULTATIF (décision du 29/11) : « Pas de rappel » pour une
+    // nouvelle tâche ; sinon X heures / X jours avant l'échéance, ou une date.
+    // (Une tâche récurrente garde toujours son rappel : ses dates en dépendent.)
+    const rappelActif = t && t.rappel && (!t.rappelEnvoye || t.recurrence);
+    const type = !rappelActif ? '' : (t.rappelAvant && t.echeance ? 'avant' : 'date');
+    $('champ-type-rappel').value = type;
+    $('champ-rappel-nombre').value = t && t.rappelAvant ? t.rappelAvant.nombre : 1;
+    $('champ-rappel-unite').value = t && t.rappelAvant ? t.rappelAvant.unite : 'heure';
+    $('champ-rappel').value = rappelActif ? versChampDate(t.rappel) : '';
+    majChampsRappel();
     afficherRepetition(t ? t.recurrence : null);
     // "Répéter" ne sert qu'à personnaliser une tâche existante :
     // pour en créer une, il y a l'assistant « 🔁 Rappel récurrent ».
@@ -531,11 +538,16 @@ TDA.app = (function () {
     evenement.preventDefault(); // empêche le rechargement de la page
     const titre = $('champ-titre').value.trim();
     if (!titre) return;
-    // Le rappel est facultatif… sauf pour une tâche qui se répète :
-    // ses dates sont calculées à partir de l'heure du rappel.
-    if (!$('champ-rappel').value && $('champ-repetition').value) {
-      afficherBandeau('Pour répéter une tâche, choisis l\'heure de son rappel.');
-      $('champ-rappel').focus();
+    // Le rappel : facultatif, mais il doit être cohérent.
+    const lecture = lireRappel();
+    if (lecture.erreur) {
+      afficherBandeau(lecture.erreur);
+      return;
+    }
+    // … et nécessaire pour une tâche qui se répète (ses dates en partent).
+    if (!lecture.rappel && $('champ-repetition').value) {
+      afficherBandeau('Pour répéter une tâche, choisis quand te le rappeler.');
+      $('champ-type-rappel').focus();
       return;
     }
 
@@ -545,7 +557,8 @@ TDA.app = (function () {
       moment: $('champ-moment').value,
       echeance: depuisChampDate($('champ-echeance').value),
       duree: $('champ-duree').value ? Number($('champ-duree').value) : null,
-      rappel: depuisChampDate($('champ-rappel').value)
+      rappel: lecture.rappel,
+      rappelAvant: lecture.rappelAvant   // { nombre, unite } ou null (pour s'en souvenir en modifiant)
     };
 
     // La répétition : elle part de la date du rappel (l'"ancre").
@@ -637,7 +650,8 @@ TDA.app = (function () {
     $('unite-intervalle').textContent = UNITES[unite][n > 1 ? 1 : 0];
     // Semaine sans jour coché : on coche le jour du rappel, par défaut.
     if (unite === 'semaine' && !$('choix-jours-repetition').querySelector('.actif')) {
-      const jourRappel = $('champ-rappel').value ? new Date($('champ-rappel').value).getDay() : new Date().getDay();
+      const rappelChoisi = lireRappel().rappel;
+      const jourRappel = rappelChoisi ? new Date(rappelChoisi).getDay() : new Date().getDay();
       const bouton = $('choix-jours-repetition').querySelector(`[data-jour-repetition="${jourRappel}"]`);
       if (bouton) { bouton.classList.add('actif'); bouton.setAttribute('aria-pressed', 'true'); }
     }
@@ -853,13 +867,43 @@ TDA.app = (function () {
   }
 
   // Les boutons "Dans 15 min", "Dans 1 h", "Demain 9 h", "Aucun"
-  function raccourciRappel(valeur) {
-    if (valeur === 'aucun') { $('champ-rappel').value = ''; return; }
-    let d = new Date();
-    if (valeur === 'soir') { d.setHours(18, 0, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); }
-    else if (valeur === 'demain') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
-    else d = new Date(Date.now() + Number(valeur) * 60000);
-    $('champ-rappel').value = versChampDate(d.toISOString());
+  /* ---------- Le rappel du formulaire ----------
+     Trois choix : pas de rappel ; X heures / X jours AVANT l'échéance ;
+     une date précise (utile pour une tâche sans échéance). */
+
+  // Lit les champs. Renvoie { rappel, rappelAvant } (rappel = date ISO ou null),
+  // ou { erreur: 'message' } si quelque chose ne va pas.
+  function lireRappel() {
+    const type = $('champ-type-rappel').value;
+    if (type === 'date') {
+      const rappel = depuisChampDate($('champ-rappel').value);
+      return rappel ? { rappel, rappelAvant: null } : { erreur: 'Choisis la date du rappel.' };
+    }
+    if (type !== 'avant') return { rappel: null, rappelAvant: null };
+    const echeance = depuisChampDate($('champ-echeance').value);
+    if (!echeance) return { erreur: 'Pour un rappel « avant l\'échéance », choisis d\'abord « Pour quand ? ».' };
+    const nombre = Math.max(0, Math.round(Number($('champ-rappel-nombre').value) || 0));
+    const unite = $('champ-rappel-unite').value;
+    const ecartMs = nombre * (unite === 'jour' ? 24 * 3600000 : 3600000);
+    const date = new Date(new Date(echeance).getTime() - ecartMs);
+    // Une tâche déjà existante garde son rappel s'il n'a pas changé (même passé).
+    const ancienne = etat.tacheEnEdition ? trouverTache(etat.tacheEnEdition) : null;
+    const inchange = ancienne && ancienne.rappel === date.toISOString();
+    if (date < new Date() && !inchange) {
+      return { erreur: 'Ce rappel tomberait dans le passé : choisis un délai plus court.' };
+    }
+    return { rappel: date.toISOString(), rappelAvant: { nombre, unite } };
+  }
+
+  // Montre les bons champs selon le choix, et l'aperçu de la date du rappel.
+  function majChampsRappel() {
+    const type = $('champ-type-rappel').value;
+    $('zone-rappel-avant').hidden = type !== 'avant';
+    $('champ-rappel').hidden = type !== 'date';
+    const lecture = lireRappel();
+    $('apercu-rappel').textContent = !type ? ''
+      : lecture.erreur ? '⚠️ ' + lecture.erreur
+      : '→ ' + dateLisible(lecture.rappel);
   }
 
   /* ------------------------------------------------------------------
@@ -1257,11 +1301,13 @@ TDA.app = (function () {
     $('formulaire-tache').addEventListener('submit', enregistrerFormulaire);
     $('bouton-annuler').addEventListener('click', () => $('dialogue-tache').close());
     $('bouton-supprimer').addEventListener('click', supprimerTache);
-    document.querySelectorAll('[data-rappel]').forEach(b =>
-      b.addEventListener('click', () => raccourciRappel(b.dataset.rappel)));
+    // Le rappel : on met à jour l'aperçu à chaque changement (y compris l'échéance)
+    ['champ-type-rappel', 'champ-rappel-nombre', 'champ-rappel-unite', 'champ-rappel', 'champ-echeance']
+      .forEach(id => $(id).addEventListener('input', majChampsRappel));
+    $('champ-type-rappel').addEventListener('change', majChampsRappel);
     $('raccourcis-echeance').addEventListener('click', e => {
       const b = e.target.closest('[data-horizon]');
-      if (b) $('champ-echeance').value = dateHorizon(b.dataset.horizon);
+      if (b) { $('champ-echeance').value = dateHorizon(b.dataset.horizon); majChampsRappel(); }
     });
     $('champ-duree').addEventListener('change', e => { $('aide-decouper').hidden = Number(e.target.value) < 60; });
     $('champ-repetition').addEventListener('change', majChampsRepetition);
