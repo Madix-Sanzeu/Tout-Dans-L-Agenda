@@ -96,6 +96,17 @@ jobs:
           # (logo/logo-tda.png aux tailles d'Android, galet jamais coupé).
           cp -r android-ressources/icones/* android/app/src/main/res/
           ls android/app/src/main/res/mipmap-xxxhdpi/
+          # Nos outils "maison" en Java (widget + empreinte/visage) : ils
+          # remplacent la MainActivity créée par Capacitor (voir GUIDE.md).
+          cp android-ressources/java/*.java android/app/src/main/java/io/github/madixsanzeu/tda/
+          # Le widget : apparence, fond, fiche, texte de description
+          cp -r android-ressources/widget/* android/app/src/main/res/
+          # Le widget doit être déclaré à Android dans le "manifeste"
+          sed -i 's#</application>#    <receiver android:name=".WidgetTDA" android:exported="false">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tda_info" />\n        </receiver>\n    </application>#' "$M"
+          grep -n "WidgetTDA" "$M"
+          # Bibliothèque Android pour l'empreinte / le visage
+          sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"/' android/app/build.gradle
+          grep -n "biometric" android/app/build.gradle
           # Numéro de version = numéro de la fabrication (indispensable pour les mises à jour)
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle

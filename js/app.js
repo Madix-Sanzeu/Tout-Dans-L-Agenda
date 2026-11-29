@@ -246,6 +246,11 @@ TDA.app = (function () {
         </div>`;
     }
 
+    // c bis) Le widget d'écran d'accueil (appli Android) : seulement le NOMBRE
+    //    de tâches du moment en cours, jamais leurs titres (confidentialité).
+    const nombreMaintenant = aFaire.filter(t => actifs.includes(t.moment) && !TDA.priorite.estReportee(t, maintenant)).length;
+    TDA.natif.majWidget(nombreMaintenant);
+
     // d) La suite de la liste
     $('liste').innerHTML = pretes.slice(1).map(t => htmlLigne(t, { montrerMoment: etat.voirTout })).join('');
 
@@ -374,14 +379,28 @@ TDA.app = (function () {
     return change;
   }
 
+  // « Pas maintenant » : une petite fenêtre propose de combien repousser
+  // la tâche (1 h, 3 h, 6 h, 24 h : la liste est dans config.js).
   function reporter(id) {
+    $('choix-report').innerHTML = TDA.config.REPORTS_MINUTES.map(minutes =>
+      `<button type="button" class="bouton-secondaire" data-minutes="${minutes}">Dans ${dureeLisible(minutes)}</button>`).join('');
+    $('choix-report').onclick = e => {
+      const bouton = e.target.closest('[data-minutes]');
+      if (!bouton) return;
+      $('dialogue-report').close();
+      reporterDe(id, Number(bouton.dataset.minutes));
+    };
+    $('dialogue-report').showModal();
+  }
+
+  function reporterDe(id, minutes) {
     const t = trouverTache(id);
-    t.reporteJusqua = new Date(Date.now() + TDA.config.REPORT_MINUTES * 60000).toISOString();
+    t.reporteJusqua = new Date(Date.now() + minutes * 60000).toISOString();
     // Reporter ne fait pas oublier : le rappel est reprogrammé à la fin du report.
     t.rappel = t.reporteJusqua;
     t.rappelEnvoye = false;
     sauverEtAfficher();
-    afficherBandeau(`Reportée de ${TDA.config.REPORT_MINUTES} min.`, 'Annuler', () => reprendre(id));
+    afficherBandeau(`Reportée de ${dureeLisible(minutes)}.`, 'Annuler', () => reprendre(id));
   }
 
   function reprendre(id) {
@@ -854,6 +873,7 @@ TDA.app = (function () {
     afficherEditeurMoments();
     afficherEtatNotifications();
     afficherEtatSauvegarde();
+    afficherReglageVerrou();
     $('dialogue-reglages').showModal();
   }
 
@@ -1032,6 +1052,43 @@ TDA.app = (function () {
     afficherEtatNotifications();
   }
 
+  /* ---------- Le verrouillage par code (et empreinte / visage) ----------
+     Tout le fonctionnement est dans js/verrou.js ; ici, seulement les
+     réglages. Ils agissent tout de suite (pas besoin d'« Enregistrer »). */
+  async function afficherReglageVerrou() {
+    const actif = TDA.verrou.estActif();
+    $('choix-verrou').checked = actif;
+    $('zone-verrou-actif').hidden = !actif;
+    $('choix-biometrie').checked = TDA.verrou.biometrieActive();
+    $('zone-biometrie').hidden = !(actif && await TDA.verrou.biometriePossible());
+  }
+
+  async function changerVerrou(e) {
+    if (e.target.checked) {
+      const ok = await TDA.verrou.activer();
+      if (ok) afficherBandeau('🔒 Verrouillage activé.');
+    } else if (await demanderConfirmation('Enlever le verrouillage ?',
+        'L\'appli s\'ouvrira sans code.', 'Enlever')) {
+      TDA.verrou.desactiver();
+      afficherBandeau('Verrouillage enlevé.');
+    }
+    afficherReglageVerrou();
+  }
+
+  async function changerCodeVerrou() {
+    if (await TDA.verrou.changerCode()) afficherBandeau('Nouveau code enregistré.');
+  }
+
+  async function changerBiometrie(e) {
+    try {
+      const ok = await TDA.verrou.changerBiometrie(e.target.checked);
+      if (!ok && e.target.checked) afficherBandeau('Empreinte / visage non activé.');
+    } catch (erreur) {
+      afficherBandeau(erreur.message);
+    }
+    afficherReglageVerrou();
+  }
+
   /* ---------- La sauvegarde dans un fichier ----------
      Les tâches ne sont que sur l'appareil. Pour ne pas les perdre (navigateur
      vidé, changement de téléphone), on fabrique un petit fichier texte (JSON)
@@ -1176,8 +1233,8 @@ TDA.app = (function () {
     if (jours !== null && jours < TDA.config.SAUVEGARDE_RAPPEL_JOURS) return;
     if (joursDepuis(TDA.stockage.lireDernierRappelSauvegarde()) === 0) return;
     TDA.stockage.noterRappelSauvegarde();
-    afficherBandeau(jours === null ? 'Vos tâches ne sont pas encore sauvegardées.'
-      : 'Pas de sauvegarde depuis ' + jours + ' jours.', 'Sauvegarder', exporter);
+    // Ton choisi avec Learnhavior : tutoiement, doux, sans culpabiliser.
+    afficherBandeau('Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾', 'Sauvegarder', exporter);
   }
 
   /* ------------------------------------------------------------------
@@ -1252,6 +1309,10 @@ TDA.app = (function () {
     });
     $('push-masquer-titres-actif').addEventListener('change', e =>
       TDA.push.changerMasquage(etat.taches, e.target.checked).catch(err => afficherBandeau(err.message)));
+    $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());
+    $('choix-verrou').addEventListener('change', changerVerrou);
+    $('bouton-changer-code').addEventListener('click', changerCodeVerrou);
+    $('choix-biometrie').addEventListener('change', changerBiometrie);
     $('bouton-exporter').addEventListener('click', exporter);
     $('champ-importer').addEventListener('change', importer);
 
@@ -1288,6 +1349,9 @@ TDA.app = (function () {
   }
 
   function demarrer() {
+    // En tout premier : si le verrouillage est activé, l'écran de verrouillage
+    // couvre l'appli avant même que les tâches soient dessinées.
+    TDA.verrou.demarrer();
     etat.taches = TDA.stockage.lireTaches();
     etat.moments = TDA.stockage.lireMoments();
     afficherVersion();

@@ -48,7 +48,8 @@ TDA - Tout Dans lAgenda/
 │   ├── rappels.js    Les notifications quand l'appli est ouverte
 │   ├── recurrence.js Les dates des tâches qui reviennent (anniversaires, médicaments…)
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
-│   ├── natif.js      Seulement dans l'appli Android : rappels programmés par Android, sauvegarde
+│   ├── natif.js      Seulement dans l'appli Android : rappels programmés par Android, sauvegarde, widget, empreinte
+│   ├── verrou.js     Le verrouillage par code (et empreinte / visage en option)
 │   ├── push.js       Les rappels même appli fermée (dialogue avec le serveur)
 │   └── app.js        Le chef d'orchestre : affichage et clics
 ├── sw.js             Service worker : hors-ligne + réception des notifications push
@@ -56,6 +57,8 @@ TDA - Tout Dans lAgenda/
 ├── supabase/         Le serveur de rappels push (base de données + 2 fonctions)
 ├── DEPLOIEMENT.md    Comment mettre en ligne l'appli, l'APK Android et le serveur
 ├── capacitor.config.json, package.json, android-ressources/   Appli Android (voir DEPLOIEMENT.md)
+│   android-ressources/java/    Nos petits outils Android en Java (widget, empreinte) — voir 7 quater
+│   android-ressources/widget/  Apparence du widget d'écran d'accueil
 ├── .github/workflows/android.yml   GitHub fabrique l'APK tout seul à chaque modification
 ├── manifest.json     Carte d'identité de l'appli (nom, icône, couleurs)
 ├── icone.svg / .png  L'icône (le τ dans son galet pêche)
@@ -68,7 +71,7 @@ TDA - Tout Dans lAgenda/
 **Principe d'organisation :** chaque fichier JavaScript fait **une seule chose**. Ils sont chargés dans un ordre précis (en bas de `index.html`), car chacun utilise les précédents :
 
 ```
-config → stockage → moments → priorite → rappels → recurrence → modeles → natif → push → app
+config → stockage → moments → priorite → rappels → recurrence → modeles → natif → verrou → push → app
 ```
 
 Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, etc. Ça évite les conflits de noms.
@@ -218,9 +221,25 @@ Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans 
 
 `natif.js` programme les rappels avec la même liste que celle envoyée au serveur dans la version web (`TDA.push.rappelsAVenir()`). À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
 
+### Les rappels « avant l'heure » (tâches récurrentes)
+Pour une tâche récurrente (médicament…), en plus du rappel à l'heure, Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`RECURRENCE.PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+
 ⚠️ Les deux versions ne partagent pas leurs tâches : chacune a sa propre mémoire. Pour passer de l'une à l'autre, on fait **Sauvegarder** d'un côté, puis **Restaurer** de l'autre.
 
 ---
+
+## 7 quater. Widget et verrouillage : nos outils Android « maison »
+
+Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil et la **fenêtre d'empreinte** d'Android. On les a écrites en **Java** (le langage d'Android), dans `android-ressources/java/`. GitHub les copie dans le projet Android au moment de fabriquer l'APK (`android.yml`). On ne peut pas les essayer dans le navigateur : seulement sur le téléphone.
+
+| Fichier | Rôle |
+|---|---|
+| `MainActivity.java` | L'écran principal : déclare nos deux outils pour que le JavaScript puisse les appeler |
+| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 3 × 2 : nom de l'appli + **nombre** de tâches à faire maintenant, jamais leurs titres. Le toucher ouvre l'appli |
+| `WidgetPlugin.java` | Reçoit le nombre envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()`) |
+| `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte / de visage d'Android. Refuse volontairement le code du téléphone |
+
+**Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale ou le visage est un raccourci facultatif. Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
 
 ## 8. Les données
 
@@ -264,7 +283,9 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 | Changer quand une tâche devient urgente toute seule | `js/config.js` → `REGLES` | Modifier les nombres de jours ou de minutes |
 | Changer la durée pendant laquelle une tâche est « Nouvelle » | `js/config.js` | `NOUVEAU_DUREE_HEURES` |
 | Changer le rappel proposé par défaut | `js/config.js` | `RAPPEL_PAR_DEFAUT_MINUTES` |
-| Changer la durée de « Pas maintenant » | `js/config.js` | `REPORT_MINUTES` |
+| Changer les choix de « Pas maintenant » (1 h, 3 h…) | `js/config.js` | `REPORTS_MINUTES` (en minutes) |
+| Changer les rappels « avant l'heure » des tâches récurrentes | `js/config.js` → `RECURRENCE` | `PRE_RAPPELS_MINUTES` (`[60, 15]` ; `[]` = aucun) et `AFFICHER_AVANT_MINUTES` |
+| Changer le délai avant de reverrouiller | `js/config.js` | `VERROU_APRES_MINUTES` |
 | Afficher le bouton de don | `js/config.js` | Mettre l'adresse dans `LIEN_DON` |
 | Changer une couleur générale | `css/style.css` | Variables au début du fichier (`--principal`, `--fond`…) |
 | Changer le logo / l'icône | `logo/` | Le logo est une **image** (`logo/logo-tda-original.png` = modèle exact ; `logo/logo-tda.png` = même image sans le fond blanc). Pour le changer : remplacer cette image, puis refaire `icone.svg` (l'image y est glissée), `icone-192.png`, `icone-512.png` (fond blanc, marge plus large car le téléphone peut rogner en rond) et, pour Android, les images de `android-ressources/icones/` (5 tailles ; dans `ic_launcher_foreground.png`, le téléphone n'affiche que les 2/3 du milieu et peut rogner en rond : le galet doit tenir dans ce cercle) ; puis augmenter `VERSION` dans `sw.js`. Le plus simple : demander à Claude |

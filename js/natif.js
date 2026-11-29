@@ -17,6 +17,11 @@
    - LocalNotifications : programmer / annuler des notifications
    - Filesystem + Share : écrire un fichier et ouvrir le menu "Partager"
      (pour le bouton "Sauvegarder")
+
+   Et deux petits outils "maison", écrits en Java dans
+   android-ressources/java/ (voir GUIDE.md) :
+   - WidgetTDA : met à jour le widget d'écran d'accueil ;
+   - VerrouTDA : demande l'empreinte ou le visage (verrouillage de l'appli).
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -35,6 +40,18 @@ TDA.natif = (function () {
 
   const plugins = () => window.Capacitor.Plugins;
   const LN = () => plugins().LocalNotifications;
+
+  // Nos outils "maison" (Java) : on les "déclare" une seule fois à Capacitor.
+  const outilsMaison = {};
+  function maison(nom) {
+    if (!outilsMaison[nom]) outilsMaison[nom] = window.Capacitor.registerPlugin(nom);
+    return outilsMaison[nom];
+  }
+
+  // 60 → "1 h", 15 → "15 min" (pour les rappels "avant l'heure")
+  function delaiLisible(minutes) {
+    return minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
+  }
 
   // Android veut des numéros entiers pour identifier les notifications.
   // On transforme l'identifiant texte ("lq3k9x-a8f2c~2") en nombre (toujours le même).
@@ -82,15 +99,16 @@ TDA.natif = (function () {
     if (aAnnuler.length) {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
-    const liste = TDA.push.rappelsAVenir(taches, false)
+    // true = avec les petits rappels avant l'heure (« Dans 1 h : … »)
+    const liste = TDA.push.rappelsAVenir(taches, false, true)
       .sort((a, b) => a.quand.localeCompare(b.quand))
       .slice(0, MAX_ANDROID);
     if (liste.length) {
       await LN().schedule({
         notifications: liste.map(r => ({
           id: numero(r.tacheId),
-          title: '⏰ ' + (r.titre || TDA.config.NOM),
-          body: 'C\'est le moment !',
+          title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
+          body: r.avant ? 'Dans ' + delaiLisible(r.avant) : 'C\'est le moment !',
           channelId: CANAL,
           schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
           extra: { tacheId: r.tacheId }
@@ -144,6 +162,29 @@ TDA.natif = (function () {
     await Share.share({ title: 'Sauvegarde ' + TDA.config.NOM, files: [ecrit.uri] });
   }
 
-  return { estNatif, permission, planifier, planifierMaintenant, verifier, reactiver, tester,
+  /* ---------- Le widget d'écran d'accueil ----------
+     On ne lui donne que le NOMBRE de tâches à faire maintenant (jamais
+     leurs titres : il faut ouvrir l'appli pour les voir). */
+  let dernierNombre = null;
+  function majWidget(nombre) {
+    if (!estNatif() || nombre === dernierNombre) return;   // rien de neuf : on n'embête pas Android
+    dernierNombre = nombre;
+    maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM })
+      .catch(e => console.warn('Widget :', e));
+  }
+
+  /* ---------- Empreinte / visage (verrouillage, voir verrou.js) ---------- */
+  async function biometrieDisponible() {
+    const r = await maison('VerrouTDA').disponible();
+    return Boolean(r.disponible);
+  }
+
+  // Renvoie { ok: true } si c'est bien la personne ; { ok: false } si elle
+  // annule ou choisit « Utiliser mon code ».
+  async function authentifier(titre) {
+    return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
+  }
+
+  return { estNatif, permission, majWidget, biometrieDisponible, authentifier, planifier, planifierMaintenant, verifier, reactiver, tester,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
 })();

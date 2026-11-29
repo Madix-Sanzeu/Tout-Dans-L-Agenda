@@ -315,3 +315,26 @@ button { cursor: pointer; }
 .alerte-rappels p { margin: 0 0 10px; }
 .alerte-rappels strong { color: var(--danger); }
 .alerte-rappels button { width: 100%; min-height: 48px; }
+
+/* ---------- « Pas maintenant » : les choix de report ---------- */
+.choix-report { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choix-report button { min-height: 52px; font-size: 1rem; }
+
+/* ---------- Écran de verrouillage (voir js/verrou.js) ----------
+   C'est une fenêtre <dialog> qui prend TOUT l'écran, fond opaque :
+   rien de l'appli ne se voit derrière. */
+.ecran-verrou {
+  width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0;
+  border: none; padding: 24px; background: var(--fond); color: var(--texte);
+}
+.ecran-verrou[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.ecran-verrou::backdrop { background: var(--fond); }
+.ecran-verrou h2 { margin: 0; font-size: 1.3rem; }
+.ecran-verrou p { margin: 0; }
+.formulaire-code { display: flex; gap: 8px; }
+.formulaire-code input, #dialogue-code input {
+  min-height: 50px; padding: 10px 14px; font-size: 1.3rem; letter-spacing: .3em; text-align: center;
+  border: 1px solid var(--bordure); border-radius: 12px; background: var(--carte);
+}
+.formulaire-code input { width: 9em; }
+.message-code { min-height: 1.3em; color: var(--danger); font-weight: 600; }

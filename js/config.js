@@ -54,9 +54,12 @@ TDA.config = {
      Voir js/recurrence.js pour le calcul des dates. */
   RECURRENCE: {
     // Une tâche récurrente n'apparaît dans la liste qu'à l'approche de son
-    // rappel (ici 30 min avant). Le reste du temps, elle attend dans
-    // la zone repliable « Récurrentes à venir ».
-    AFFICHER_AVANT_MINUTES: 30,
+    // rappel (ici 1 h avant, demande de Learnhavior). Le reste du temps,
+    // elle attend dans la zone repliable « Récurrentes à venir ».
+    AFFICHER_AVANT_MINUTES: 60,
+    // Petits rappels AVANT l'heure (en minutes) : « Dans 1 h : … » puis
+    // « Dans 15 min : … », en plus du rappel à l'heure. Mettre [] pour aucun.
+    PRE_RAPPELS_MINUTES: [60, 15],
     // Pour que les rappels arrivent même si l'appli n'est pas rouverte,
     // on envoie à l'avance au serveur les prochaines dates :
     PUSH_NOMBRE: 14,   // au plus 14 dates par tâche...
@@ -152,8 +155,15 @@ TDA.config = {
   // Le moment spécial "N'importe quand" : ses tâches sont toujours visibles.
   MOMENT_PARTOUT: { id: 'partout', nom: "N'importe quand", emoji: '🕒', couleur: '#868e96' },
 
-  // "Pas maintenant" : de combien de minutes on repousse une tâche.
-  REPORT_MINUTES: 60,
+  // "Pas maintenant" : les choix proposés pour repousser une tâche
+  // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.
+  REPORTS_MINUTES: [60, 180, 360, 1440],
+
+  /* ---------- Le verrouillage (appli Android) ----------
+     Option des réglages : empreinte, visage ou code du téléphone pour
+     ouvrir l'appli. On reverrouille quand on revient dans l'appli après
+     au moins VERROU_APRES_MINUTES d'absence (pas à chaque partage). */
+  VERROU_APRES_MINUTES: 1,
 
   // Toutes les combien de millisecondes on vérifie les rappels (30 000 = 30 s).
   INTERVALLE_RAPPELS_MS: 30000,

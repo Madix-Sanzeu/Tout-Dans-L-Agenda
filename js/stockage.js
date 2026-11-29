@@ -80,6 +80,20 @@ TDA.stockage = (function () {
     lireDernierRappelSauvegarde: () => lire('tda.dernierRappelSauvegarde', null),
     noterRappelSauvegarde: () => ecrire('tda.dernierRappelSauvegarde', new Date().toISOString()),
 
+    // Le verrouillage de l'appli (voir verrou.js) : null = pas de verrou, sinon
+    // { code: { sel, empreinte, iterations }, biometrie: true/false }.
+    // Le code n'est JAMAIS rangé en clair : seulement son "empreinte".
+    lireVerrou: () => lire('tda.verrou', null),
+    ecrireVerrou: (verrou) => {
+      if (verrou) ecrire('tda.verrou', verrou);
+      else try { localStorage.removeItem('tda.verrou'); } catch (e) { /* indisponible */ }
+    },
+
+    // Erreurs de code au verrouillage : { erreurs, attendreJusqua }. Rangées pour
+    // qu'on ne puisse pas "remettre le compteur à zéro" en fermant l'appli.
+    lireEssaisVerrou: () => lire('tda.verrouEssais', { erreurs: 0, attendreJusqua: 0 }),
+    ecrireEssaisVerrou: (essais) => ecrire('tda.verrouEssais', essais),
+
     // Sauvegarde complète dans un seul objet (pour le bouton "Sauvegarder").
     exporter: function () {
       return {

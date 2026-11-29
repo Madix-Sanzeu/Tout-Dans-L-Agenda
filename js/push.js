@@ -113,21 +113,33 @@ TDA.push = (function () {
   // Ne garde que ce que le serveur a besoin de savoir : les rappels À VENIR.
   // Pour une tâche RÉCURRENTE, on envoie aussi les prochaines dates à l'avance :
   // ainsi le rappel du médicament de demain arrive même si l'appli n'a pas été rouverte.
-  function rappelsAVenir(taches, masquerTitres) {
+  // avecAvance = true (appli Android) : on ajoute, pour les tâches récurrentes,
+  // les petits rappels AVANT l'heure (config RECURRENCE.PRE_RAPPELS_MINUTES),
+  // avec un champ "avant" (en minutes). Le serveur web ne les reçoit pas.
+  function rappelsAVenir(taches, masquerTitres, avecAvance = false) {
     const maintenant = new Date();
     const R = TDA.config.RECURRENCE;
     const liste = [];
+    // Ajoute un rappel, et ses rappels "avant" si demandé.
+    const ajouter = (tacheId, quand, titre, recurrente) => {
+      liste.push({ tacheId, quand, titre });
+      if (!avecAvance || !recurrente) return;
+      for (const avant of R.PRE_RAPPELS_MINUTES) {
+        const date = new Date(new Date(quand).getTime() - avant * 60000);
+        if (date > maintenant) liste.push({ tacheId: tacheId + '@' + avant, quand: date.toISOString(), titre, avant });
+      }
+    };
     for (const t of taches) {
       if (t.faiteLe || !t.rappel) continue;
       const titre = masquerTitres ? null : t.titre.slice(0, 140);
       if (!t.rappelEnvoye && new Date(t.rappel) > maintenant) {
-        liste.push({ tacheId: t.id, quand: t.rappel, titre });
+        ajouter(t.id, t.rappel, titre, Boolean(t.recurrence));
       }
       if (t.recurrence) {
         // Chaque date a son propre identifiant : "idDeLaTache~1", "~2"...
         const depuis = new Date(Math.max(maintenant, new Date(t.rappel)));
         TDA.recurrence.prochaines(t.recurrence, depuis, R.PUSH_NOMBRE, R.PUSH_JOURS)
-          .forEach((date, i) => liste.push({ tacheId: t.id + '~' + (i + 1), quand: date.toISOString(), titre }));
+          .forEach((date, i) => ajouter(t.id + '~' + (i + 1), date.toISOString(), titre, true));
       }
     }
     return liste.slice(0, 500); // le serveur n'en accepte pas plus

@@ -258,6 +258,18 @@
         </div>
       </div>
 
+      <h3>Confidentialité</h3>
+      <label class="interrupteur"><input type="checkbox" id="choix-verrou"> <span>🔒 Verrouiller l'appli avec un code</span></label>
+      <p class="info">Un code propre à l'appli : différent de celui du téléphone, ou le même si vous préférez. Il est demandé à chaque ouverture.</p>
+      <div id="zone-verrou-actif" hidden>
+        <button type="button" id="bouton-changer-code" class="bouton-secondaire">Changer le code</button>
+        <!-- Appli Android seulement, si le téléphone a une empreinte ou un visage enregistré -->
+        <div id="zone-biometrie" hidden>
+          <label class="interrupteur"><input type="checkbox" id="choix-biometrie"> <span>👆 Ouvrir aussi avec l'empreinte ou le visage</span></label>
+          <p class="aide">Attention : toute empreinte ou tout visage enregistré dans le téléphone pourra alors ouvrir l'appli.</p>
+        </div>
+      </div>
+
       <h3>Sauvegarde</h3>
       <p class="info">Vos tâches sont uniquement sur cet appareil. Si vous videz le navigateur ou changez de téléphone, seul un fichier de sauvegarde permet de les retrouver. Gardez-le où vous voulez : Drive, e-mail à vous-même…</p>
       <p id="etat-sauvegarde" class="info"></p>
@@ -273,6 +285,51 @@
         <button type="button" id="bouton-enregistrer-reglages" class="bouton-principal">Enregistrer</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- ============ FENÊTRE : « PAS MAINTENANT » ============ -->
+  <!-- Les boutons (1 h, 3 h…) sont fabriqués par app.js d'après config.js -->
+  <dialog id="dialogue-report" class="dialogue">
+    <h2>On y repense dans…</h2>
+    <div id="choix-report" class="choix-report"></div>
+    <div class="actions-dialogue">
+      <span class="espace"></span>
+      <button type="button" id="bouton-annuler-report" class="bouton-secondaire">Annuler</button>
+    </div>
+  </dialog>
+
+  <!-- ============ ÉCRAN DE VERROUILLAGE (option des réglages) ============ -->
+  <!-- Une fenêtre qui couvre TOUT l'écran tant que la personne n'a pas tapé
+       le code de l'appli (ou posé son doigt / montré son visage, si elle a
+       activé ce raccourci). Géré par js/verrou.js. -->
+  <dialog id="ecran-verrou" class="ecran-verrou" aria-labelledby="nom-verrou">
+    <img src="icone-192.png" alt="" width="88" height="88">
+    <h2 id="nom-verrou"></h2>
+    <p>🔒 L'appli est verrouillée.</p>
+    <form id="formulaire-verrou" class="formulaire-code" novalidate>
+      <input type="password" id="champ-code-verrou" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+             autocomplete="off" aria-label="Code de l'appli" placeholder="Code">
+      <button type="submit" class="bouton-principal">Ouvrir</button>
+    </form>
+    <p id="message-verrou" class="message-code" role="alert"></p>
+    <button type="button" id="bouton-biometrie" class="bouton-secondaire" hidden>👆 Empreinte ou visage</button>
+  </dialog>
+
+  <!-- ============ FENÊTRE : CHOISIR LE CODE DE L'APPLI ============ -->
+  <dialog id="dialogue-code" class="dialogue">
+    <form id="formulaire-code" class="formulaire" novalidate>
+      <h2>Choisissez votre code</h2>
+      <p class="info">De 4 à 6 chiffres. <strong>Il est propre à l'appli</strong> : vous pouvez prêter votre téléphone (et son code) sans que l'on puisse ouvrir l'appli.</p>
+      <label class="champ"><span>Code</span><input type="password" id="champ-code-1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
+      <label class="champ"><span>Encore une fois</span><input type="password" id="champ-code-2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
+      <p class="aide aide-forte">⚠️ Retenez-le bien : personne ne peut le retrouver, pas même nous. Code oublié (et pas d'empreinte ni de visage) = il faudra réinstaller l'appli et vos tâches seront perdues, sauf si vous avez une sauvegarde.</p>
+      <p id="message-code" class="message-code" role="alert"></p>
+      <div class="actions-dialogue">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-code" class="bouton-secondaire">Annuler</button>
+        <button type="submit" class="bouton-principal">Valider</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- ============ FENÊTRE : CONFIRMATION ============ -->
@@ -303,6 +360,7 @@
   <script src="js/recurrence.js"></script>
   <script src="js/modeles.js"></script>
   <script src="js/natif.js"></script>
+  <script src="js/verrou.js"></script>
   <script src="js/push.js"></script>
   <script src="js/app.js"></script>
 </body>
