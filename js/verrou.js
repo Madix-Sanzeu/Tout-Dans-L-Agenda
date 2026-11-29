@@ -6,8 +6,10 @@
 
    - Le CODE est propre à l'appli (4 à 6 chiffres) : la personne peut
      prêter son téléphone ET son code de téléphone sans risque.
-   - Raccourci FACULTATIF : l'empreinte ou le visage (appli Android
-     seulement, via js/natif.js). Le code reste toujours possible.
+   - Raccourci FACULTATIF : l'empreinte (appli Android seulement, via
+     js/natif.js). Le code reste toujours possible. Pas de visage sur
+     Android : la plupart des téléphones (dont Xiaomi) ne le prêtent pas
+     aux applis. Face ID : à prévoir avec la version iPhone.
    - On ne range JAMAIS le code lui-même, seulement son "empreinte"
      (calcul PBKDF2 : à sens unique, on ne peut pas revenir au code).
      Pour vérifier, on refait le calcul avec ce que la personne tape et
@@ -17,7 +19,7 @@
    - Trop d'erreurs de code : on fait patienter, de plus en plus longtemps
      (compteur rangé : fermer l'appli ne le remet pas à zéro).
 
-   Si le code est oublié (et sans empreinte / visage), il n'y a pas de
+   Si le code est oublié (et sans empreinte), il n'y a pas de
    "porte de derrière" : il faut réinstaller l'appli (tâches perdues sauf
    sauvegarde). C'est expliqué au moment de choisir le code.
    ===================================================================== */
@@ -73,16 +75,16 @@ TDA.verrou = (function () {
     return Boolean(v && v.biometrie) && TDA.natif.estNatif();
   }
 
-  // Les réponses d'Android quand l'empreinte / le visage n'est pas possible
+  // Les réponses d'Android quand l'empreinte n'est pas possible
   // (codes de BiometricManager), en clair.
   const RAISONS = {
     1: 'Le capteur est indisponible pour le moment.',
-    11: 'Aucune empreinte (ou aucun visage utilisable par les applis) n\'est enregistré dans le téléphone. Sur beaucoup de téléphones (dont Xiaomi), le visage ne sert qu\'à déverrouiller l\'écran : enregistre plutôt une empreinte.',
-    12: 'Ce téléphone n\'a pas de capteur d\'empreinte ou de visage utilisable par les applis.',
+    11: 'Aucune empreinte n\'est enregistrée dans le téléphone : ajoute-en une dans ses réglages (Sécurité).',
+    12: 'Ce téléphone n\'a pas de capteur d\'empreinte utilisable par les applis.',
     15: 'Une mise à jour de sécurité du téléphone est nécessaire.'
   };
 
-  // Le téléphone permet-il l'empreinte / le visage ? (Android seulement)
+  // Le téléphone permet-il l'empreinte ? (Android seulement)
   // Renvoie { possible: true/false, raison: 'texte' }.
   async function etatBiometrie() {
     if (!TDA.natif.estNatif()) return { possible: false, raison: '' };
@@ -123,7 +125,7 @@ TDA.verrou = (function () {
       // Annulé ou « Utiliser mon code » : on laisse taper le code.
       $('champ-code-verrou').focus();
     } catch (e) {
-      $('message-verrou').textContent = 'Empreinte / visage indisponible : tape ton code.';
+      $('message-verrou').textContent = 'Empreinte indisponible : tape ton code.';
     } finally {
       biometrieEnCours = false;
       cacheLe = null;   // la fenêtre d'empreinte n'est pas une "absence"
@@ -165,7 +167,7 @@ TDA.verrou = (function () {
   }
 
   // Avant une action sensible (enlever le verrou, changer le code) :
-  // la personne tape son code actuel, ou utilise son empreinte / son visage.
+  // la personne tape son code actuel, ou utilise son empreinte.
   // Renvoie une promesse : true si c'est bien elle, false si elle annule.
   function verifierIdentite(titre) {
     const dialogue = $('dialogue-verifier');
@@ -188,7 +190,7 @@ TDA.verrou = (function () {
           const r = await TDA.natif.authentifier(titre);
           if (r.ok) finir(true);
         } catch (e) {
-          $('message-verifier').textContent = 'Empreinte / visage indisponible : tape ton code.';
+          $('message-verifier').textContent = 'Empreinte indisponible : tape ton code.';
         } finally { biometrieEnCours = false; cacheLe = null; }
       };
       $('bouton-annuler-verifier').onclick = () => finir(false);
@@ -258,13 +260,13 @@ TDA.verrou = (function () {
     return true;
   }
 
-  // Le raccourci empreinte / visage : on vérifie qu'il marche AVANT de l'activer.
+  // Le raccourci empreinte : on vérifie qu'il marche AVANT de l'activer.
   async function changerBiometrie(actif) {
     const v = TDA.stockage.lireVerrou();
     if (!v) return false;
     if (actif) {
-      // On vérifie que l'empreinte / le visage marche AVANT de l'activer.
-      const r = await TDA.natif.authentifier('Activer l\'empreinte ou le visage');
+      // On vérifie que l'empreinte marche AVANT de l'activer.
+      const r = await TDA.natif.authentifier('Activer l\'empreinte');
       if (!r.ok) return false;
     } else if (!(await verifierIdentite('Ne plus utiliser l\'empreinte'))) {
       return false;

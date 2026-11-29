@@ -21,7 +21,7 @@
    Et deux petits outils "maison", écrits en Java dans
    android-ressources/java/ (voir GUIDE.md) :
    - WidgetTDA : met à jour le widget d'écran d'accueil ;
-   - VerrouTDA : demande l'empreinte ou le visage (verrouillage de l'appli).
+   - VerrouTDA : demande l'empreinte (verrouillage de l'appli).
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -190,7 +190,7 @@ TDA.natif = (function () {
     }
   }
 
-  /* ---------- Empreinte / visage (verrouillage, voir verrou.js) ---------- */
+  /* ---------- Empreinte (verrouillage, voir verrou.js) ---------- */
   // Renvoie { disponible: true/false, code } ; le code dit POURQUOI ce n'est
   // pas possible (codes d'Android, traduits dans verrou.js).
   async function biometrieDisponible() {

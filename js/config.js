@@ -161,7 +161,7 @@ TDA.config = {
   REPORTS_MINUTES: [60, 180, 360, 1440],
 
   /* ---------- Le verrouillage (appli Android) ----------
-     Option des réglages : empreinte, visage ou code du téléphone pour
+     Option des réglages : un code propre à l'appli (et l'empreinte en raccourci) pour
      ouvrir l'appli. On reverrouille quand on revient dans l'appli après
      au moins VERROU_APRES_MINUTES d'absence (pas à chaque partage). */
   VERROU_APRES_MINUTES: 1,

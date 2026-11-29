@@ -1097,14 +1097,14 @@ TDA.app = (function () {
     afficherEtatNotifications();
   }
 
-  /* ---------- Le verrouillage par code (et empreinte / visage) ----------
+  /* ---------- Le verrouillage par code (et empreinte) ----------
      Tout le fonctionnement est dans js/verrou.js ; ici, seulement les
      réglages. Ils agissent tout de suite (pas besoin d'« Enregistrer »). */
   async function afficherReglageVerrou() {
     const actif = TDA.verrou.estActif();
     $('choix-verrou').checked = actif;
     $('zone-verrou-actif').hidden = !actif;
-    // Empreinte / visage : seulement dans l'appli Android. Si le téléphone
+    // Empreinte : seulement dans l'appli Android. Si le téléphone
     // ne le permet pas, la case est grisée et on dit pourquoi.
     $('zone-biometrie').hidden = !(actif && TDA.natif.estNatif());
     if (!actif || !TDA.natif.estNatif()) return;
@@ -1112,7 +1112,7 @@ TDA.app = (function () {
     $('choix-biometrie').checked = bio.possible && TDA.verrou.biometrieActive();
     $('choix-biometrie').disabled = !bio.possible;
     $('info-biometrie').textContent = bio.possible
-      ? 'Attention : toute empreinte ou tout visage enregistré dans le téléphone pourra alors ouvrir l\'appli.'
+      ? 'Attention : toute empreinte enregistrée dans le téléphone pourra alors ouvrir l\'appli.'
       : '⚠️ ' + bio.raison;
   }
 
@@ -1132,7 +1132,7 @@ TDA.app = (function () {
   async function changerBiometrie(e) {
     try {
       const ok = await TDA.verrou.changerBiometrie(e.target.checked);
-      if (!ok && e.target.checked) afficherBandeau('Empreinte / visage non activé.');
+      if (!ok && e.target.checked) afficherBandeau('Empreinte non activée.');
     } catch (erreur) {
       afficherBandeau(erreur.message);
     }

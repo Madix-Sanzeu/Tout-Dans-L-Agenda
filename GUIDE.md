@@ -49,7 +49,7 @@ TDA - Tout Dans lAgenda/
 │   ├── recurrence.js Les dates des tâches qui reviennent (anniversaires, médicaments…)
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
 │   ├── natif.js      Seulement dans l'appli Android : rappels programmés par Android, sauvegarde, widget, empreinte
-│   ├── verrou.js     Le verrouillage par code (et empreinte / visage en option)
+│   ├── verrou.js     Le verrouillage par code (et empreinte en option)
 │   ├── push.js       Les rappels même appli fermée (dialogue avec le serveur)
 │   └── app.js        Le chef d'orchestre : affichage et clics
 ├── sw.js             Service worker : hors-ligne + réception des notifications push
@@ -237,9 +237,9 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 | `MainActivity.java` | L'écran principal : déclare nos deux outils pour que le JavaScript puisse les appeler |
 | `WidgetTDA.java` + `android-ressources/widget/` | Le widget 3 × 2 : nom de l'appli + **nombre** de tâches à faire maintenant, jamais leurs titres. Le toucher ouvre l'appli |
 | `WidgetPlugin.java` | Reçoit le nombre envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()`) |
-| `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte / de visage d'Android. Refuse volontairement le code du téléphone |
+| `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte d'Android. Refuse volontairement le code du téléphone |
 
-**Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale ou le visage est un raccourci facultatif. Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). Enlever le verrou, changer le code ou retirer l'empreinte demande d'abord le code actuel (fenêtre « C'est bien toi ? »). Si le téléphone refuse l'empreinte, les réglages affichent la raison donnée par Android (`RAISONS` dans `verrou.js`). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
+**Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale est un raccourci facultatif (pas de visage sur Android : la plupart des téléphones, dont Xiaomi, ne le prêtent pas aux applis ; Face ID prévu pour la version iPhone). Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). Enlever le verrou, changer le code ou retirer l'empreinte demande d'abord le code actuel (fenêtre « C'est bien toi ? »). Si le téléphone refuse l'empreinte, les réglages affichent la raison donnée par Android (`RAISONS` dans `verrou.js`). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
 
 ## 8. Les données
 

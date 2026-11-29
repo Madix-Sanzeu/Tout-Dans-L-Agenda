@@ -7,7 +7,7 @@ package io.github.madixsanzeu.tda;
 // deux outils "maison" écrits en Java, afin que le JavaScript puisse
 // les appeler (voir js/natif.js) :
 //   - WidgetPlugin : met à jour le widget d'écran d'accueil ;
-//   - VerrouPlugin : demande l'empreinte ou le visage.
+//   - VerrouPlugin : demande l'empreinte.
 // =====================================================================
 
 import android.os.Bundle;

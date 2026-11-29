@@ -40,6 +40,7 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 
 ### 📱 29/11 soir — retour de Max (APK 1.17) → `tda-v24` puis `tda-v25`, APK 1.19
 - ✅ Déverrouillage par **empreinte** : fonctionne.
+- **Option « visage » retirée de l'appli Android** (décision de Max, `tda-v26`, APK 1.20) : textes et boutons ne parlent plus que de l'empreinte. **À garder pour l'iPhone : proposer Face ID** dans la version TestFlight (voir « Appli iPhone de test »).
 - ℹ️ **Visage impossible sur le Xiaomi** : comme la plupart des Android (hors Pixel et quelques autres), le déverrouillage par visage de MIUI est jugé trop peu sûr par Android pour être prêté aux applis (classe « pratique », pas « biométrie »). Aucune appli ne peut l'utiliser : rien à corriger de notre côté. Sur iPhone, Face ID sera utilisable (version TestFlight).
 - ✅ Widget : affiche le bon nombre de tâches.
 - ❌ → corrigé : **pas de rappel 1 h avant** pour une tâche simple « test » à 20 h. Les rappels « Dans 1 h / Dans 15 min » n'existaient que pour les tâches récurrentes. **Désormais pour toutes les tâches qui ont un rappel**, sauf une tâche reportée avec « Pas maintenant ». Réglage déplacé : `PRE_RAPPELS_MINUTES` (en haut de `js/config.js`, plus dans `RECURRENCE`).
@@ -190,6 +191,7 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
   - Tout se règle depuis Windows (inscription Apple, création de l'appli, clés).
 - **Note — option gratuite : Sideloadly (Windows)** : GitHub fabrique l'appli non signée (.ipa), Sideloadly la signe avec un identifiant Apple gratuit et l'installe sur un iPhone branché en USB au PC. Notifications locales OK. Limites : réinstallation tous les 7 jours, 3 applis max par identifiant, iPhone physiquement branché → bon pour un essai perso, pas pour des testeurs.
 - **À faire** : plan en 5 points avant de commencer (iOS dans Capacitor, `ios.yml`, clés Apple, premier envoi TestFlight, test d'un rappel appli fermée sur iPhone).
+- **À prévoir sur iPhone (29/11)** : déverrouillage par **Face ID** (et Touch ID) pour le verrou de l'appli (retiré sur Android, où le visage n'est pas prêté aux applis) ; widget (WidgetKit).
 
 ## Décision à prendre : rappels fiables sur TOUS les téléphones (en cours : appli Android, puis iPhone)
 Le push web dépend du bon accord entre Chrome et le système, et ce n'est pas le cas partout (Xiaomi). Pistes universelles :

@@ -1,7 +1,7 @@
 package io.github.madixsanzeu.tda;
 
 // =====================================================================
-// VerrouPlugin — demander l'empreinte ou le visage (verrouillage).
+// VerrouPlugin — demander l'empreinte (verrouillage).
 // js/natif.js appelle :
 //   VerrouTDA.disponible()   → { disponible: true/false }
 //   VerrouTDA.authentifier({ titre, boutonCode })
@@ -29,7 +29,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "VerrouTDA")
 public class VerrouPlugin extends Plugin {
 
-    // Empreinte ou visage ("WEAK" inclut la reconnaissance faciale de la plupart des téléphones).
+    // "WEAK" : toute biométrie acceptée par Android pour les applis (en pratique
+    // l'empreinte ; le visage des Xiaomi et de la plupart des Android n'y est pas).
     private static final int AUTORISES = BiometricManager.Authenticators.BIOMETRIC_WEAK;
 
     @PluginMethod

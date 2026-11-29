@@ -274,11 +274,12 @@
       <p class="info">Un code propre à l'appli : différent de celui du téléphone, ou le même si tu préfères. Il est demandé à chaque ouverture.</p>
       <div id="zone-verrou-actif" hidden>
         <button type="button" id="bouton-changer-code" class="bouton-secondaire">Changer le code</button>
-        <!-- Appli Android seulement, si le téléphone a une empreinte ou un visage enregistré -->
+        <!-- Appli Android seulement : empreinte digitale. (Le visage n'est pas proposé :
+             la plupart des Android ne le prêtent pas aux applis. Face ID : version iPhone, plus tard.) -->
         <div id="zone-biometrie" hidden>
-          <label class="interrupteur"><input type="checkbox" id="choix-biometrie"> <span>👆 Ouvrir aussi avec l'empreinte ou le visage</span></label>
+          <label class="interrupteur"><input type="checkbox" id="choix-biometrie"> <span>👆 Ouvrir aussi avec mon empreinte</span></label>
           <!-- Pourquoi l'empreinte n'est pas possible (rempli par app.js), sinon la mise en garde -->
-          <p id="info-biometrie" class="aide">Attention : toute empreinte ou tout visage enregistré dans le téléphone pourra alors ouvrir l'appli.</p>
+          <p id="info-biometrie" class="aide">Attention : toute empreinte enregistrée dans le téléphone pourra alors ouvrir l'appli.</p>
         </div>
       </div>
 
@@ -312,7 +313,7 @@
 
   <!-- ============ ÉCRAN DE VERROUILLAGE (option des réglages) ============ -->
   <!-- Une fenêtre qui couvre TOUT l'écran tant que la personne n'a pas tapé
-       le code de l'appli (ou posé son doigt / montré son visage, si elle a
+       le code de l'appli (ou posé son doigt, si elle a
        activé ce raccourci). Géré par js/verrou.js. -->
   <dialog id="ecran-verrou" class="ecran-verrou" aria-labelledby="nom-verrou">
     <img src="icone-192.png" alt="" width="88" height="88">
@@ -324,7 +325,7 @@
       <button type="submit" class="bouton-principal">Ouvrir</button>
     </form>
     <p id="message-verrou" class="message-code" role="alert"></p>
-    <button type="button" id="bouton-biometrie" class="bouton-secondaire" hidden>👆 Empreinte ou visage</button>
+    <button type="button" id="bouton-biometrie" class="bouton-secondaire" hidden>👆 Empreinte</button>
   </dialog>
 
   <!-- ============ FENÊTRE : VÉRIFIER QUE C'EST BIEN LA PERSONNE ============ -->
@@ -338,7 +339,7 @@
                autocomplete="off" aria-label="Code actuel" placeholder="Code">
       </div>
       <p id="message-verifier" class="message-code" role="alert"></p>
-      <button type="button" id="bouton-biometrie-verifier" class="bouton-secondaire" hidden>👆 Empreinte ou visage</button>
+      <button type="button" id="bouton-biometrie-verifier" class="bouton-secondaire" hidden>👆 Empreinte</button>
       <div class="actions-dialogue">
         <span class="espace"></span>
         <button type="button" id="bouton-annuler-verifier" class="bouton-secondaire">Annuler</button>
@@ -354,7 +355,7 @@
       <p class="info">De 4 à 6 chiffres. <strong>Il est propre à l'appli</strong> : tu peux prêter ton téléphone (et son code) sans que l'on puisse ouvrir l'appli.</p>
       <label class="champ"><span>Code</span><input type="password" id="champ-code-1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
       <label class="champ"><span>Encore une fois</span><input type="password" id="champ-code-2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
-      <p class="aide aide-forte">⚠️ Retiens-le bien : personne ne peut le retrouver, pas même nous. Code oublié (et pas d'empreinte ni de visage) = il faudra réinstaller l'appli et tes tâches seront perdues, sauf si tu as une sauvegarde.</p>
+      <p class="aide aide-forte">⚠️ Retiens-le bien : personne ne peut le retrouver, pas même nous. Code oublié (et pas d'empreinte) = il faudra réinstaller l'appli et tes tâches seront perdues, sauf si tu as une sauvegarde.</p>
       <p id="message-code" class="message-code" role="alert"></p>
       <div class="actions-dialogue">
         <span class="espace"></span>
