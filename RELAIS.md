@@ -2,6 +2,7 @@
 
 _Mis à jour le 24/11/2026 (22 h 30) : mise à jour de l'APK par-dessus validée ; piste iPhone sans Mac (TestFlight, Sideloadly en note) ; interface aux couleurs du logo (`tda-v20`) ; clé de signature Android permanente en place ; nouveau logo intégré (`tda-v19`)._
 _Ajouts du 25/11 : section « 💡 Idées possibles » (voix, jeu, nom et adresse de l'appli) — rien n'y est décidé. Mail, questionnaire Excel (23 questions) et présentation PDF (6 pages) prêts pour Learnhavior (25/11, 13 h)._
+_**29/11 (20 h 30, fin de session)** : notes ajoutées — notifications en haut de la liste (catégorie rappel/alarme à confirmer ; option « notification en cours » activée par défaut) et tuto au premier démarrage. Prochaine session : tester les rappels automatiques d'une tâche récurrente, puis plan en 5 points pour l'un de ces chantiers._
 _**29/11 (19 h 45)** : APK 1.21 validée sur le Xiaomi : rappels automatiques 1 h / 15 min avant ✅, rappel « X h / X j avant » ✅, plus de mention du visage ✅, empreinte ✅, widget ✅, report au choix ✅._
 _**29/11** : réponses de Sarah au questionnaire (tableau « 📋 Réponses au questionnaire » ci-dessous) ; **codé `tda-v21`** : report au choix, rappels 1 h / 15 min avant, message tutoyé, widget Android, verrouillage par code propre à l'appli (+ empreinte / visage en option)._
 _**28/11 (2ᵉ échange)** : pas de version web, Learnhavior = branche commerciale de Psyhavior, logo vert en cours (couleurs après), sauvegardes locale quotidienne + en ligne chiffrée pour changement de téléphone, commissions des stores (voir « 0. Précisions »)._
@@ -52,7 +53,9 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 - ~~À vérifier sur le Xiaomi : rappels 1 h / 15 min avant~~ ✅ vérifié le 29/11.
 - ✅ Rappel choisi « X h / X jours avant l'échéance » : vérifié sur le Xiaomi (29/11).
 - Reste à vérifier : les rappels automatiques (1 h / 15 min avant) d'une **tâche récurrente** (médicament) sur 2–3 jours.
-- **À étudier (demande de Max, 29/11) : faire passer la notification de l'appli en haut de la liste des notifications.** État actuel : canal « Rappels » déjà en importance maximale (5, « urgente »), visible sur l'écran verrouillé. Android trie les notifications lui-même (conversations et notifications « en cours » d'abord, puis importance, puis heure) ; une appli ne peut pas imposer la 1ʳᵉ place. Pistes à tester sur le Xiaomi : catégorie « rappel » / « alarme » (`CATEGORY_REMINDER` ou `CATEGORY_ALARM`) ; notification « en cours » (ongoing, non balayable) — risque d'être envahissant ; notification « à l'heure » sur le côté (heads-up) ; réglages MIUI (« priorité » de l'appli, tri des notifications par heure plutôt que par importance). Nécessite sans doute une modification Java (l'extension Capacitor ne règle pas tout). Décider avec Max après essai.
+- **À faire — notifications en haut de la liste (demande de Max, 29/11).** Principe de Max : **des solutions dans l'appli**, valables sur tous les téléphones, pas des réglages propres à un modèle (le tri MIUI n'a pas été trouvé). Canal « Rappels » déjà en importance maximale (5, « urgente »). Android trie lui-même (conversations et notifications « en cours » d'abord, puis importance, puis heure) : la 1ʳᵉ place n'est jamais garantie.
+  1. **Vérifier et confirmer** si classer nos rappels comme **« rappel » (`CATEGORY_REMINDER`) ou « alarme » (`CATEGORY_ALARM`)** les fait passer devant les autres notifications de même importance (« urgente ») : essai sur le Xiaomi avec plusieurs notifications d'autres applis déjà présentes. Probablement une modification Java (l'extension Capacitor ne règle pas la catégorie).
+  2. **Option « notification en cours »** (non balayable, reste en haut) : réglage dans ⚙️, **activé par défaut**, que la personne peut couper. À préciser au moment du plan : contenu (ex. « N tâches à faire maintenant », sans titres par défaut, comme le widget), quand elle disparaît (tâche faite / reportée), et lien avec le verrouillage (ne rien révéler sur l'écran verrouillé). Plan en 5 points avant de coder.
 
 ### 🐞 29/11 matin — bug trouvé grâce au message d'erreur (`tda-v23`, APK 1.17)
 - Sur le téléphone, ⚙️ affichait « Indisponible : window.Capacitor.registerPlugin is not a function ». Cause : dans l'APK (sans paquet JavaScript de Capacitor), `registerPlugin` n'existe pas. **Corrigé** dans `js/natif.js` (`maison()`) : on passe par `Capacitor.Plugins.NomDeLOutil`, sinon par `Capacitor.nativePromise(…)`. Testé en simulant les deux cas, sans `registerPlugin`.
@@ -137,6 +140,11 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 4. Phase 3 : comptes clé + pseudonyme, chiffrement.
 5. Partage en lecture seule.
 6. Stores (prix, don conforme aux règles Apple / Google).
+
+### 🎓 Projet : tuto au tout premier démarrage (demande de Max, 29/11)
+- Un court parcours guidé à la **première ouverture** de l'appli : à quoi sert l'appli, ajouter une tâche, les priorités, « Pas maintenant », les rappels automatiques (1 h / 15 min avant) et le rappel facultatif, ⚙️ (verrouillage par code + empreinte, sauvegarde), le widget.
+- Pistes : quelques écrans à faire défiler (3 à 5 max, texte court, tutoiement pro et amical), bouton « Passer » toujours visible, « Revoir le tuto » dans ⚙️ ; ne s'affiche qu'une fois (marque dans `js/stockage.js`). Peut aussi demander les autorisations (notifications, alarmes à la minute près) au bon moment, en expliquant pourquoi.
+- Penser au public : peu de texte, une idée par écran, aucune obligation de tout lire. À valider avec Learnhavior (contenu et ton). Plan en 5 points avant de coder ; nouveau fichier `js/tuto.js`.
 
 ## Décisions prises
 - Format : PWA (site installable), HTML/CSS/JS sans framework.
