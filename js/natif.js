@@ -42,10 +42,20 @@ TDA.natif = (function () {
   const LN = () => plugins().LocalNotifications;
 
   // Nos outils "maison" (Java) : on les "déclare" une seule fois à Capacitor.
-  const outilsMaison = {};
+  // Dans l'APK, la fonction `registerPlugin` n'existe pas (elle vient d'un
+  // paquet JavaScript qu'on n'utilise pas). Deux autres chemins marchent :
+  //  1) Capacitor.Plugins.NomDeLOutil, rempli par Android au démarrage ;
+  //  2) sinon, Capacitor.nativePromise(outil, méthode, options) : l'appel
+  //     direct au "pont" entre le JavaScript et Android.
   function maison(nom) {
-    if (!outilsMaison[nom]) outilsMaison[nom] = window.Capacitor.registerPlugin(nom);
-    return outilsMaison[nom];
+    const C = window.Capacitor;
+    if (C.Plugins && C.Plugins[nom]) return C.Plugins[nom];
+    if (typeof C.nativePromise === 'function') {
+      // Un "faux objet" : maison('X').methode(options) devient nativePromise('X', 'methode', options)
+      return new Proxy({}, { get: (_, methode) => (options) => C.nativePromise(nom, methode, options || {}) });
+    }
+    if (typeof C.registerPlugin === 'function') return C.registerPlugin(nom);
+    throw new Error('outil Android « ' + nom + ' » introuvable');
   }
 
   // 60 → "1 h", 15 → "15 min" (pour les rappels "avant l'heure")
@@ -169,8 +179,15 @@ TDA.natif = (function () {
   function majWidget(nombre) {
     if (!estNatif() || nombre === dernierNombre) return;   // rien de neuf : on n'embête pas Android
     dernierNombre = nombre;
-    maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM })
-      .catch(e => console.warn('Widget :', e));
+    // Un souci de widget ne doit JAMAIS empêcher l'appli de s'afficher :
+    // d'où le try/catch (erreur immédiate) ET le .catch (erreur plus tard).
+    try {
+      maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM })
+        .catch(e => { dernierNombre = null; console.warn('Widget :', e); });
+    } catch (e) {
+      dernierNombre = null;
+      console.warn('Widget :', e);
+    }
   }
 
   /* ---------- Empreinte / visage (verrouillage, voir verrou.js) ---------- */

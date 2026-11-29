@@ -38,6 +38,11 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 | 22 | Widget | D'accord ; **confidentialité : il faut ouvrir l'appli pour voir la tâche** | Widget sans titre de tâche (pas de réglage pour l'afficher, ou masqué par défaut). |
 | 23 | iPhone | Oui, identifiant Apple fourni | Adresse dans l'Excel (dossier local) ; à inviter dans TestFlight. |
 
+### 🐞 29/11 matin — bug trouvé grâce au message d'erreur (`tda-v23`, APK 1.17)
+- Sur le téléphone, ⚙️ affichait « Indisponible : window.Capacitor.registerPlugin is not a function ». Cause : dans l'APK (sans paquet JavaScript de Capacitor), `registerPlugin` n'existe pas. **Corrigé** dans `js/natif.js` (`maison()`) : on passe par `Capacitor.Plugins.NomDeLOutil`, sinon par `Capacitor.nativePromise(…)`. Testé en simulant les deux cas, sans `registerPlugin`.
+- Le **widget** passait par le même chemin : il n'a probablement jamais reçu le nombre de tâches (il affichait sans doute « Ouvrir l'appli pour commencer »), et l'erreur pouvait interrompre l'affichage de la fin de la liste. Corrigé + protégé (`try/catch` : un souci de widget n'empêche plus jamais l'appli de s'afficher).
+- À revérifier sur le Xiaomi : la case empreinte doit être cochable ; le widget doit afficher « N tâche(s) à faire maintenant ».
+
 ### 📱 Retour de Max sur le téléphone (29/11, APK 1.15) → corrections `tda-v22`
 - ✅ « Pas maintenant » au choix : fonctionne.
 - ✅ Widget : fonctionne, redimensionnement OK.
