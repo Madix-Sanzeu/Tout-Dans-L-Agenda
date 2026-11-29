@@ -343,3 +343,88 @@ button { cursor: pointer; }
 .ligne-rappel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .ligne-rappel input { width: 5em; }
 #champ-rappel { margin-top: 6px; }
+
+/* =====================================================================
+   ONGLETS « Tâches » / « Agenda »
+   ===================================================================== */
+.onglets {
+  display: flex; gap: 6px; max-width: 640px; margin: 0 auto; padding: 8px 16px 0;
+  background: var(--fond);
+}
+.onglet {
+  flex: 1; padding: 10px; border: 1px solid var(--bordure); border-bottom: none;
+  border-radius: 12px 12px 0 0; background: transparent; color: var(--texte-doux); font-weight: 600;
+}
+.onglet.actif { background: var(--carte); color: var(--principal); box-shadow: inset 0 -3px 0 var(--principal); }
+
+/* =====================================================================
+   L'AGENDA (js/agenda.js)
+   ===================================================================== */
+.barre-agenda { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.titre-agenda { margin: 0; font-size: 1.1rem; text-transform: capitalize; text-align: center; flex: 1; }
+.choix-vue { display: flex; gap: 6px; margin: 12px 0; }
+.choix-vue button {
+  flex: 1; padding: 8px; border-radius: 999px; border: 1px solid var(--bordure); background: var(--carte);
+}
+.choix-vue button.actif { background: var(--principal-clair); border-color: var(--principal); color: var(--principal); font-weight: 600; }
+
+.grille-agenda { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.nom-jour { text-align: center; font-size: .75rem; color: var(--texte-doux); padding-bottom: 2px; }
+.jour-agenda {
+  aspect-ratio: 1 / 1.05; min-height: 42px; padding: 4px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  border: 2px solid transparent; border-radius: 10px; background: var(--carte);
+}
+.jour-agenda .numero { font-size: .95rem; }
+.jour-agenda .points { font-size: .8rem; line-height: 1; color: var(--principal); min-height: .8rem; letter-spacing: 1px; }
+.jour-agenda.hors-mois { opacity: .45; }
+.jour-agenda.aujourdhui .numero { font-weight: 800; text-decoration: underline; }
+.jour-agenda.choisi { border-color: var(--principal); }
+/* Les phases du cycle : fond teinté (couleur de la phase) ; contour pointillé = estimation */
+.jour-agenda.phase-vue, .jour-agenda.phase-estimee,
+.entete-jour.phase-vue, .entete-jour.phase-estimee { background: color-mix(in srgb, var(--c) 14%, var(--carte)); }
+.jour-agenda.phase-estimee:not(.choisi), .entete-jour.phase-estimee { border: 2px dashed color-mix(in srgb, var(--c) 55%, transparent); }
+.jour-agenda.phase-vue:not(.choisi), .entete-jour.phase-vue { border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+
+.detail-jour { margin-top: 16px; }
+.detail-jour h3 { margin: 0 0 4px; font-size: 1rem; }
+.phase-jour { margin: 0 0 8px; font-size: .9rem; color: var(--c); font-weight: 600; }
+.liste-agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.element-agenda {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  background: var(--carte); border: 1px solid var(--bordure); border-radius: 12px;
+}
+.element-agenda .heure { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; }
+.element-agenda .titre { flex: 1; }
+.element-agenda.faite .titre { text-decoration: line-through; color: var(--texte-doux); }
+
+.semaine-agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.entete-jour {
+  width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 6px;
+  border: 2px solid transparent; border-radius: 10px; background: transparent; font-weight: 600;
+}
+.jour-semaine.aujourdhui .entete-jour { text-decoration: underline; }
+
+/* =====================================================================
+   SUIVI DU CYCLE (js/cycle.js)
+   ===================================================================== */
+.carte-cycle, .carte-question {
+  margin-top: 18px; padding: 14px 16px; border-radius: var(--rayon);
+  background: var(--carte); box-shadow: var(--ombre); border-left: 5px solid var(--c, var(--principal));
+}
+.carte-cycle h3 { margin: 0 0 6px; font-size: 1rem; }
+.carte-cycle p { margin: 4px 0; }
+.carte-cycle .raccourcis { margin: 10px 0 6px; }
+.carte-question { margin: 0 0 18px; }
+.carte-question h2 { margin: 2px 0 4px; font-size: 1.1rem; }
+.carte-question p { margin: 0 0 10px; }
+.carte-question .raccourcis { margin: 0; }
+.legende-phases { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--texte-doux); }
+.legende-phases li { display: flex; align-items: center; gap: 4px; }
+.pastille-phase { width: 12px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--c) 30%, var(--carte)); border: 2px solid var(--c); }
+.legende-estimee { --c: var(--texte-doux); }
+.legende-estimee .pastille-phase { border-style: dashed; background: transparent; }
+.liste-dates-cycle { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.liste-dates-cycle li { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 10px; }
+#dialogue-cycle ul.info { padding-left: 18px; }
+#dialogue-cycle ul.info li { margin-bottom: 4px; }

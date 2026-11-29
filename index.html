@@ -37,7 +37,17 @@
     <button id="bouton-reglages" class="bouton-icone" aria-label="Réglages" title="Réglages">⚙️</button>
   </header>
 
+  <!-- ============ LES ONGLETS ============
+       « Tâches » (la liste triée) et « Agenda » (le calendrier, voir js/agenda.js). -->
+  <nav class="onglets" role="tablist" aria-label="Vues">
+    <button type="button" role="tab" id="onglet-taches" class="onglet actif" aria-selected="true" aria-controls="vue-taches">📋 Tâches</button>
+    <button type="button" role="tab" id="onglet-agenda" class="onglet" aria-selected="false" aria-controls="vue-agenda">📅 Agenda</button>
+  </nav>
+
   <main class="contenu">
+
+    <!-- ============ VUE « TÂCHES » ============ -->
+    <div id="vue-taches" role="tabpanel" aria-labelledby="onglet-taches">
 
     <!-- GARDE-FOU : affiché quand les rappels appli fermée sont activés mais que
          le téléphone a retiré la permission de notifications (voir app.js, verifierRappels) -->
@@ -46,6 +56,9 @@
         Le téléphone a désactivé les notifications de TDA. Sans elles, aucun rappel n'arrive quand l'appli est fermée.</p>
       <button type="button" id="bouton-reactiver-rappels" class="bouton-principal">🔔 Réactiver les rappels</button>
     </div>
+
+    <!-- SUIVI DU CYCLE (option) : « Es-tu dans cette phase ? » (rempli par app.js) -->
+    <div id="question-cycle"></div>
 
     <!-- ============ LA TÂCHE À FAIRE MAINTENANT ============ -->
     <section aria-labelledby="titre-maintenant">
@@ -87,6 +100,10 @@
       <summary>Faites aujourd'hui <span id="nb-faites" class="compteur"></span></summary>
       <ul id="liste-faites" class="liste"></ul>
     </details>
+    </div>
+
+    <!-- ============ VUE « AGENDA » (remplie par js/agenda.js) ============ -->
+    <section id="vue-agenda" class="vue-agenda" role="tabpanel" aria-labelledby="onglet-agenda" hidden></section>
 
     <footer class="pied">
       <a id="lien-don" class="bouton-don" href="#" target="_blank" rel="noopener" hidden>💛 Soutenir le projet (don facultatif)</a>
@@ -284,6 +301,23 @@
         </div>
       </div>
 
+      <!-- Appli Android seulement : le widget d'écran d'accueil -->
+      <div id="zone-reglage-widget" hidden>
+        <h3>Widget</h3>
+        <p class="info">Le widget de l'écran d'accueil montre ton agenda d'aujourd'hui et de demain. Par défaut, seulement les heures : toute personne qui voit ton écran pourrait lire les titres.</p>
+        <label class="interrupteur"><input type="checkbox" id="choix-widget-titres"> <span>Afficher le nom des tâches sur le widget</span></label>
+      </div>
+
+      <h3>Suivi du cycle (facultatif)</h3>
+      <div id="zone-cycle-inactif">
+        <p class="info">Note tes dates de règles : l'appli estime les 4 phases de ton cycle dans l'agenda et te demande de temps en temps « Es-tu dans cette phase ? ».</p>
+        <button type="button" id="bouton-activer-cycle" class="bouton-secondaire">🌙 Activer le suivi du cycle</button>
+      </div>
+      <div id="zone-cycle-actif" hidden>
+        <p class="info">Activé. Tes données du cycle restent sur ce téléphone : elles ne vont sur aucun serveur, ne s'affichent jamais sur le widget et ne sont pas dans le fichier de sauvegarde.</p>
+        <button type="button" id="bouton-desactiver-cycle" class="bouton-danger">Désactiver et effacer mes données du cycle</button>
+      </div>
+
       <h3>Sauvegarde</h3>
       <p class="info">Tes tâches sont uniquement sur cet appareil. Si tu vides le navigateur ou changes de téléphone, seul un fichier de sauvegarde permet de les retrouver. Garde-le où tu veux : Drive, e-mail à toi-même…</p>
       <p id="etat-sauvegarde" class="info"></p>
@@ -297,6 +331,63 @@
         <span class="espace"></span>
         <button type="button" id="bouton-fermer-reglages" class="bouton-secondaire">Annuler</button>
         <button type="button" id="bouton-enregistrer-reglages" class="bouton-principal">Enregistrer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ FENÊTRE : ACTIVER LE SUIVI DU CYCLE (consentement) ============ -->
+  <dialog id="dialogue-cycle" class="dialogue">
+    <form id="formulaire-cycle" method="dialog">
+      <h2>🌙 Suivi du cycle</h2>
+      <p>Tu notes tes dates de règles ; l'appli <strong>estime</strong> tes 4 phases (menstruelle, folliculaire, ovulatoire, lutéale) et les montre dans l'agenda. Quand une phase est censée commencer, elle te demande : « Es-tu dans cette phase ? ». Tes réponses corrigent l'estimation.</p>
+      <ul class="info">
+        <li>Ce sont des <strong>données de santé</strong> : elles restent <strong>uniquement sur ce téléphone</strong>. Aucun serveur, jamais sur le widget, pas dans le fichier de sauvegarde.</li>
+        <li>Les notifications restent discrètes : « Petit point du jour 🌿 », jamais le mot « règles ».</li>
+        <li>C'est une <strong>estimation</strong> : ni contraception, ni suivi de fertilité.</li>
+        <li>Tu peux tout désactiver et effacer à tout moment dans ⚙️.</li>
+      </ul>
+      <label class="champ">
+        <span>Premier jour de tes dernières règles</span>
+        <input type="date" id="champ-cycle-debut" required>
+      </label>
+      <label class="champ">
+        <span>Durée habituelle de ton cycle (en jours)</span>
+        <input type="number" id="champ-cycle-duree" min="15" max="60" value="28" inputmode="numeric">
+        <span class="aide">Si tu ne sais pas, laisse 28 : l'appli s'ajuste avec tes réponses.</span>
+      </label>
+      <label class="champ">
+        <span>Durée habituelle de tes règles (en jours)</span>
+        <input type="number" id="champ-cycle-regles" min="1" max="15" value="5" inputmode="numeric">
+      </label>
+      <label class="interrupteur"><input type="checkbox" id="champ-cycle-accord" required> <span>J'ai compris et j'accepte que ces données soient enregistrées sur ce téléphone.</span></label>
+      <div class="actions-dialogue">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-cycle" class="bouton-secondaire">Annuler</button>
+        <button type="submit" class="bouton-principal">J'accepte et j'active</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ FENÊTRE : MES DATES DE RÈGLES ============ -->
+  <dialog id="dialogue-dates-cycle" class="dialogue">
+    <div class="formulaire">
+      <h2>🗓 Mes dates</h2>
+      <p class="info">Ajoute des règles passées pour une estimation plus juste, ou corrige une erreur.</p>
+      <ul id="liste-dates-cycle" class="liste-dates-cycle"></ul>
+      <h3>Ajouter</h3>
+      <label class="champ">
+        <span>Premier jour</span>
+        <input type="date" id="champ-periode-debut">
+      </label>
+      <label class="champ">
+        <span>Dernier jour (facultatif)</span>
+        <input type="date" id="champ-periode-fin">
+      </label>
+      <p id="erreur-dates-cycle" class="aide aide-forte" hidden></p>
+      <div class="actions-dialogue">
+        <button type="button" id="bouton-ajouter-periode" class="bouton-secondaire">＋ Ajouter</button>
+        <span class="espace"></span>
+        <button type="button" id="bouton-fermer-dates-cycle" class="bouton-principal">Fermer</button>
       </div>
     </div>
   </dialog>
@@ -392,6 +483,8 @@
   <script src="js/priorite.js"></script>
   <script src="js/rappels.js"></script>
   <script src="js/recurrence.js"></script>
+  <script src="js/cycle.js"></script>
+  <script src="js/agenda.js"></script>
   <script src="js/modeles.js"></script>
   <script src="js/natif.js"></script>
   <script src="js/verrou.js"></script>

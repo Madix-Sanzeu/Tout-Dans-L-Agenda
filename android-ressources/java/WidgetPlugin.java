@@ -2,8 +2,9 @@ package io.github.madixsanzeu.tda;
 
 // =====================================================================
 // WidgetPlugin — le pont entre le JavaScript et le widget.
-// js/natif.js appelle : WidgetTDA.mettreAJour({ nombre, nom })
-// On range ces deux valeurs, puis on redessine le widget.
+// js/natif.js appelle : WidgetTDA.mettreAJour({ nombre, nom, agenda })
+// (agenda = texte JSON [{ quand, titre }], voir js/agenda.js, pourWidget).
+// On range ces valeurs, puis on redessine le widget.
 // =====================================================================
 
 import android.content.Context;
@@ -19,10 +20,12 @@ public class WidgetPlugin extends Plugin {
     public void mettreAJour(PluginCall appel) {
         Integer nombre = appel.getInt("nombre", 0);
         String nom = appel.getString("nom", "Tout Dans l'Agenda");
+        String agenda = appel.getString("agenda", "[]");
         getContext().getSharedPreferences(WidgetTDA.FICHIER, Context.MODE_PRIVATE)
                 .edit()
                 .putInt("nombre", nombre == null ? 0 : nombre)
                 .putString("nom", nom)
+                .putString("agenda", agenda == null ? "[]" : agenda)
                 .apply();
         WidgetTDA.toutRedessiner(getContext());
         appel.resolve();

@@ -94,6 +94,19 @@ TDA.stockage = (function () {
     lireEssaisVerrou: () => lire('tda.verrouEssais', { erreurs: 0, attendreJusqua: 0 }),
     ecrireEssaisVerrou: (essais) => ecrire('tda.verrouEssais', essais),
 
+    // Petits réglages divers, ex. { widgetTitres: false } (voir app.js).
+    lireReglages: () => lire('tda.reglages', {}),
+    ecrireReglages: (reglages) => ecrire('tda.reglages', reglages),
+
+    // Le suivi du cycle (OPTION, voir cycle.js). null = désactivé.
+    // Données de santé : elles restent sur l'appareil et ne sont PAS mises
+    // dans le fichier de sauvegarde (non chiffré) pour l'instant.
+    lireCycle: () => lire('tda.cycle', null),
+    ecrireCycle: (cycle) => {
+      if (cycle) ecrire('tda.cycle', cycle);
+      else try { localStorage.removeItem('tda.cycle'); } catch (e) { /* indisponible */ }
+    },
+
     // Sauvegarde complète dans un seul objet (pour le bouton "Sauvegarder").
     exporter: function () {
       return {

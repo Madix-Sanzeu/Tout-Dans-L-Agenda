@@ -113,18 +113,25 @@ TDA.natif = (function () {
     const liste = TDA.push.rappelsAVenir(taches, false, true)
       .sort((a, b) => a.quand.localeCompare(b.quand))
       .slice(0, MAX_ANDROID);
-    if (liste.length) {
-      await LN().schedule({
-        notifications: liste.map(r => ({
-          id: numero(r.tacheId),
-          title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
-          body: r.avant ? 'Dans ' + delaiLisible(r.avant) : 'C\'est le moment !',
-          channelId: CANAL,
-          schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
-          extra: { tacheId: r.tacheId }
-        }))
-      });
-    }
+    const notifications = liste.map(r => ({
+      id: numero(r.tacheId),
+      title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
+      body: r.avant ? 'Dans ' + delaiLisible(r.avant) : 'C\'est le moment !',
+      channelId: CANAL,
+      schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
+      extra: { tacheId: r.tacheId }
+    }));
+    // Suivi du cycle (option) : les questions « Es-tu dans cette phase ? ».
+    // Texte DISCRET (écran verrouillé) : jamais le mot « règles » ni la phase.
+    const C = TDA.config.CYCLE;
+    TDA.cycle.notificationsAVenir(TDA.stockage.lireCycle())
+      .filter(q => new Date(q.quand) > new Date())
+      .forEach(q => notifications.push({
+        id: numero('cycle|' + q.cle), title: C.NOTIF_TITRE, body: C.NOTIF_TEXTE,
+        channelId: CANAL, schedule: { at: new Date(q.quand), allowWhileIdle: true },
+        extra: { cycle: true }
+      }));
+    if (notifications.length) await LN().schedule({ notifications });
     return { ok: true, nombre: liste.length };
   }
 
@@ -173,19 +180,24 @@ TDA.natif = (function () {
   }
 
   /* ---------- Le widget d'écran d'accueil ----------
-     On ne lui donne que le NOMBRE de tâches à faire maintenant (jamais
-     leurs titres : il faut ouvrir l'appli pour les voir). */
-  let dernierNombre = null;
-  function majWidget(nombre) {
-    if (!estNatif() || nombre === dernierNombre) return;   // rien de neuf : on n'embête pas Android
-    dernierNombre = nombre;
+     On lui donne le NOMBRE de tâches à faire maintenant et l'AGENDA
+     d'aujourd'hui et de demain (voir agenda.js, pourWidget) : des heures,
+     et les titres seulement si la personne l'a choisi dans ⚙️.
+     L'agenda part en texte JSON : [{ quand: millisecondes, titre: '…' ou null }].
+     Le widget (Java) retire lui-même les heures passées. */
+  let dernierEnvoi = null;
+  function majWidget(nombre, agenda = []) {
+    const agendaTexte = JSON.stringify(agenda);
+    const envoi = nombre + '|' + agendaTexte;
+    if (!estNatif() || envoi === dernierEnvoi) return;   // rien de neuf : on n'embête pas Android
+    dernierEnvoi = envoi;
     // Un souci de widget ne doit JAMAIS empêcher l'appli de s'afficher :
     // d'où le try/catch (erreur immédiate) ET le .catch (erreur plus tard).
     try {
-      maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM })
-        .catch(e => { dernierNombre = null; console.warn('Widget :', e); });
+      maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM, agenda: agendaTexte })
+        .catch(e => { dernierEnvoi = null; console.warn('Widget :', e); });
     } catch (e) {
-      dernierNombre = null;
+      dernierEnvoi = null;
       console.warn('Widget :', e);
     }
   }

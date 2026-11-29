@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Le nombre de tâches à faire maintenant (sans leurs titres)</string>
+    <string name="widget_description">Tes tâches d\'aujourd\'hui et de demain (titres masqués par défaut)</string>
 </resources>

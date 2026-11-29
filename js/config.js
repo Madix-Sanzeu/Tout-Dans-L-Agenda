@@ -197,5 +197,38 @@ TDA.config = {
   /* ---------- Le lien de don ----------
      Laisser vide ('') pour cacher le bouton.
      Exemple : 'https://liberapay.com/ton-pseudo/donate' */
-  LIEN_DON: ''
+  LIEN_DON: '',
+
+  /* ---------- L'onglet Agenda (voir js/agenda.js) ---------- */
+  AGENDA: {
+    WIDGET_MAX_LIGNES: 6   // au plus 6 tâches (aujourd'hui et demain) sur le widget
+  },
+
+  /* ---------- Le suivi du cycle (OPTION, voir js/cycle.js) ----------
+     Désactivé par défaut. Une ESTIMATION, jamais une méthode de
+     contraception ni un suivi de fertilité.
+     Les 4 phases sont estimées à partir des dates de règles confirmées :
+     - menstruelle : les jours de règles ;
+     - ovulatoire  : 3 jours autour du 14e jour AVANT les règles suivantes ;
+     - folliculaire : entre les deux ;
+     - lutéale     : de l'ovulation aux règles suivantes.
+     👉 Les textes et les délais se règlent ici, avec Learnhavior. */
+  CYCLE: {
+    DUREE_CYCLE_PAR_DEFAUT: 28,   // jours (si la personne ne sait pas)
+    DUREE_REGLES_PAR_DEFAUT: 5,   // jours
+    CYCLES_POUR_MOYENNE: 6,       // moyenne sur les 6 derniers cycles connus
+    CYCLE_MIN: 15, CYCLE_MAX: 60, // un écart hors de ces bornes (oubli de saisie…) est ignoré dans la moyenne
+    HEURE_QUESTION: '09:00',      // heure de la notification « Petit point du jour »
+    RELANCES_MAX: 3,              // « Pas encore » : on repose la question au plus 3 fois, puis silence
+    ESTIMER_MOIS: 12,             // le calendrier montre l'estimation sur 12 mois au plus
+    // Notification DISCRÈTE (écran verrouillé) : jamais « règles » en clair.
+    NOTIF_TITRE: 'Petit point du jour 🌿',
+    NOTIF_TEXTE: 'Une petite question t\'attend dans l\'appli.',
+    PHASES: {
+      menstruelle:  { nom: 'Phase menstruelle',  emoji: '🌑', couleur: '#c2255c', description: 'Les jours de règles.' },
+      folliculaire: { nom: 'Phase folliculaire', emoji: '🌒', couleur: '#2f9e44', description: 'Après les règles : l\'énergie remonte souvent.' },
+      ovulatoire:   { nom: 'Phase ovulatoire',   emoji: '🌕', couleur: '#7048e8', description: 'Autour de l\'ovulation, quelques jours au milieu du cycle.' },
+      luteale:      { nom: 'Phase lutéale',      emoji: '🌘', couleur: '#1971c2', description: 'Avant les règles suivantes : fatigue ou irritabilité possibles.' }
+    }
+  }
 };

@@ -2,6 +2,7 @@
 
 _Mis à jour le 24/11/2026 (22 h 30) : mise à jour de l'APK par-dessus validée ; piste iPhone sans Mac (TestFlight, Sideloadly en note) ; interface aux couleurs du logo (`tda-v20`) ; clé de signature Android permanente en place ; nouveau logo intégré (`tda-v19`)._
 _Ajouts du 25/11 : section « 💡 Idées possibles » (voix, jeu, nom et adresse de l'appli) — rien n'y est décidé. Mail, questionnaire Excel (23 questions) et présentation PDF (6 pages) prêts pour Learnhavior (25/11, 13 h)._
+_**29/11 (21 h 30)** : **codé `tda-v28`** : onglet Agenda (mois / semaine), suivi du cycle en option avec les 4 phases et « Es-tu dans cette phase ? », widget = agenda d'aujourd'hui et de demain (noms des tâches en option). 10 questions sur le cycle à reporter dans l'Excel partagé (voir point 4). **À vérifier sur le Xiaomi** (voir « ✅ Codé le 29/11 soir »)._
 _**29/11 (20 h 30, fin de session)** : notes ajoutées — notifications en haut de la liste (catégorie rappel/alarme à confirmer ; option « notification en cours » activée par défaut) et tuto au premier démarrage. Prochaine session : tester les rappels automatiques d'une tâche récurrente, puis plan en 5 points pour l'un de ces chantiers._
 _**29/11 (19 h 45)** : APK 1.21 validée sur le Xiaomi : rappels automatiques 1 h / 15 min avant ✅, rappel « X h / X j avant » ✅, plus de mention du visage ✅, empreinte ✅, widget ✅, report au choix ✅._
 _**29/11** : réponses de Sarah au questionnaire (tableau « 📋 Réponses au questionnaire » ci-dessous) ; **codé `tda-v21`** : report au choix, rappels 1 h / 15 min avant, message tutoyé, widget Android, verrouillage par code propre à l'appli (+ empreinte / visage en option)._
@@ -39,6 +40,16 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 | 21 | Nom | **« Tout Dans l'Agend'Havior »** | Cohérent avec le retour du 28/11 (nom court sans « TDAH »). |
 | 22 | Widget | D'accord ; **confidentialité : il faut ouvrir l'appli pour voir la tâche** | Widget sans titre de tâche (pas de réglage pour l'afficher, ou masqué par défaut). |
 | 23 | iPhone | Oui, identifiant Apple fourni | Adresse dans l'Excel (dossier local) ; à inviter dans TestFlight. |
+
+### ✅ Codé le 29/11 soir (`tda-v28`) — à vérifier sur le Xiaomi
+1. **Onglet 📅 Agenda** (`js/agenda.js`) : onglets « 📋 Tâches / 📅 Agenda » sous l'en-tête. Vue **mois** (points = nombre de tâches, toucher un jour = détail) ou **semaine** (liste par jour). Y figurent les tâches avec échéance (sinon rappel), les tâches faites (barrées) et **chaque date des tâches récurrentes**. ✎ ouvre la tâche. Les tâches sans date n'y sont pas.
+2. **Suivi du cycle** (`js/cycle.js`, option désactivée par défaut) : ⚙️ → « 🌙 Activer le suivi du cycle » → fenêtre de **consentement explicite** (données de santé, sur le téléphone uniquement, notifications discrètes, estimation ≠ contraception) + premier jour des dernières règles, durées habituelles (28 j / 5 j par défaut). **4 phases** estimées et colorées sur le calendrier (fond teinté ; **contour pointillé = estimation**, plein = règles confirmées) ; bloc « Ton cycle » dans l'Agenda (phase du jour, prochaines règles estimées, boutons « Mes règles ont commencé aujourd'hui » / « Mes règles sont finies », « 🗓 Mes dates » pour ajouter ou supprimer des règles passées). Couleurs des phases sans orange ni jaune.
+3. **« Es-tu dans cette phase ? »** : carte « Petit point du jour 🌿 » en haut de la vue Tâches, au plus une par jour ; **notification à 9 h** dans l'appli Android (texte discret, jamais « règles »). Règles suivantes : Oui / Pas encore (relance le lendemain, 3 fois max, puis silence) ; fin des règles : Oui, encore / C'est fini ; autres phases : Oui / Non / Je ne sais pas (une fois par phase, gardé dans un historique pour la séance). « Plus tard » = demain. Les réponses « Oui » / « Pas encore » / « C'est fini » corrigent l'estimation ; durées = moyenne des 6 derniers cycles.
+4. **Confidentialité** : données du cycle seulement sur le téléphone (`tda.cycle`), jamais au serveur ni sur le widget, **exclues du fichier de sauvegarde** en attendant la réponse à la question n° 10 ; « Désactiver » efface tout. Section ajoutée dans `confidentialite.html` (reste à y retirer les mentions TDA/TDAH).
+5. **Widget = agenda** (Java modifié : `WidgetTDA.java`, `WidgetPlugin.java`, mise en page) : nom + nombre de tâches maintenant + « Aujourd'hui : / Demain : » avec une ligne par tâche (6 max). **Noms masqués par défaut** (« 14:30  Une tâche ») ; option ⚙️ « Afficher le nom des tâches sur le widget » (appli Android seulement). Le widget retire lui-même les heures passées (redessiné toutes les 30 min). Taille conseillée passée à 3 × 3.
+- Testé dans Chrome (aucune erreur) : agenda mois / semaine / détail, récurrentes, activation refusée sans la case de consentement, phases (28 j : ovulatoire J13–J15), question lutéale → Oui, puis le 30/11 question règles → Pas encore (attendues = 1/12), ajout d'un cycle passé (moyenne recalculée à 29 j), sauvegarde sans cycle, désactivation = effacement ; **appli Android simulée** : widget sans titres puis avec, notification du cycle programmée à 9 h au texte discret, rien du cycle sur le widget. Calculs du cycle testés à part (cycles courts, relances, fin des règles). Code Java du widget compilé et essayé hors Android (fausses classes Android).
+- **À vérifier sur le Xiaomi** : (a) poser / agrandir le widget (3 × 3) et lire l'agenda, cocher l'option des noms ; (b) activer le cycle et attendre la notification de 9 h ; (c) aspect de l'onglet Agenda sur le téléphone. Le widget déjà posé peut devoir être retiré puis reposé pour prendre sa nouvelle taille.
+- Limites : l'Agenda ne montre pas les tâches sans date ; pas encore de relevé quotidien (énergie, humeur) ni d'export pour la séance (questions 2 et 3).
 
 ### 📱 29/11 soir — retour de Max (APK 1.17) → `tda-v24` puis `tda-v25`, APK 1.19
 - ✅ Déverrouillage par **empreinte** : fonctionne.
@@ -109,6 +120,23 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 - Questions de l'appli qui parlent du TDAH (ex. modèles, aide) : reformuler.
 
 ### 4. Onglet « Agenda » avec suivi du cycle menstruel (nouveau)
+**Décisions de Max (29/11, 20 h 30) — v1 codée le soir même (`tda-v28`, voir « ✅ Codé le 29/11 soir ») :**
+- **Onglet Agenda** + **suivi du cycle avec les 4 phases dès le départ** (pas une v1 « règles seulement »).
+- Question au changement de phase estimé : « Es-tu dans cette phase ? ». Pour les règles, réponses **Oui / Pas encore / C'est fini** (corrigent l'estimation).
+- **Le widget affiche l'agenda** (prochaines tâches du jour) ; **option dans ⚙️ pour afficher ou non le nom des tâches** sur le widget (masqué par défaut, comme demandé par Sarah, question 22). Le cycle n'apparaît **jamais** sur le widget.
+
+**❓ Questions à ajouter dans l'Excel partagé (Google Drive) — à faire par Max :**
+1. Phases ou règles seules : l'estimation des 4 phases (folliculaire, ovulatoire, lutéale) est peu fiable, surtout avec un cycle irrégulier ou une contraception hormonale. Les 4 phases vous sont-elles utiles en séance, ou les dates de règles confirmées suffisent-elles ?
+2. Relevé quotidien facultatif (énergie, concentration, humeur, de 1 à 5) à côté des phases : utile ? Lesquels ?
+3. Forme pour la séance : résumé à l'écran, export (PDF, fichier), ou rien ?
+4. Texte des notifications sur l'écran verrouillé : « Petit point du jour 🌿 » vous convient-il ? Autre formulation ?
+5. Fréquence : une question à chaque changement de phase estimé (≈ 4 par cycle), ou seulement au début des règles ?
+6. Si « Pas encore » : reposer la question le lendemain, combien de fois au maximum (proposition : 3, puis silence) ?
+7. Avertissement « ce n'est ni une contraception ni un suivi de fertilité » : formulation à valider.
+8. Widget : nom des tâches masqué par défaut avec option pour l'afficher — d'accord ?
+9. Partage (plus tard) : le cycle exclu par défaut — d'accord ?
+10. Sauvegarde : le fichier de sauvegarde (non chiffré pour l'instant) doit-il contenir les données du cycle, ou les exclure tant que la sauvegarde chiffrée n'existe pas ?
+
 - **Onglet Agenda** : vue calendrier (semaine / mois) des tâches et rappels.
 - **Suivi du cycle** : la personne renseigne ses dates de règles ; l'appli estime les **4 phases** (menstruelle, folliculaire, ovulatoire, lutéale) et demande par notification « Es-tu dans cette phase ? » pour confirmer ou corriger. Objectif : anticiper, et donner aux psychologues une vision de l'impact du cycle sur le quotidien.
 - Points de conception (avis de Claude, à valider) :
@@ -136,7 +164,7 @@ _Une seule psychologue sur trois : attendre les deux autres avant de coder les p
 ### Ordre de travail proposé (à valider par Max)
 1. Nom provisoire + retrait des mentions TDA/TDAH (rapide). Thème vert : **seulement quand le nouveau logo sera reçu**.
 2. Voix niveaux 1 et 2.
-3. Onglet Agenda (vue calendrier), puis suivi du cycle (local).
+3. ~~Onglet Agenda (vue calendrier), puis suivi du cycle (local).~~ ✅ codé le 29/11 (`tda-v28`) ; ajustements selon les réponses aux 10 questions.
 4. Phase 3 : comptes clé + pseudonyme, chiffrement.
 5. Partage en lecture seule.
 6. Stores (prix, don conforme aux règles Apple / Google).

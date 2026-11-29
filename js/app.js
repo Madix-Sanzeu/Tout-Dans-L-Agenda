@@ -24,7 +24,11 @@ TDA.app = (function () {
     taches: [],          // la liste de toutes les tâches
     moments: [],         // les moments de vie (Travail, Perso...)
     voirTout: false,     // case "Tous les moments" cochée ?
-    tacheEnEdition: null // id de la tâche ouverte dans le formulaire (null = nouvelle)
+    tacheEnEdition: null, // id de la tâche ouverte dans le formulaire (null = nouvelle)
+    onglet: 'taches',     // l'onglet affiché : 'taches' ou 'agenda'
+    agenda: { mode: 'mois', jourChoisi: null }, // la vue de l'onglet Agenda (voir agenda.js)
+    cycle: null,          // le suivi du cycle (null = option désactivée, voir cycle.js)
+    reglages: {}          // petits réglages, ex. { widgetTitres: false }
   };
   let momentsBrouillon = []; // copie modifiable pendant l'édition des réglages
 
@@ -246,10 +250,15 @@ TDA.app = (function () {
         </div>`;
     }
 
-    // c bis) Le widget d'écran d'accueil (appli Android) : seulement le NOMBRE
-    //    de tâches du moment en cours, jamais leurs titres (confidentialité).
+    // c bis) Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches
+    //    du moment en cours + l'agenda d'aujourd'hui et de demain. Les titres
+    //    seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
     const nombreMaintenant = aFaire.filter(t => actifs.includes(t.moment) && !TDA.priorite.estReportee(t, maintenant)).length;
-    TDA.natif.majWidget(nombreMaintenant);
+    TDA.natif.majWidget(nombreMaintenant, TDA.agenda.pourWidget(etat.taches, Boolean(etat.reglages.widgetTitres), maintenant));
+
+    // c ter) Suivi du cycle (option) : la question du jour, et l'onglet Agenda
+    afficherQuestionCycle();
+    afficherAgenda();
 
     // d) La suite de la liste
     $('liste').innerHTML = pretes.slice(1).map(t => htmlLigne(t, { montrerMoment: etat.voirTout })).join('');
@@ -273,6 +282,193 @@ TDA.app = (function () {
     $('liste-faites').innerHTML = faites.map(t => htmlLigne(t)).join('');
     $('nb-faites').textContent = faites.length;
     $('zone-faites').hidden = faites.length === 0;
+  }
+
+  /* ------------------------------------------------------------------
+     3 bis. L'ONGLET AGENDA ET LE SUIVI DU CYCLE
+     (les calculs sont dans agenda.js et cycle.js ; ici, l'écran et les clics)
+     ------------------------------------------------------------------ */
+
+  const aujourdhuiTexte = () => TDA.cycle.texte(new Date());
+
+  function changerOnglet(onglet) {
+    etat.onglet = onglet;
+    for (const nom of ['taches', 'agenda']) {
+      const actif = nom === onglet;
+      $('onglet-' + nom).classList.toggle('actif', actif);
+      $('onglet-' + nom).setAttribute('aria-selected', actif);
+      $('vue-' + nom).hidden = !actif;
+    }
+    afficher();
+    window.scrollTo(0, 0);
+  }
+
+  function afficherAgenda() {
+    if (etat.onglet !== 'agenda') return;   // inutile de dessiner un onglet caché
+    if (!etat.agenda.jourChoisi) etat.agenda.jourChoisi = aujourdhuiTexte();
+    $('vue-agenda').innerHTML = TDA.agenda.html(etat.taches, etat.cycle,
+      { mode: etat.agenda.mode, jourChoisi: etat.agenda.jourChoisi, aujourdhui: aujourdhuiTexte() });
+  }
+
+  // Clics dans l'onglet Agenda
+  function surClicAgenda(evenement) {
+    const bouton = evenement.target.closest('[data-action]');
+    if (!bouton) return;
+    const a = etat.agenda;
+    const decaler = sens => {
+      const d = TDA.cycle.versDate(a.jourChoisi || aujourdhuiTexte());
+      if (a.mode === 'semaine') d.setDate(d.getDate() + 7 * sens);
+      else d.setMonth(d.getMonth() + sens, 1);
+      a.jourChoisi = TDA.cycle.texte(d);
+    };
+    switch (bouton.dataset.action) {
+      case 'agenda-jour':
+        a.jourChoisi = bouton.dataset.jour;
+        if (a.mode === 'semaine') a.mode = 'mois';   // toucher un jour de la semaine → son détail
+        break;
+      case 'agenda-precedent': decaler(-1); break;
+      case 'agenda-suivant': decaler(1); break;
+      case 'agenda-vue': a.mode = bouton.dataset.vue; break;
+      case 'agenda-aujourdhui': a.jourChoisi = aujourdhuiTexte(); break;
+      case 'modifier': ouvrirFormulaire(bouton.dataset.id); return;
+      case 'cycle-debut': modifierCycle(c => TDA.cycle.commencer(c), 'C\'est noté.'); return;
+      case 'cycle-fin': modifierCycle(c => TDA.cycle.finir(c), 'C\'est noté.'); return;
+      case 'cycle-dates': ouvrirDatesCycle(); return;
+      default: return;
+    }
+    afficherAgenda();
+  }
+
+  // Applique un changement au cycle, l'enregistre et reprogramme les notifications.
+  function modifierCycle(changement, message) {
+    if (!etat.cycle) return;
+    changement(etat.cycle);
+    TDA.stockage.ecrireCycle(etat.cycle);
+    TDA.push.planifierSynchro(etat.taches);   // appli Android : reprogramme aussi les questions du cycle
+    afficher();
+    if (message) afficherBandeau(message);
+  }
+
+  // La carte « Petit point du jour » en haut de la vue Tâches
+  function afficherQuestionCycle() {
+    const q = TDA.cycle.questionDuJour(etat.cycle);
+    if (!q) { $('question-cycle').innerHTML = ''; return; }
+    const P = TDA.config.CYCLE.PHASES[q.phase];
+    $('question-cycle').innerHTML = `
+      <article class="carte-question" style="--c:${P.couleur}" aria-labelledby="titre-question-cycle">
+        <p class="aide">${TDA.config.CYCLE.NOTIF_TITRE}</p>
+        <h2 id="titre-question-cycle">${q.texte}</h2>
+        <p>${q.detail}</p>
+        <div class="raccourcis">
+          ${q.reponses.map(r => `<button type="button" class="bouton-secondaire" data-action="cycle-reponse" data-reponse="${r.id}">${r.texte}</button>`).join('')}
+          <button type="button" class="bouton-texte" data-action="cycle-plus-tard">Plus tard</button>
+        </div>
+      </article>`;
+  }
+
+  function surClicQuestionCycle(evenement) {
+    const bouton = evenement.target.closest('[data-action]');
+    if (!bouton || !etat.cycle) return;
+    const q = TDA.cycle.questionDuJour(etat.cycle);
+    if (!q) return;
+    if (bouton.dataset.action === 'cycle-plus-tard') {
+      modifierCycle(c => { c.plusTard = aujourdhuiTexte(); }, 'D\'accord, on en reparle demain.');
+    } else {
+      modifierCycle(c => TDA.cycle.repondre(c, q, bouton.dataset.reponse), 'Merci, c\'est noté 🌿');
+    }
+  }
+
+  // Réglages : activer (après consentement) ou désactiver le suivi du cycle
+  function afficherReglageCycle() {
+    $('zone-cycle-inactif').hidden = Boolean(etat.cycle);
+    $('zone-cycle-actif').hidden = !etat.cycle;
+    $('zone-reglage-widget').hidden = !TDA.natif.estNatif();
+    $('choix-widget-titres').checked = Boolean(etat.reglages.widgetTitres);
+  }
+
+  function ouvrirActivationCycle() {
+    $('formulaire-cycle').reset();
+    $('champ-cycle-debut').max = aujourdhuiTexte();
+    $('champ-cycle-duree').value = TDA.config.CYCLE.DUREE_CYCLE_PAR_DEFAUT;
+    $('champ-cycle-regles').value = TDA.config.CYCLE.DUREE_REGLES_PAR_DEFAUT;
+    $('dialogue-cycle').showModal();
+  }
+
+  function activerCycle(evenement) {
+    evenement.preventDefault();
+    const debut = $('champ-cycle-debut').value;
+    if (!debut || !$('champ-cycle-accord').checked) return;
+    etat.cycle = TDA.cycle.creer({
+      dernierDebut: debut > aujourdhuiTexte() ? aujourdhuiTexte() : debut,
+      dureeCycle: Math.min(60, Math.max(15, Number($('champ-cycle-duree').value) || 28)),
+      dureeRegles: Math.min(15, Math.max(1, Number($('champ-cycle-regles').value) || 5))
+    });
+    TDA.stockage.ecrireCycle(etat.cycle);
+    TDA.push.planifierSynchro(etat.taches);
+    $('dialogue-cycle').close();
+    afficherReglageCycle();
+    afficher();
+    afficherBandeau('Suivi du cycle activé : tu le retrouves dans l\'onglet Agenda.');
+  }
+
+  async function desactiverCycle() {
+    const ok = await demanderConfirmation('Désactiver le suivi du cycle ?',
+      'Toutes tes dates et réponses seront effacées de ce téléphone. On ne pourra pas les récupérer.',
+      'Désactiver et effacer');
+    if (!ok) return;
+    etat.cycle = null;
+    TDA.stockage.ecrireCycle(null);
+    TDA.push.planifierSynchro(etat.taches);   // retire les questions programmées
+    afficherReglageCycle();
+    afficher();
+    afficherBandeau('Suivi du cycle désactivé, données effacées.');
+  }
+
+  // « Mes dates » : la liste des règles notées
+  function ouvrirDatesCycle() {
+    $('erreur-dates-cycle').hidden = true;
+    $('champ-periode-debut').value = '';
+    $('champ-periode-fin').value = '';
+    $('champ-periode-debut').max = aujourdhuiTexte();
+    $('champ-periode-fin').max = aujourdhuiTexte();
+    afficherDatesCycle();
+    $('dialogue-dates-cycle').showModal();
+  }
+
+  function afficherDatesCycle() {
+    const jolie = j => TDA.cycle.versDate(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const regles = etat.cycle ? [...etat.cycle.regles].reverse() : [];
+    $('liste-dates-cycle').innerHTML = regles.map(p => `
+      <li>
+        <span>${jolie(p.debut)} → ${p.fin ? jolie(p.fin) : 'en cours'}</span>
+        <button type="button" class="bouton-texte" data-debut="${p.debut}" aria-label="Supprimer">🗑</button>
+      </li>`).join('') || '<li class="aide">Aucune date.</li>';
+  }
+
+  function ajouterPeriodeCycle() {
+    const debut = $('champ-periode-debut').value;
+    const fin = $('champ-periode-fin').value || null;
+    const erreur = !debut ? 'Indique le premier jour.'
+      : debut > aujourdhuiTexte() ? 'Cette date est dans le futur.'
+      : (fin && fin < debut) ? 'Le dernier jour est avant le premier.' : '';
+    $('erreur-dates-cycle').textContent = erreur;
+    $('erreur-dates-cycle').hidden = !erreur;
+    if (erreur) return;
+    modifierCycle(c => TDA.cycle.ajouterPeriode(c, debut, fin));
+    $('champ-periode-debut').value = '';
+    $('champ-periode-fin').value = '';
+    afficherDatesCycle();
+  }
+
+  async function supprimerPeriodeCycle(evenement) {
+    const bouton = evenement.target.closest('[data-debut]');
+    if (!bouton) return;
+    if (etat.cycle.regles.length <= 1) {
+      afficherBandeau('Il faut garder au moins une date (sinon, désactive le suivi dans ⚙️).');
+      return;
+    }
+    modifierCycle(c => TDA.cycle.supprimerPeriode(c, bouton.dataset.debut));
+    afficherDatesCycle();
   }
 
   /* ------------------------------------------------------------------
@@ -919,6 +1115,7 @@ TDA.app = (function () {
     afficherEtatNotifications();
     afficherEtatSauvegarde();
     afficherReglageVerrou();
+    afficherReglageCycle();
     $('dialogue-reglages').showModal();
   }
 
@@ -1366,6 +1563,24 @@ TDA.app = (function () {
     $('bouton-changer-code').addEventListener('click', changerCodeVerrou);
     $('choix-biometrie').addEventListener('change', changerBiometrie);
     $('bouton-exporter').addEventListener('click', exporter);
+
+    // Les onglets, l'agenda et le suivi du cycle
+    $('onglet-taches').addEventListener('click', () => changerOnglet('taches'));
+    $('onglet-agenda').addEventListener('click', () => changerOnglet('agenda'));
+    $('vue-agenda').addEventListener('click', surClicAgenda);
+    $('question-cycle').addEventListener('click', surClicQuestionCycle);
+    $('bouton-activer-cycle').addEventListener('click', ouvrirActivationCycle);
+    $('bouton-annuler-cycle').addEventListener('click', () => $('dialogue-cycle').close());
+    $('formulaire-cycle').addEventListener('submit', activerCycle);
+    $('bouton-desactiver-cycle').addEventListener('click', desactiverCycle);
+    $('bouton-ajouter-periode').addEventListener('click', ajouterPeriodeCycle);
+    $('liste-dates-cycle').addEventListener('click', supprimerPeriodeCycle);
+    $('bouton-fermer-dates-cycle').addEventListener('click', () => $('dialogue-dates-cycle').close());
+    $('choix-widget-titres').addEventListener('change', e => {
+      etat.reglages.widgetTitres = e.target.checked;   // appliqué tout de suite
+      TDA.stockage.ecrireReglages(etat.reglages);
+      afficher();
+    });
     $('champ-importer').addEventListener('change', importer);
 
     // Quand on revient sur l'appli (onglet ou téléphone rallumé) : on rafraîchit.
@@ -1406,6 +1621,8 @@ TDA.app = (function () {
     TDA.verrou.demarrer();
     etat.taches = TDA.stockage.lireTaches();
     etat.moments = TDA.stockage.lireMoments();
+    etat.cycle = TDA.stockage.lireCycle();
+    etat.reglages = TDA.stockage.lireReglages();
     afficherVersion();
     // Quand une nouvelle version vient de s'installer, on met le numéro à jour.
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', afficherVersion);

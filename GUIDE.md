@@ -47,6 +47,8 @@ TDA - Tout Dans lAgenda/
 │   ├── priorite.js   ⭐ LE CALCUL DU SCORE et le tri des tâches
 │   ├── rappels.js    Les notifications quand l'appli est ouverte
 │   ├── recurrence.js Les dates des tâches qui reviennent (anniversaires, médicaments…)
+│   ├── cycle.js      Suivi du cycle (option) : estimation des 4 phases, questions « Es-tu dans cette phase ? »
+│   ├── agenda.js     L'onglet Agenda (vue mois / semaine) et la liste du widget
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
 │   ├── natif.js      Seulement dans l'appli Android : rappels programmés par Android, sauvegarde, widget, empreinte
 │   ├── verrou.js     Le verrouillage par code (et empreinte en option)
@@ -71,7 +73,7 @@ TDA - Tout Dans lAgenda/
 **Principe d'organisation :** chaque fichier JavaScript fait **une seule chose**. Ils sont chargés dans un ordre précis (en bas de `index.html`), car chacun utilise les précédents :
 
 ```
-config → stockage → moments → priorite → rappels → recurrence → modeles → natif → verrou → push → app
+config → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → push → app
 ```
 
 Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, etc. Ça évite les conflits de noms.
@@ -235,11 +237,19 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 | Fichier | Rôle |
 |---|---|
 | `MainActivity.java` | L'écran principal : déclare nos deux outils pour que le JavaScript puisse les appeler |
-| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 3 × 2 : nom de l'appli + **nombre** de tâches à faire maintenant, jamais leurs titres. Le toucher ouvre l'appli |
-| `WidgetPlugin.java` | Reçoit le nombre envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()`) |
+| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 3 × 3 : nom de l'appli + **nombre** de tâches à faire maintenant + **agenda d'aujourd'hui et de demain** (heures ; titres seulement si l'option « Afficher le nom des tâches sur le widget » est cochée dans ⚙️, sinon « Une tâche »). Le widget retire lui-même les heures passées (redessiné toutes les 30 min). Jamais rien du cycle. Le toucher ouvre l'appli |
+| `WidgetPlugin.java` | Reçoit `{ nombre, nom, agenda }` envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()` ; agenda = texte JSON fabriqué par `TDA.agenda.pourWidget()`) |
 | `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte d'Android. Refuse volontairement le code du téléphone |
 
 **Le verrouillage** (`js/verrou.js`) : option des réglages. Le **code est propre à l'appli** (4 à 6 chiffres), pour qu'on puisse prêter son téléphone et son code sans donner accès à l'appli. Le code n'est jamais rangé : seulement son « empreinte » (calcul PBKDF2, à sens unique). L'empreinte digitale est un raccourci facultatif (pas de visage sur Android : la plupart des téléphones, dont Xiaomi, ne le prêtent pas aux applis ; Face ID prévu pour la version iPhone). Après 5 erreurs, il faut patienter (30 s, puis 1 min, 2 min…). Enlever le verrou, changer le code ou retirer l'empreinte demande d'abord le code actuel (fenêtre « C'est bien toi ? »). Si le téléphone refuse l'empreinte, les réglages affichent la raison donnée par Android (`RAISONS` dans `verrou.js`). On reverrouille quand on revient après au moins `VERROU_APRES_MINUTES` d'absence. **Code oublié** (et sans empreinte) : aucun moyen de le retrouver, il faut réinstaller l'appli (tâches perdues sauf sauvegarde).
+
+## 7 quinquies. L'onglet Agenda et le suivi du cycle (`js/agenda.js`, `js/cycle.js`)
+
+- **Agenda** : les tâches qui ont une **échéance** (sinon un **rappel**) sont rangées par jour ; une tâche récurrente apparaît à chacune de ses dates. Vue **mois** (toucher un jour = son détail) ou **semaine**. Les tâches sans date n'y sont pas.
+- **Suivi du cycle** (option, désactivée par défaut, activée dans ⚙️ après un **consentement explicite**) : la personne note ses dates de règles ; `cycle.js` estime les 4 phases (menstruelle = jours de règles ; ovulatoire = 3 jours autour du 14ᵉ jour avant les règles suivantes ; folliculaire entre les deux ; lutéale ensuite). Durées = moyenne des 6 derniers cycles connus, sinon ce que la personne a indiqué. Sur le calendrier : fond teinté de la couleur de la phase, **contour pointillé = estimation**.
+- **« Es-tu dans cette phase ? »** : au plus une question par jour (carte « Petit point du jour 🌿 » en haut de la vue Tâches, et notification à 9 h dans l'appli Android). Règles suivantes : **Oui / Pas encore** (« Pas encore » → on redemande le lendemain, 3 fois au plus). Fin des règles : **Oui, encore / C'est fini**. Autres phases : **Oui / Non / Je ne sais pas** (gardé dans l'historique `reponses`, une fois par phase). « Plus tard » cache la question jusqu'au lendemain.
+- **Confidentialité** : données de santé → uniquement dans `localStorage` (`tda.cycle`), jamais envoyées au serveur push, jamais sur le widget, **pas dans le fichier de sauvegarde** (non chiffré). Notifications discrètes (`NOTIF_TITRE` / `NOTIF_TEXTE` dans `config.js`). « Désactiver » efface tout.
+- Tous les réglages (durées par défaut, heure de la question, nombre de relances, textes, couleurs des phases) sont dans `TDA.config.CYCLE`.
 
 ## 8. Les données
 
