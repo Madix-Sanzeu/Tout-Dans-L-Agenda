@@ -151,9 +151,10 @@ TDA.config = {
   // Le moment spécial "N'importe quand" : ses tâches sont toujours visibles.
   MOMENT_PARTOUT: { id: 'partout', nom: "N'importe quand", emoji: '🕒', couleur: '#868e96' },
 
-  // Petits rappels AVANT l'heure du rappel (en minutes), pour TOUTES les
-  // tâches qui ont un rappel : « Dans 1 h : … » puis « Dans 15 min : … ».
-  // Pas pour une tâche reportée avec « Pas maintenant ». Mettre [] pour aucun.
+  // Rappels AUTOMATIQUES (en minutes), toujours mis, sans rien choisir :
+  // « Dans 1 h : … » puis « Dans 15 min : … » avant l'ÉCHÉANCE de la tâche
+  // (ou avant son rappel si elle n'a pas d'échéance). Le rappel choisi dans
+  // le formulaire, lui, est facultatif et s'ajoute à ceux-ci.
   PRE_RAPPELS_MINUTES: [60, 15],
 
   // "Pas maintenant" : les choix proposés pour repousser une tâche

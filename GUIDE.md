@@ -222,7 +222,7 @@ Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans 
 `natif.js` programme les rappels avec la même liste que celle envoyée au serveur dans la version web (`TDA.push.rappelsAVenir()`). À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
 
 ### Les rappels « avant l'heure »
-Pour toute tâche qui a un rappel (sauf une tâche reportée avec « Pas maintenant »), en plus du rappel à l'heure, Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
 
 ⚠️ Les deux versions ne partagent pas leurs tâches : chacune a sa propre mémoire. Pour passer de l'une à l'autre, on fait **Sauvegarder** d'un côté, puis **Restaurer** de l'autre.
 

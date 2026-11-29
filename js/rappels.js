@@ -52,7 +52,7 @@ TDA.rappels = (function () {
     if (TDA.app) TDA.app.afficherBandeau(titre);
   }
 
-  // Petit rappel AVANT l'heure du rappel (« Dans 1 h »).
+  // Rappel automatique AVANT l'heure (« Dans 1 h »).
   async function notifierAvant(tache, minutes) {
     const delai = minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
     const titre = '🔔 Dans ' + delai + ' : ' + tache.titre;
@@ -71,22 +71,34 @@ TDA.rappels = (function () {
   // Les rappels "avant l'heure" de toutes les tâches (1 h avant, 15 min
   // avant : voir config.js). On note dans la tâche ceux déjà faits, sous la
   // forme "date du rappel|minutes", pour ne pas les refaire.
+  // L'heure avant laquelle on prévient automatiquement (1 h et 15 min avant) :
+  // l'ÉCHÉANCE si la tâche en a une ; sinon son RAPPEL (tâche sans échéance,
+  // ex. un médicament). Rien pour une tâche sans échéance reportée avec
+  // « Pas maintenant » (pas de « Dans 1 h » en plus du report), ni pour une
+  // tâche sans échéance ni rappel.
+  function heureDeReference(tache) {
+    if (tache.echeance) return tache.echeance;
+    if (!tache.rappel) return null;
+    if (tache.reporteJusqua && tache.reporteJusqua === tache.rappel) return null;
+    return tache.rappel;
+  }
+
   function verifierAvant(tache, maintenant) {
-    // Tâche reportée (« Pas maintenant ») : pas de rappel « avant » en plus.
-    if (tache.reporteJusqua && tache.reporteJusqua === tache.rappel) return false;
-    const heure = new Date(tache.rappel);
+    const reference = heureDeReference(tache);
+    if (!reference) return false;
+    const heure = new Date(reference);
     if (heure <= maintenant) return false;
-    // On ne garde que les marques du rappel actuel (les anciennes ne servent plus).
-    const faits = (tache.preRappelsFaits || []).filter(m => m.startsWith(tache.rappel + '|'));
+    // On ne garde que les marques de l'heure actuelle (les anciennes ne servent plus).
+    const faits = (tache.preRappelsFaits || []).filter(m => m.startsWith(reference + '|'));
     let modifie = faits.length !== (tache.preRappelsFaits || []).length;
     // Du plus tôt au plus tard ; si plusieurs sont dus (appli rouverte tard),
     // on ne montre que le plus proche de l'heure.
     const dus = TDA.config.PRE_RAPPELS_MINUTES
-      .filter(m => heure - m * 60000 <= maintenant && !faits.includes(tache.rappel + '|' + m))
+      .filter(m => heure - m * 60000 <= maintenant && !faits.includes(reference + '|' + m))
       .sort((a, b) => a - b);
     if (dus.length) {
       notifierAvant(tache, dus[0]);
-      dus.forEach(m => faits.push(tache.rappel + '|' + m));
+      dus.forEach(m => faits.push(reference + '|' + m));
       modifie = true;
     }
     if (modifie) tache.preRappelsFaits = faits;
@@ -98,8 +110,10 @@ TDA.rappels = (function () {
   function verifier(taches, maintenant = new Date()) {
     let modifie = false;
     for (const tache of taches) {
-      if (tache.faiteLe || !tache.rappel || tache.rappelEnvoye) continue;
+      if (tache.faiteLe) continue;
+      // Les rappels automatiques (1 h et 15 min avant) : même sans rappel choisi.
       if (verifierAvant(tache, maintenant)) modifie = true;
+      if (!tache.rappel || tache.rappelEnvoye) continue;
       if (new Date(tache.rappel) <= maintenant) {
         notifier(tache);
         tache.rappelEnvoye = true;   // pour ne pas sonner deux fois
@@ -109,5 +123,5 @@ TDA.rappels = (function () {
     return modifie;
   }
 
-  return { disponibles, demanderAutorisation, verifier };
+  return { disponibles, demanderAutorisation, verifier, heureDeReference };
 })();
