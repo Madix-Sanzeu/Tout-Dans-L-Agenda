@@ -6,9 +6,12 @@ _Claude : au début de chaque session, vérifier si le PC est joignable ; si oui
 - [ ] **Supprimer `CLES-PRIVEES-NE-PAS-PUBLIER.txt`** du dossier local `C:\Users\Maxim\Documents\Projets\TDA - Tout Dans lAgenda` (clé VAPID devenue inutile).
 - [ ] **AVANT le point suivant** : si quelqu'un (toi, les psychologues, des testeurs) a encore des tâches dans l'ancienne version web, lui demander de faire ⚙️ → 💾 Sauvegarder depuis cette version, puis 📂 Restaurer dans l'APK. Après le réglage ci-dessous, l'ancienne version web ne s'ouvre plus.
 - [ ] **GitHub Pages** : dépôt → Settings → Pages → Build and deployment → Source : **« GitHub Actions »** (sinon GitHub publie encore tout le dépôt, appli comprise). Puis vérifier que <https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/> affiche « la version web n'existe plus ».
+- [ ] **Installer l'APK tda-v35** (chantier 🧹) et faire un tour rapide : liste, ajout, C'est fait, Pas maintenant, assistant, Agenda, réglages, widget, verrou ; version « tda-v35 » en bas. Rien ne doit avoir changé.
+- [ ] **Contrôle mensuel du code** : 1er lundi du mois, dire à Claude « Fais le contrôle mensuel du code (AGENTS.md) ».
 - [x] ~~Tester l'APK tda-v33~~ ✅ 30/11 : rappels, sauvegarde, widget, verrou, version OK. Seul défaut : le bouton « Réactiver les rappels » ne faisait rien après un refus → corrigé en **tda-v34**.
 - [x] ~~Tester tda-v34~~ ✅ 30/11 (18 h 45) : le bouton « Réactiver les rappels » ouvre bien les réglages de notifications, validé par Max.
 
+_**30/11 (19 h 15)** : ✅ **chantier 🧹 terminé** (`tda-v35`) : tests + ESLint dans GitHub Actions (chaque envoi + chaque lundi), `app.js` découpé en fichiers `ecran-…`, doublons et réglages regroupés, `AGENTS.md` avec la **procédure de vérification régulière** (demande de Max). Comportement identique (instantanés des calculs et de l'écran). **À vérifier sur le Xiaomi** avec la nouvelle APK (rapide : tout doit être comme avant, version « tda-v35 » en bas)._
 _**30/11 (18 h 50)** : chantier 🧹 **étape 1 (état des lieux) faite** : liste priorisée dans la section 🧹 (« Résultat de l'état des lieux »), **à valider par Max**. Prochaine session : étape 2 (tests + ESLint). PC non joignable pendant cette session (liste « À faire par Max » non rappelée)._
 _**30/11 (18 h 40)** : APK tda-v33 validée par Max sur le Xiaomi (rappels, sauvegarde, widget, verrou, version). **tda-v34** : « 🔔 Réactiver les rappels » ouvre la page Notifications de TDA dans les réglages quand Android ne redemande plus l'autorisation (nouvel outil Java `ReglagesPlugin.java` → `ReglagesTDA.ouvrirNotifications()`, appelé par `TDA.natif.reactiver()`). Java compilé hors Android, parcours testé en simulation. ✅ Validé sur le Xiaomi par Max (18 h 45)._
 _**30/11 (18 h 30)** : ✅ **partie web retirée** (`tda-v33`, voir « Retrait de la partie web — fait » plus bas) : plus de `sw.js`, `manifest.json`, `js/push.js`, `supabase/`, icônes PNG de la PWA ; calcul des rappels déplacé dans `TDA.rappels.aVenir()` (résultat identique à l'ancien, vérifié) ; version affichée « Version 1.N · tda-v33 » ; site public = pages fixes seulement (`pages.yml`). Testé dans Chrome sans écran (mode navigateur + Android simulé : rappels programmés, garde-fou, réactivation, test). **À vérifier sur le Xiaomi** avec la nouvelle APK. ⚠️ **Actions pour Max** : GitHub Pages → Source « GitHub Actions » ; supprimer le projet Supabase « TDA » (déjà vidé et en pause) puis `CLES-PRIVEES-NE-PAS-PUBLIER.txt`._
@@ -79,37 +82,23 @@ _**28/11** : premier retour de Learnhavior (prix, vert pastel, aucune mention TD
 - **Supabase (projet « TDA » `qcnxjmmcrxrnjnrzcqrn`)** : ✅ **nettoyé et mis en pause le 30/11 (18 h 20)** avec l'accord de Max : planificateur arrêté, tables `appareils` / `rappels` (vides) supprimées, fonction de vérification et secret supprimés. Les 2 fonctions `tda-rappels` / `tda-envoi` ne peuvent pas être supprimées depuis la session : à supprimer par Max dans le tableau de bord, ou supprimer tout le projet (**Settings → General → Delete project**). Ensuite : supprimer `CLES-PRIVEES-NE-PAS-PUBLIER.txt` du dossier local.
 - **À vérifier sur le Xiaomi** (nouvelle APK) : rappels appli fermée, notification de test, garde-fou, sauvegarde, widget, verrou, version affichée en bas.
 
-## 🧹 À faire — optimisation et propreté du code (demande de Max, 30/11) — **plan en 5 points à valider**
-_But : un code propre, sans « code spaghetti », qu'un humain comme une IA reprend facilement. **Aucune nouvelle fonction pendant ce chantier** : l'appli doit se comporter exactement pareil avant et après. À faire juste après le retrait de la partie web (moins de code à nettoyer) et avant les gros chantiers (sauvegarde chiffrée, voix…). Plusieurs sessions courtes, une étape par session, avec relais écrit._
+## ✅ 🧹 Optimisation et propreté du code — fait le 30/11 (`tda-v35`)
+_Demande de Max : un code propre, sans « code spaghetti », qu'un humain comme une IA reprend facilement. Aucune nouvelle fonction : comportement identique, vérifié par les instantanés._
 
-1. ✅ **État des lieux (lecture seule, rien n'est modifié)** — fait le 30/11, voir « Résultat de l'état des lieux » juste après la liste : taille de chaque fichier de `js/` et des fichiers Java ; fonctions trop longues ; code en double ; code mort ; noms flous ; nombres « magiques » écrits en dur au lieu d'être dans `js/config.js` ; fichiers qui dépendent trop les uns des autres. Résultat : une **liste priorisée** ajoutée à cette fiche, à valider par Max.
-2. **Filet de sécurité avant de toucher au code** : petits **tests automatiques** des calculs déjà vérifiés à la main (ordre des priorités / score, récurrences : changement d'heure, 31 du mois, 29 février ; rappels 1 h / 15 min avant ; ordre du widget) + **ESLint** (vérificateur automatique) et un formateur (Prettier) lancés par GitHub Actions à chaque envoi. Règle reprise des guides : on ne remanie pas sans tests. (Le 30/11, Chrome sans écran + Playwright marchent dans la session Claude : utiles pour ces tests.)
-3. **Règles d'écriture communes**, courtes et concrètes : un fichier = un rôle ; fonctions courtes qui font une seule chose ; noms français explicites ; tous les réglages dans `js/config.js` ; l'affichage ne lit / n'écrit jamais directement le stockage (il passe par `js/stockage.js`) ; commentaires qui expliquent le **pourquoi**.
-4. **Nettoyage par petites étapes** : un défaut à la fois (extraire une fonction, supprimer un doublon, renommer, déplacer un réglage) ; tests après chaque étape ; **un commit par étape** → facile à annuler. Nouvelle APK et vérification sur le Xiaomi à la fin.
-5. **Rendre le dépôt lisible pour une IA comme pour un humain** : `AGENTS.md` court à la racine (commandes, règles qu'on ne devine pas, pièges connus : MIUI et la taille du widget, signature de l'APK), `CLAUDE.md` minimal qui renvoie vers lui ; `README` = vue d'ensemble + carte des fichiers ; garder ces fichiers à jour à chaque chantier.
+1. ✅ **État des lieux** : 3 922 lignes de JS ; `app.js` = 1 578 lignes (40 %) et 8 métiers ; fonctions longues ; doublons (`proteger` en 2 versions, « un jour en ms » ×7) ; réglages en dur ; `rappels.js` qui commandait l'écran. Java sain.
+2. ✅ **Filet de sécurité** : `tests/calculs.test.js` (cas vérifiés à la main + instantané de centaines de calculs : priorités, rappels, récurrences, moments, cycle, agenda, widget, modèles) ; `tests/ecran.js` (l'appli dans Chrome sans écran, date figée, parcours de 27 étapes comparé au HTML enregistré) ; **ESLint** ; `.github/workflows/verification.yml` à chaque envoi **et chaque lundi**. Prettier volontairement pas mis : il reformaterait tous les fichiers d'un coup (alignements des commentaires) pour peu de gain.
+3. ✅ **Règles d'écriture** : dans `AGENTS.md` (un fichier = un rôle, calculs sans écran, réglages dans `config.js`, pas de doublon, fonctions courtes, noms explicites, pas de remaniement sans tests).
+4. ✅ **Nettoyage, un commit par étape** :
+   - `js/outils.js` : durées en ms, `proteger`, jours « AAAA-MM-JJ », heure (l'Agenda protège maintenant aussi les guillemets, sans effet visible).
+   - Réglages déplacés dans `config.js` : `HORIZON_HEURE`, `NOUVELLE_PLAGE`, `NOUVEAU_MOMENT`, `RECURRENCE.INTERVALLE_MAX`, `CYCLE.REGLES_MIN / REGLES_MAX` (les bornes du cycle n'étaient plus répétées).
+   - `rappels.js` ne touche plus l'écran (`verifierArrives(taches, maintenant, prevenir)`).
+   - **`app.js` découpé** : `ecran-commun.js` (état, `$`, bandeau, dates lisibles, `sauverEtAfficher`), `ecran-liste.js`, `ecran-formulaire.js`, `ecran-assistant.js`, `ecran-agenda.js`, `ecran-reglages.js`, `ecran-sauvegarde.js`, `exemples.js` ; `app.js` = démarrage (≈ 70 lignes). Chaque écran branche ses boutons (`brancher()`).
+   - Fonctions longues découpées (`afficher`, `ouvrirFormulaire`, `enregistrerFormulaire`, `agenda.html`) ; noms précisés (`exporter` → `sauvegarderDansFichier`, `importer` → `restaurerDepuisFichier` côté écran ; `rappels.verifier` → `verifierArrives`).
+   - Code mort retiré (`JOUR_MS` de `modeles.js`, export `TDA.modeles.aujourdhui`).
+   - Laissé tel quel : les `style="--c:…"` (couleurs de `config.js` passées au CSS : bonne pratique) ; la séparation logique / écran de `verrou.js` (à faire seulement le jour où on le retouche) ; 4 avertissements de complexité acceptés (listes de cas simples, couvertes par les tests).
+5. ✅ **Lisible pour une IA comme pour un humain** : `AGENTS.md` (commandes, règles, pièges connus, **procédure de vérification régulière** : automatique / fin de chantier / mensuelle), `CLAUDE.md` minimal qui y renvoie, `README` avec carte rapide et badge, `GUIDE.md` à jour (carte des fichiers, section 10 bis « tests »).
 
-### 📊 Résultat de l'état des lieux (30/11, 18 h 50) — **liste priorisée à valider par Max**
-_Mesures sur le dépôt (commit `1028b55`), rien n'a été modifié dans le code._
-
-**Taille** : 3 922 lignes de JS dans 12 fichiers. `js/app.js` = **1 578 lignes (40 %)**, puis `cycle.js` 376, `modeles.js` 311, `verrou.js` 292, `agenda.js` 263, `natif.js` 240, `config.js` 230 ; les autres < 180. Java : 6 fichiers, tous < 200 lignes, méthodes courtes → **rien d'urgent côté Java**.
-
-**Déjà bien** : le stockage passe uniquement par `stockage.js` (aucun `localStorage` ailleurs) ; chaque fichier a un en-tête explicatif ; pas de code mort notable (seule `TDA.modeles.aujourdhui` est exportée sans servir dehors) ; aucun TODO ni `console.log` oublié (les 6 `console.*` signalent des erreurs).
-
-**🔴 Priorité 1 — le gros morceau**
-1. **`app.js` fait 8 métiers** (état, affichage de la liste, actions, formulaire + rappel, assistant récurrent, onglet Agenda + cycle, réglages + verrou + sauvegarde, démarrage). Proposition : le découper par écran — `ecran-liste.js`, `formulaire.js`, `assistant.js`, `ecran-agenda.js`, `reglages.js`, `exemples.js` (tâches de démonstration, l. 645-672) ; `app.js` ne garde que l'état et le démarrage.
-2. **Fonctions trop longues** (> 40 lignes) : `afficher` 100, `brancherEvenements` 92, `enregistrerFormulaire` 67, `ouvrirFormulaire` 54 (app.js) ; `html` 75 (agenda.js) ; `phaseDuJour` 46, `questionsDues` 44 (cycle.js) ; `suivanteSansFin` 43 (recurrence.js). À découper en même temps que le point 1.
-
-**🟠 Priorité 2 — petits gestes sans risque (bons premiers pas)**
-3. **Doublons d'outils** : `proteger()` existe en **deux versions différentes** (agenda.js et app.js) ; « un jour en millisecondes » réécrit 7 fois sous 3 formes (`86400000`, `24 * 60 * 60 * 1000`…), « une minute » 5 fois, « une heure » 3 fois ; `aujourdhuiTexte` 2 fois ; 16 mises en forme de dates réparties dans 6 fichiers. → un fichier `js/outils.js` (protéger le texte, `MINUTE` / `HEURE` / `JOUR`, formats de date).
-4. **Nombres en dur** : 174 hors `config.js`, la plupart normaux (60 min, 7 jours, 23:59:59). À déplacer dans `config.js` seulement les **vrais choix** : bornes du cycle (15–60 j, règles 1–15 j, défauts 28 / 5, **répétés** dans app.js et cycle.js) ; durées par défaut de l'assistant (5 / 15 / 30 min) ; plages par défaut des moments (9 h–17 h, week-end 10 h–12 h) ; heure « ce soir » (20 h) ; limites techniques (400 jours d'avance, 200 occurrences dans l'Agenda, intervalle max 99, `MAX_ANDROID` 400 dans natif.js).
-5. **Dépendance à l'envers** : `rappels.js` (calculs) appelle `TDA.app.afficherBandeau` (affichage) → il devrait renvoyer l'information et laisser `app.js` l'afficher.
-
-**🟢 Priorité 3 — confort de lecture**
-6. **Styles écrits dans le JS** (`style="…"` : 10 dans app.js, 4 dans agenda.js) → classes dans `css/style.css`.
-7. **Noms identiques dans des fichiers différents** (`exporter` / `importer` dans app.js et stockage.js, `verifier` dans natif.js et rappels.js, `demarrer` dans app.js et verrou.js) : pas un bug (chaque fichier a sa « boîte »), mais à préciser à la lecture (ex. `exporterSauvegarde`).
-8. **`verrou.js`** mélange la logique du code / empreinte et son écran (39 accès à la page) : à séparer seulement si on le retouche.
-
-**Ordre proposé pour l'étape 4** (après les tests de l'étape 2) : 3 → 4 → 5 → 1 (un fichier à la fois, un commit chacun) → 2 → 6 → 7 → 8.
+ℹ️ Noté pour le chantier des couleurs : `NOUVEAU_MOMENT.couleurs` (config.js) contient un **orange** (`#f08c00`), comme les couleurs des étiquettes / moments par défaut → à revoir avec le thème vert.
 
 **Sites de référence** : Clean Code JavaScript (GitHub `ryanmcdermott/clean-code-javascript`) ; Refactoring.Guru (`refactoring.guru/refactoring`, « odeurs de code » et techniques) ; agents.md + « Writing a good AGENTS.md » (`philschmid.de`) ; MDN Web Docs ; ESLint (`eslint.org`).
 
@@ -212,7 +201,7 @@ Voir « Partage en lecture seule — options à comparer » en haut (dont l'opti
 
 ### Ordre de travail proposé (à valider par Max)
 1. ~~Retrait de la partie web de l'appli~~ ✅ 30/11 (Supabase vidé et en pause ; APK tda-v34 validée sur le Xiaomi ; reste : suppression du projet Supabase, réglage GitHub Pages).
-2. **🧹 Optimisation et propreté du code** (plan ci-dessus) : état des lieux, tests, règles communes, nettoyage par petites étapes, `AGENTS.md` / `README` à jour.
+2. ~~🧹 Optimisation et propreté du code~~ ✅ 30/11 (`tda-v35`) ; contrôle mensuel ensuite (`AGENTS.md`).
 3. Nom provisoire + retrait des mentions TDA/TDAH ; réécriture de `confidentialite.html` / `mentions-legales.html` (bonnes pratiques du 30/11).
 4. **Sauvegarde chiffrée automatique vers un dossier choisi** (+ code de récupération, cycle inclus).
 5. Voix niveaux 1 et 2.
