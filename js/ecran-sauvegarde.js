@@ -123,5 +123,11 @@ TDA.ecranSauvegarde = (function () {
     afficherBandeau('Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾', 'Sauvegarder', exporter);
   }
 
-  return { afficherEtatSauvegarde, exporter, importer, proposerSauvegarde };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    $('bouton-exporter').addEventListener('click', exporter);
+    $('champ-importer').addEventListener('change', importer);
+  }
+
+  return { afficherEtatSauvegarde, brancher, exporter, importer, proposerSauvegarde };
 })();

@@ -204,5 +204,28 @@ TDA.ecranReglages = (function () {
     afficherReglageVerrou();
   }
 
-  return { changerBiometrie, changerCodeVerrou, changerVerrou, enregistrerReglages, nouveauMoment, ouvrirReglages, reactiverRappels, surClicReglages, surSaisieReglages, testerRappel, verifierRappels };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    $('bouton-reglages').addEventListener('click', ouvrirReglages);
+    $('editeur-moments').addEventListener('click', surClicReglages);
+    $('editeur-moments').addEventListener('input', surSaisieReglages);
+    $('bouton-nouveau-moment').addEventListener('click', nouveauMoment);
+    $('bouton-enregistrer-reglages').addEventListener('click', enregistrerReglages);
+    $('bouton-fermer-reglages').addEventListener('click', () => $('dialogue-reglages').close());
+    $('bouton-tester-rappel').addEventListener('click', testerRappel);
+    $('bouton-reactiver-rappels').addEventListener('click', reactiverRappels);
+    $('bouton-alarmes-exactes').addEventListener('click', async () => {
+      await TDA.natif.ouvrirReglageAlarmesExactes();   // ouvre le réglage Android
+    });
+    $('choix-verrou').addEventListener('change', changerVerrou);
+    $('bouton-changer-code').addEventListener('click', changerCodeVerrou);
+    $('choix-biometrie').addEventListener('change', changerBiometrie);
+    $('choix-widget-titres').addEventListener('change', e => {
+      etat.reglages.widgetTitres = e.target.checked;   // appliqué tout de suite
+      TDA.stockage.ecrireReglages(etat.reglages);
+      TDA.ecranListe.afficher();
+    });
+  }
+
+  return { brancher, changerBiometrie, changerCodeVerrou, changerVerrou, enregistrerReglages, nouveauMoment, ouvrirReglages, reactiverRappels, surClicReglages, surSaisieReglages, testerRappel, verifierRappels };
 })();

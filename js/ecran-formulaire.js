@@ -11,13 +11,49 @@ window.TDA = window.TDA || {};
 TDA.ecranFormulaire = (function () {
 
   // Le socle commun (état, raccourcis, petits outils d'affichage) : voir ecran-commun.js
-  const { $, HEURE_MS, JOUR_MS, NOMS_JOURS, ORDRE_JOURS, afficherBandeau, borner, dateLisible, demanderConfirmation, depuisChampDate, etat, nouvelId, pluriel, proteger, sauverEtAfficher, trouverTache, versChampDate } = TDA.ecran;
+  const { $, HEURE_MS, JOUR_MS, NOMS_JOURS, ORDRE_JOURS, afficherBandeau, borner, dateHorizon, dateLisible, demanderConfirmation, depuisChampDate, etat, nouvelId, pluriel, proteger, sauverEtAfficher, trouverTache, versChampDate } = TDA.ecran;
 
 
   /* ------------------------------------------------------------------
      5. LE FORMULAIRE "AJOUTER / MODIFIER"
      ------------------------------------------------------------------ */
 
+  // Les étiquettes à cocher ("Nouveau" n'y figure pas : il est automatique)
+  // et le menu des moments (par défaut : le moment en cours, sinon "N'importe quand").
+  function remplirEtiquettesEtMoment(t) {
+    $('choix-etiquettes').innerHTML = TDA.config.ETIQUETTES.map(e => {
+      const coche = t ? t.etiquettes.includes(e.id) : false;
+      return `<label style="--c:${e.couleur}"><input type="checkbox" value="${e.id}" ${coche ? 'checked' : ''}>${e.emoji} ${e.nom}</label>`;
+    }).join('');
+    const actifs = TDA.moments.actifs(etat.moments);
+    const momentParDefaut = actifs[1] || 'partout';
+    $('champ-moment').innerHTML = TDA.moments.tous(etat.moments)
+      .map(m => `<option value="${m.id}">${m.emoji} ${proteger(m.nom)}</option>`).join('');
+    $('champ-moment').value = t ? t.moment : momentParDefaut;
+  }
+
+  // Rappel FACULTATIF (décision du 29/11) : « Pas de rappel » pour une
+  // nouvelle tâche ; sinon X heures / X jours avant l'échéance, ou une date.
+  // (Une tâche récurrente garde toujours son rappel : ses dates en dépendent.)
+  function remplirRappel(t) {
+    const rappelActif = t && t.rappel && (!t.rappelEnvoye || t.recurrence);
+    const type = !rappelActif ? '' : (t.rappelAvant && t.echeance ? 'avant' : 'date');
+    $('champ-type-rappel').value = type;
+    $('champ-rappel-nombre').value = t && t.rappelAvant ? t.rappelAvant.nombre : 1;
+    $('champ-rappel-unite').value = t && t.rappelAvant ? t.rappelAvant.unite : 'heure';
+    $('champ-rappel').value = rappelActif ? versChampDate(t.rappel) : '';
+    majChampsRappel();
+  }
+
+  // Une tâche d'une série (prises d'un médicament, anniversaire + cadeau) :
+  // on propose aussi de supprimer toute la série d'un coup.
+  function afficherBoutonSerie(t) {
+    const serie = t && t.groupe ? etat.taches.filter(x => x.groupe === t.groupe && !x.faiteLe) : [];
+    $('bouton-supprimer-serie').hidden = serie.length < 2;
+    $('bouton-supprimer-serie').textContent = `Supprimer toute la série (${serie.length})`;
+  }
+
+  // Ouvre le formulaire : vide (nouvelle tâche) ou rempli (id d'une tâche).
   function ouvrirFormulaire(id = null) {
     etat.tacheEnEdition = id;
     const t = id ? trouverTache(id) : null;
@@ -28,18 +64,7 @@ TDA.ecranFormulaire = (function () {
     $('bouton-supprimer').textContent = 'Supprimer';
     $('champ-titre').value = t ? t.titre : '';
 
-    // Les étiquettes à cocher ("Nouveau" n'y figure pas : il est automatique).
-    $('choix-etiquettes').innerHTML = TDA.config.ETIQUETTES.map(e => {
-      const coche = t ? t.etiquettes.includes(e.id) : false;
-      return `<label style="--c:${e.couleur}"><input type="checkbox" value="${e.id}" ${coche ? 'checked' : ''}>${e.emoji} ${e.nom}</label>`;
-    }).join('');
-
-    // Le moment : par défaut, le moment en cours (sinon "N'importe quand").
-    const actifs = TDA.moments.actifs(etat.moments);
-    const momentParDefaut = actifs[1] || 'partout';
-    $('champ-moment').innerHTML = TDA.moments.tous(etat.moments)
-      .map(m => `<option value="${m.id}">${m.emoji} ${proteger(m.nom)}</option>`).join('');
-    $('champ-moment').value = t ? t.moment : momentParDefaut;
+    remplirEtiquettesEtMoment(t);
 
     $('champ-echeance').value = t ? versChampDate(t.echeance) : '';
     $('champ-duree').value = t && t.duree ? String(t.duree) : '';
@@ -49,28 +74,41 @@ TDA.ecranFormulaire = (function () {
     // Les repères d'échéance (« Aujourd'hui », « Cette semaine »...)
     $('raccourcis-echeance').innerHTML = TDA.config.HORIZONS
       .map(h => `<button type="button" data-horizon="${h.id}">${h.nom}</button>`).join('');
-    // Rappel FACULTATIF (décision du 29/11) : « Pas de rappel » pour une
-    // nouvelle tâche ; sinon X heures / X jours avant l'échéance, ou une date.
-    // (Une tâche récurrente garde toujours son rappel : ses dates en dépendent.)
-    const rappelActif = t && t.rappel && (!t.rappelEnvoye || t.recurrence);
-    const type = !rappelActif ? '' : (t.rappelAvant && t.echeance ? 'avant' : 'date');
-    $('champ-type-rappel').value = type;
-    $('champ-rappel-nombre').value = t && t.rappelAvant ? t.rappelAvant.nombre : 1;
-    $('champ-rappel-unite').value = t && t.rappelAvant ? t.rappelAvant.unite : 'heure';
-    $('champ-rappel').value = rappelActif ? versChampDate(t.rappel) : '';
-    majChampsRappel();
+    remplirRappel(t);
     afficherRepetition(t ? t.recurrence : null);
     // "Répéter" ne sert qu'à personnaliser une tâche existante :
     // pour en créer une, il y a l'assistant « 🔁 Rappel récurrent ».
     $('bloc-repetition').hidden = !t;
-    // Une tâche d'une série (prises d'un médicament, anniversaire + cadeau) :
-    // on propose aussi de supprimer toute la série d'un coup.
-    const serie = t && t.groupe ? etat.taches.filter(x => x.groupe === t.groupe && !x.faiteLe) : [];
-    $('bouton-supprimer-serie').hidden = serie.length < 2;
-    $('bouton-supprimer-serie').textContent = `Supprimer toute la série (${serie.length})`;
+    afficherBoutonSerie(t);
 
     $('dialogue-tache').showModal();
     $('champ-titre').focus();
+  }
+
+  // La répétition : elle part de la date du rappel (l'"ancre").
+  // Si on modifie une tâche sans toucher au rappel, on garde l'ancre d'origine
+  // (sinon un report "Pas maintenant" décalerait toutes les dates suivantes).
+  // "Toutes les semaines le lundi" avec un rappel un mardi : on cale le
+  // premier rappel sur le prochain jour coché.
+  function ajouterRepetition(donnees) {
+    const ancienne = etat.tacheEnEdition ? trouverTache(etat.tacheEnEdition) : null;
+    donnees.recurrence = lireRepetition(donnees.rappel);
+    if (donnees.recurrence && ancienne && ancienne.recurrence && ancienne.rappel === donnees.rappel) {
+      donnees.recurrence.ancre = ancienne.recurrence.ancre;
+    }
+    const r = donnees.recurrence;
+    if (r && r.unite === 'semaine' && r.jours.length && !r.jours.includes(new Date(donnees.rappel).getDay())) {
+      const premiere = TDA.recurrence.suivante(r, new Date(new Date(donnees.rappel).getTime() - 1));
+      donnees.rappel = premiere.toISOString();
+      r.ancre = donnees.rappel;
+    }
+  }
+
+  // Les étapes (une par ligne) : on garde l'état "fait" des lignes qui n'ont pas changé.
+  function lireEtapes() {
+    const anciennes = etat.tacheEnEdition ? (trouverTache(etat.tacheEnEdition).etapes || []) : [];
+    return $('champ-etapes').value.split('\n').map(l => l.trim()).filter(Boolean)
+      .map(texte => ({ texte, fait: Boolean(anciennes.find(a => a.texte === texte && a.fait)) }));
   }
 
   function enregistrerFormulaire(evenement) {
@@ -100,27 +138,8 @@ TDA.ecranFormulaire = (function () {
       rappelAvant: lecture.rappelAvant   // { nombre, unite } ou null (pour s'en souvenir en modifiant)
     };
 
-    // La répétition : elle part de la date du rappel (l'"ancre").
-    // Si on modifie une tâche sans toucher au rappel, on garde l'ancre d'origine
-    // (sinon un report "Pas maintenant" décalerait toutes les dates suivantes).
-    const ancienne = etat.tacheEnEdition ? trouverTache(etat.tacheEnEdition) : null;
-    donnees.recurrence = lireRepetition(donnees.rappel);
-    if (donnees.recurrence && ancienne && ancienne.recurrence && ancienne.rappel === donnees.rappel) {
-      donnees.recurrence.ancre = ancienne.recurrence.ancre;
-    }
-    // "Toutes les semaines le lundi" avec un rappel un mardi : on cale le
-    // premier rappel sur le prochain jour coché.
-    const r = donnees.recurrence;
-    if (r && r.unite === 'semaine' && r.jours.length && !r.jours.includes(new Date(donnees.rappel).getDay())) {
-      const premiere = TDA.recurrence.suivante(r, new Date(new Date(donnees.rappel).getTime() - 1));
-      donnees.rappel = premiere.toISOString();
-      r.ancre = donnees.rappel;
-    }
-
-    // Les étapes : on garde l'état "fait" des lignes qui n'ont pas changé.
-    const anciennes = etat.tacheEnEdition ? (trouverTache(etat.tacheEnEdition).etapes || []) : [];
-    donnees.etapes = $('champ-etapes').value.split('\n').map(l => l.trim()).filter(Boolean)
-      .map(texte => ({ texte, fait: Boolean(anciennes.find(a => a.texte === texte && a.fait)) }));
+    ajouterRepetition(donnees);
+    donnees.etapes = lireEtapes();
 
     if (etat.tacheEnEdition) {
       const t = trouverTache(etat.tacheEnEdition);
@@ -259,5 +278,31 @@ TDA.ecranFormulaire = (function () {
       : '→ ' + dateLisible(lecture.rappel);
   }
 
-  return { enregistrerFormulaire, majChampsRappel, majChampsRepetition, ouvrirFormulaire, supprimerSerie, supprimerTache };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    $('bouton-ajouter').addEventListener('click', () => ouvrirFormulaire());
+    $('formulaire-tache').addEventListener('submit', enregistrerFormulaire);
+    $('bouton-annuler').addEventListener('click', () => $('dialogue-tache').close());
+    $('bouton-supprimer').addEventListener('click', supprimerTache);
+    $('bouton-supprimer-serie').addEventListener('click', supprimerSerie);
+    // Le rappel : on met à jour l'aperçu à chaque changement (y compris l'échéance)
+    ['champ-type-rappel', 'champ-rappel-nombre', 'champ-rappel-unite', 'champ-rappel', 'champ-echeance']
+      .forEach(id => $(id).addEventListener('input', majChampsRappel));
+    $('champ-type-rappel').addEventListener('change', majChampsRappel);
+    $('raccourcis-echeance').addEventListener('click', e => {
+      const b = e.target.closest('[data-horizon]');
+      if (b) { $('champ-echeance').value = dateHorizon(b.dataset.horizon); majChampsRappel(); }
+    });
+    $('champ-duree').addEventListener('change', e => { $('aide-decouper').hidden = Number(e.target.value) < 60; });
+    $('champ-repetition').addEventListener('change', majChampsRepetition);
+    $('champ-intervalle').addEventListener('input', majChampsRepetition);
+    $('choix-jours-repetition').addEventListener('click', e => {
+      const b = e.target.closest('[data-jour-repetition]');
+      if (!b) return;
+      b.classList.toggle('actif');
+      b.setAttribute('aria-pressed', b.classList.contains('actif'));
+    });
+  }
+
+  return { brancher, enregistrerFormulaire, majChampsRappel, majChampsRepetition, ouvrirFormulaire, supprimerSerie, supprimerTache };
 })();

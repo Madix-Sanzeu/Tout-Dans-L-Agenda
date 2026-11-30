@@ -179,24 +179,30 @@ TDA.agenda = (function () {
   }
 
   /* vue = { mode: 'mois' | 'semaine', jourChoisi: 'AAAA-MM-JJ', aujourdhui: 'AAAA-MM-JJ' } */
-  function html(taches, cycle, vue) {
+  // La période affichée : la semaine du jour choisi (lundi → dimanche), ou
+  // la grille du mois (du lundi avant le 1er au dimanche après le dernier jour).
+  // Renvoie { debut, nbJours, titre, mois } (mois : le 1er du mois, vue mois seulement).
+  function periode(vue) {
     const choisi = TDA.outils.versDate(vue.jourChoisi);
-    let debut, nbJours, titre;
     if (vue.mode === 'semaine') {
-      debut = lundi(choisi);
-      nbJours = 7;
+      const debut = lundi(choisi);
       const finSemaine = new Date(debut.getTime() + 6 * JOUR_MS);
-      titre = 'Semaine du ' + debut.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+      const titre = 'Semaine du ' + debut.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
         + ' au ' + finSemaine.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-    } else {
-      const premierDuMois = new Date(choisi.getFullYear(), choisi.getMonth(), 1);
-      debut = lundi(premierDuMois);
-      const dernierDuMois = new Date(choisi.getFullYear(), choisi.getMonth() + 1, 0);
-      const finGrille = new Date(lundi(dernierDuMois).getTime() + 6 * JOUR_MS);
-      nbJours = Math.round((finGrille - debut) / JOUR_MS) + 1;
-      titre = premierDuMois.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-      vue = Object.assign({}, vue, { mois: premierDuMois });
+      return { debut, nbJours: 7, titre };
     }
+    const premierDuMois = new Date(choisi.getFullYear(), choisi.getMonth(), 1);
+    const debut = lundi(premierDuMois);
+    const dernierDuMois = new Date(choisi.getFullYear(), choisi.getMonth() + 1, 0);
+    const finGrille = new Date(lundi(dernierDuMois).getTime() + 6 * JOUR_MS);
+    const nbJours = Math.round((finGrille - debut) / JOUR_MS) + 1;
+    const titre = premierDuMois.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return { debut, nbJours, titre, mois: premierDuMois };
+  }
+
+  function html(taches, cycle, vue) {
+    const { debut, nbJours, titre, mois } = periode(vue);
+    if (mois) vue = Object.assign({}, vue, { mois });
     const fin = new Date(debut);
     fin.setDate(fin.getDate() + nbJours - 1);
     fin.setHours(23, 59, 59, 999);

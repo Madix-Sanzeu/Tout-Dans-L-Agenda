@@ -77,20 +77,19 @@ TDA.ecranListe = (function () {
   }
 
   // Redessine tout l'écran à partir de "etat".
-  function afficher() {
-    const maintenant = new Date();
-    const actifs = TDA.moments.actifs(etat.moments, maintenant);
-
-    // a) Le moment en cours, sous le titre
+  // Le moment en cours, sous le titre
+  function afficherMomentActuel(actifs) {
     const nomsActifs = actifs.filter(id => id !== 'partout')
       .map(id => { const m = TDA.moments.trouver(etat.moments, id); return m.emoji + ' ' + m.nom; });
     $('moment-actuel').textContent = nomsActifs.length
       ? 'Moment : ' + nomsActifs.join(' + ')
       : '🌙 Hors plages — temps libre';
+  }
 
-    // b) Quelles tâches afficher ?
-    //    Les tâches récurrentes dont le rappel est encore loin attendent à part
-    //    (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
+  // Quelles tâches afficher, et où ?
+  // Les tâches récurrentes dont le rappel est encore loin attendent à part
+  // (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
+  function repartirTaches(actifs, maintenant) {
     const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
     const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
     const aFaire = etat.taches.filter(t => !t.faiteLe && !enAttente(t));
@@ -100,15 +99,16 @@ TDA.ecranListe = (function () {
     const triees = TDA.priorite.trier(visibles, maintenant);
     const pretes = triees.filter(t => !TDA.priorite.estReportee(t, maintenant));
     const reportees = triees.filter(t => TDA.priorite.estReportee(t, maintenant));
+    return { aFaire, recurrentes, visibles, pretes, reportees };
+  }
 
-    // c) La grande carte "Maintenant" = la n°1
-    const premiere = pretes[0];
-    if (premiere) {
-      const m = TDA.moments.trouver(etat.moments, premiere.moment);
-      const Q = TDA.config.QUADRANTS[premiere.quadrant];
-      const etapes = premiere.etapes || [];
-      // Les étapes : on peut les cocher une à une directement sur la carte
-      const htmlEtapes = etapes.length ? `
+  // La grande carte "Maintenant" = la tâche n°1
+  function htmlCarteMaintenant(premiere) {
+    const m = TDA.moments.trouver(etat.moments, premiere.moment);
+    const Q = TDA.config.QUADRANTS[premiere.quadrant];
+    const etapes = premiere.etapes || [];
+    // Les étapes : on peut les cocher une à une directement sur la carte
+    const htmlEtapes = etapes.length ? `
           <ol class="etapes">
             ${etapes.map((e, i) => `
               <li class="${e.fait ? 'faite' : ''}">
@@ -117,7 +117,7 @@ TDA.ecranListe = (function () {
                 <span>${proteger(e.texte)}</span>
               </li>`).join('')}
           </ol>` : '';
-      $('maintenant').innerHTML = `
+    return `
         <article class="carte-maintenant" style="--couleur-moment:${m.couleur}">
           <div class="meta">${htmlMeta(premiere, true)}</div>
           <h3>${proteger(premiere.titre)}</h3>
@@ -130,53 +130,67 @@ TDA.ecranListe = (function () {
             <button class="bouton-texte" data-action="modifier" data-id="${premiere.id}">✎ Modifier</button>
           </div>
         </article>`;
-    } else {
-      $('maintenant').innerHTML = `
+  }
+
+  // Pas de tâche n°1 : un petit mot à la place de la carte
+  function htmlCarteVide(aFaire) {
+    return `
         <div class="carte-vide">
           <strong>${aFaire.length ? 'Rien pour ce moment-ci 🎉' : 'Aucune tâche pour l\'instant'}</strong>
           ${aFaire.length ? 'Profites-en, ou coche « Tous les moments ».' : 'Ajoute la première avec le bouton ci-dessous.'}
           ${etat.taches.length ? '' : '<p><button class="bouton-secondaire" data-action="exemple">👀 Voir un exemple</button></p>'}
         </div>`;
-    }
+  }
 
-    // c bis) Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches
-    //    du moment en cours, les premières DANS L'ORDRE DE PRIORITÉ (carte
-    //    « 🎯 À faire ») + l'agenda des 3 prochains jours. Les titres
-    //    seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
+  // Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches du
+  // moment en cours, les premières DANS L'ORDRE DE PRIORITÉ (carte
+  // « 🎯 À faire ») + l'agenda des 3 prochains jours. Les titres
+  // seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
+  function majWidget(aFaire, actifs, maintenant) {
     const pourMaintenant = TDA.priorite.trier(aFaire.filter(t => actifs.includes(t.moment)), maintenant)
       .filter(t => !TDA.priorite.estReportee(t, maintenant));
     const titresWidget = Boolean(etat.reglages.widgetTitres);
     TDA.natif.majWidget(pourMaintenant.length,
       TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant),
       TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
+  }
 
-    // c ter) Suivi du cycle (option) : la question du jour, et l'onglet Agenda
+  // Une zone repliable (reportées, récurrentes à venir, faites aujourd'hui) :
+  // sa liste, son nombre, et cachée si elle est vide.
+  function afficherZone(nom, taches, options) {
+    $('liste-' + nom).innerHTML = taches.map(t => htmlLigne(t, options)).join('');
+    $('nb-' + nom).textContent = taches.length;
+    $('zone-' + nom).hidden = taches.length === 0;
+  }
+
+  // REDESSINE TOUT l'onglet Tâches à partir des données.
+  function afficher() {
+    const maintenant = new Date();
+    const actifs = TDA.moments.actifs(etat.moments, maintenant);
+    afficherMomentActuel(actifs);
+    const { aFaire, recurrentes, visibles, pretes, reportees } = repartirTaches(actifs, maintenant);
+
+    $('maintenant').innerHTML = pretes[0] ? htmlCarteMaintenant(pretes[0]) : htmlCarteVide(aFaire);
+    majWidget(aFaire, actifs, maintenant);
+
+    // Suivi du cycle (option) : la question du jour, et l'onglet Agenda
     TDA.ecranAgenda.afficherQuestionCycle();
     TDA.ecranAgenda.afficherAgenda();
 
-    // d) La suite de la liste
+    // La suite de la liste
     $('liste').innerHTML = pretes.slice(1).map(t => htmlLigne(t, { montrerMoment: etat.voirTout })).join('');
 
-    // e) Les tâches cachées parce qu'elles appartiennent à un autre moment
+    // Les tâches cachées parce qu'elles appartiennent à un autre moment
     const cachees = aFaire.length - visibles.length;
     $('info-autres-moments').textContent = cachees > 0
       ? `${cachees} tâche${cachees > 1 ? 's attendent' : ' attend'} un autre moment de vie.`
       : '';
 
-    // f) Les zones repliables
-    $('liste-reportees').innerHTML = reportees.map(t => htmlLigne(t, { reportee: true, montrerMoment: true })).join('');
-    $('nb-reportees').textContent = reportees.length;
-    $('zone-reportees').hidden = reportees.length === 0;
-
-    $('liste-recurrentes').innerHTML = recurrentes.map(t => htmlLigne(t, { enAttente: true, montrerMoment: true })).join('');
-    $('nb-recurrentes').textContent = recurrentes.length;
-    $('zone-recurrentes').hidden = recurrentes.length === 0;
-
-    const faites = etat.taches.filter(t => estAujourdhui(t.faiteLe));
-    $('liste-faites').innerHTML = faites.map(t => htmlLigne(t)).join('');
-    $('nb-faites').textContent = faites.length;
-    $('zone-faites').hidden = faites.length === 0;
+    afficherZone('reportees', reportees, { reportee: true, montrerMoment: true });
+    afficherZone('recurrentes', recurrentes, { enAttente: true, montrerMoment: true });
+    afficherZone('faites', etat.taches.filter(t => estAujourdhui(t.faiteLe)));
   }
+
 
   /* ------------------------------------------------------------------
      4. LES ACTIONS SUR LES TÂCHES
@@ -340,5 +354,13 @@ TDA.ecranListe = (function () {
     }
   }
 
-  return { afficher, rattraperRecurrentes, surClicListe };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    ['maintenant', 'liste', 'liste-reportees', 'liste-faites', 'liste-recurrentes']
+      .forEach(id => $(id).addEventListener('click', surClicListe));
+    $('voir-tout').addEventListener('change', e => { etat.voirTout = e.target.checked; afficher(); });
+    $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());
+  }
+
+  return { afficher, brancher, rattraperRecurrentes, surClicListe };
 })();

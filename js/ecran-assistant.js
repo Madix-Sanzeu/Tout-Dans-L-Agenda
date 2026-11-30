@@ -194,5 +194,24 @@ TDA.ecranAssistant = (function () {
     afficherBandeau(`${pluriel(nouvelles.length, 'rappel')} créé${nouvelles.length > 1 ? 's' : ''} 🔁 Prochain : ${dateLisible(prochain)}`);
   }
 
-  return { choisirModele, creerRecurrent, majQuestions, ouvrirAssistant };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    $('bouton-ajouter-recurrent').addEventListener('click', ouvrirAssistant);
+    $('etape-modeles').addEventListener('click', e => {
+      const carte = e.target.closest('[data-modele]');
+      if (carte) choisirModele(carte.dataset.modele);
+    });
+    $('champs-modele').addEventListener('click', e => {
+      const jour = e.target.closest('[data-jour]');
+      if (!jour) return;
+      jour.classList.toggle('actif');
+      jour.setAttribute('aria-pressed', jour.classList.contains('actif'));
+    });
+    $('champs-modele').addEventListener('change', majQuestions);
+    $('bouton-retour-modeles').addEventListener('click', ouvrirAssistant);
+    $('bouton-annuler-recurrent').addEventListener('click', () => $('dialogue-recurrent').close());
+    $('formulaire-recurrent').addEventListener('submit', creerRecurrent);
+  }
+
+  return { brancher, choisirModele, creerRecurrent, majQuestions, ouvrirAssistant };
 })();

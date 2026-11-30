@@ -195,5 +195,20 @@ TDA.ecranAgenda = (function () {
     afficherDatesCycle();
   }
 
-  return { activerCycle, afficherAgenda, afficherQuestionCycle, afficherReglageCycle, ajouterPeriodeCycle, changerOnglet, desactiverCycle, ouvrirActivationCycle, supprimerPeriodeCycle, surClicAgenda, surClicQuestionCycle };
+  // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
+  function brancher() {
+    $('onglet-taches').addEventListener('click', () => changerOnglet('taches'));
+    $('onglet-agenda').addEventListener('click', () => changerOnglet('agenda'));
+    $('vue-agenda').addEventListener('click', surClicAgenda);
+    $('question-cycle').addEventListener('click', surClicQuestionCycle);
+    $('bouton-activer-cycle').addEventListener('click', ouvrirActivationCycle);
+    $('bouton-annuler-cycle').addEventListener('click', () => $('dialogue-cycle').close());
+    $('formulaire-cycle').addEventListener('submit', activerCycle);
+    $('bouton-desactiver-cycle').addEventListener('click', desactiverCycle);
+    $('bouton-ajouter-periode').addEventListener('click', ajouterPeriodeCycle);
+    $('liste-dates-cycle').addEventListener('click', supprimerPeriodeCycle);
+    $('bouton-fermer-dates-cycle').addEventListener('click', () => $('dialogue-dates-cycle').close());
+  }
+
+  return { activerCycle, afficherAgenda, afficherQuestionCycle, afficherReglageCycle, ajouterPeriodeCycle, brancher, changerOnglet, desactiverCycle, ouvrirActivationCycle, supprimerPeriodeCycle, surClicAgenda, surClicQuestionCycle };
 })();
