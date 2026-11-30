@@ -9,6 +9,7 @@ _Claude : au début de chaque session, vérifier si le PC est joignable ; si oui
 - [x] ~~Tester l'APK tda-v33~~ ✅ 30/11 : rappels, sauvegarde, widget, verrou, version OK. Seul défaut : le bouton « Réactiver les rappels » ne faisait rien après un refus → corrigé en **tda-v34**.
 - [x] ~~Tester tda-v34~~ ✅ 30/11 (18 h 45) : le bouton « Réactiver les rappels » ouvre bien les réglages de notifications, validé par Max.
 
+_**30/11 (18 h 50)** : chantier 🧹 **étape 1 (état des lieux) faite** : liste priorisée dans la section 🧹 (« Résultat de l'état des lieux »), **à valider par Max**. Prochaine session : étape 2 (tests + ESLint). PC non joignable pendant cette session (liste « À faire par Max » non rappelée)._
 _**30/11 (18 h 40)** : APK tda-v33 validée par Max sur le Xiaomi (rappels, sauvegarde, widget, verrou, version). **tda-v34** : « 🔔 Réactiver les rappels » ouvre la page Notifications de TDA dans les réglages quand Android ne redemande plus l'autorisation (nouvel outil Java `ReglagesPlugin.java` → `ReglagesTDA.ouvrirNotifications()`, appelé par `TDA.natif.reactiver()`). Java compilé hors Android, parcours testé en simulation. ✅ Validé sur le Xiaomi par Max (18 h 45)._
 _**30/11 (18 h 30)** : ✅ **partie web retirée** (`tda-v33`, voir « Retrait de la partie web — fait » plus bas) : plus de `sw.js`, `manifest.json`, `js/push.js`, `supabase/`, icônes PNG de la PWA ; calcul des rappels déplacé dans `TDA.rappels.aVenir()` (résultat identique à l'ancien, vérifié) ; version affichée « Version 1.N · tda-v33 » ; site public = pages fixes seulement (`pages.yml`). Testé dans Chrome sans écran (mode navigateur + Android simulé : rappels programmés, garde-fou, réactivation, test). **À vérifier sur le Xiaomi** avec la nouvelle APK. ⚠️ **Actions pour Max** : GitHub Pages → Source « GitHub Actions » ; supprimer le projet Supabase « TDA » (déjà vidé et en pause) puis `CLES-PRIVEES-NE-PAS-PUBLIER.txt`._
 _**30/11 (18 h)** : ajout du chantier **🧹 Optimisation et propreté du code** (plan en 5 points + sites de référence, voir plus bas), placé **n° 2** dans l'ordre de travail._
@@ -81,11 +82,34 @@ _**28/11** : premier retour de Learnhavior (prix, vert pastel, aucune mention TD
 ## 🧹 À faire — optimisation et propreté du code (demande de Max, 30/11) — **plan en 5 points à valider**
 _But : un code propre, sans « code spaghetti », qu'un humain comme une IA reprend facilement. **Aucune nouvelle fonction pendant ce chantier** : l'appli doit se comporter exactement pareil avant et après. À faire juste après le retrait de la partie web (moins de code à nettoyer) et avant les gros chantiers (sauvegarde chiffrée, voix…). Plusieurs sessions courtes, une étape par session, avec relais écrit._
 
-1. **État des lieux (lecture seule, rien n'est modifié)** : taille de chaque fichier de `js/` et des fichiers Java ; fonctions trop longues ; code en double ; code mort ; noms flous ; nombres « magiques » écrits en dur au lieu d'être dans `js/config.js` ; fichiers qui dépendent trop les uns des autres. Résultat : une **liste priorisée** ajoutée à cette fiche, à valider par Max.
+1. ✅ **État des lieux (lecture seule, rien n'est modifié)** — fait le 30/11, voir « Résultat de l'état des lieux » juste après la liste : taille de chaque fichier de `js/` et des fichiers Java ; fonctions trop longues ; code en double ; code mort ; noms flous ; nombres « magiques » écrits en dur au lieu d'être dans `js/config.js` ; fichiers qui dépendent trop les uns des autres. Résultat : une **liste priorisée** ajoutée à cette fiche, à valider par Max.
 2. **Filet de sécurité avant de toucher au code** : petits **tests automatiques** des calculs déjà vérifiés à la main (ordre des priorités / score, récurrences : changement d'heure, 31 du mois, 29 février ; rappels 1 h / 15 min avant ; ordre du widget) + **ESLint** (vérificateur automatique) et un formateur (Prettier) lancés par GitHub Actions à chaque envoi. Règle reprise des guides : on ne remanie pas sans tests. (Le 30/11, Chrome sans écran + Playwright marchent dans la session Claude : utiles pour ces tests.)
 3. **Règles d'écriture communes**, courtes et concrètes : un fichier = un rôle ; fonctions courtes qui font une seule chose ; noms français explicites ; tous les réglages dans `js/config.js` ; l'affichage ne lit / n'écrit jamais directement le stockage (il passe par `js/stockage.js`) ; commentaires qui expliquent le **pourquoi**.
 4. **Nettoyage par petites étapes** : un défaut à la fois (extraire une fonction, supprimer un doublon, renommer, déplacer un réglage) ; tests après chaque étape ; **un commit par étape** → facile à annuler. Nouvelle APK et vérification sur le Xiaomi à la fin.
 5. **Rendre le dépôt lisible pour une IA comme pour un humain** : `AGENTS.md` court à la racine (commandes, règles qu'on ne devine pas, pièges connus : MIUI et la taille du widget, signature de l'APK), `CLAUDE.md` minimal qui renvoie vers lui ; `README` = vue d'ensemble + carte des fichiers ; garder ces fichiers à jour à chaque chantier.
+
+### 📊 Résultat de l'état des lieux (30/11, 18 h 50) — **liste priorisée à valider par Max**
+_Mesures sur le dépôt (commit `1028b55`), rien n'a été modifié dans le code._
+
+**Taille** : 3 922 lignes de JS dans 12 fichiers. `js/app.js` = **1 578 lignes (40 %)**, puis `cycle.js` 376, `modeles.js` 311, `verrou.js` 292, `agenda.js` 263, `natif.js` 240, `config.js` 230 ; les autres < 180. Java : 6 fichiers, tous < 200 lignes, méthodes courtes → **rien d'urgent côté Java**.
+
+**Déjà bien** : le stockage passe uniquement par `stockage.js` (aucun `localStorage` ailleurs) ; chaque fichier a un en-tête explicatif ; pas de code mort notable (seule `TDA.modeles.aujourdhui` est exportée sans servir dehors) ; aucun TODO ni `console.log` oublié (les 6 `console.*` signalent des erreurs).
+
+**🔴 Priorité 1 — le gros morceau**
+1. **`app.js` fait 8 métiers** (état, affichage de la liste, actions, formulaire + rappel, assistant récurrent, onglet Agenda + cycle, réglages + verrou + sauvegarde, démarrage). Proposition : le découper par écran — `ecran-liste.js`, `formulaire.js`, `assistant.js`, `ecran-agenda.js`, `reglages.js`, `exemples.js` (tâches de démonstration, l. 645-672) ; `app.js` ne garde que l'état et le démarrage.
+2. **Fonctions trop longues** (> 40 lignes) : `afficher` 100, `brancherEvenements` 92, `enregistrerFormulaire` 67, `ouvrirFormulaire` 54 (app.js) ; `html` 75 (agenda.js) ; `phaseDuJour` 46, `questionsDues` 44 (cycle.js) ; `suivanteSansFin` 43 (recurrence.js). À découper en même temps que le point 1.
+
+**🟠 Priorité 2 — petits gestes sans risque (bons premiers pas)**
+3. **Doublons d'outils** : `proteger()` existe en **deux versions différentes** (agenda.js et app.js) ; « un jour en millisecondes » réécrit 7 fois sous 3 formes (`86400000`, `24 * 60 * 60 * 1000`…), « une minute » 5 fois, « une heure » 3 fois ; `aujourdhuiTexte` 2 fois ; 16 mises en forme de dates réparties dans 6 fichiers. → un fichier `js/outils.js` (protéger le texte, `MINUTE` / `HEURE` / `JOUR`, formats de date).
+4. **Nombres en dur** : 174 hors `config.js`, la plupart normaux (60 min, 7 jours, 23:59:59). À déplacer dans `config.js` seulement les **vrais choix** : bornes du cycle (15–60 j, règles 1–15 j, défauts 28 / 5, **répétés** dans app.js et cycle.js) ; durées par défaut de l'assistant (5 / 15 / 30 min) ; plages par défaut des moments (9 h–17 h, week-end 10 h–12 h) ; heure « ce soir » (20 h) ; limites techniques (400 jours d'avance, 200 occurrences dans l'Agenda, intervalle max 99, `MAX_ANDROID` 400 dans natif.js).
+5. **Dépendance à l'envers** : `rappels.js` (calculs) appelle `TDA.app.afficherBandeau` (affichage) → il devrait renvoyer l'information et laisser `app.js` l'afficher.
+
+**🟢 Priorité 3 — confort de lecture**
+6. **Styles écrits dans le JS** (`style="…"` : 10 dans app.js, 4 dans agenda.js) → classes dans `css/style.css`.
+7. **Noms identiques dans des fichiers différents** (`exporter` / `importer` dans app.js et stockage.js, `verifier` dans natif.js et rappels.js, `demarrer` dans app.js et verrou.js) : pas un bug (chaque fichier a sa « boîte »), mais à préciser à la lecture (ex. `exporterSauvegarde`).
+8. **`verrou.js`** mélange la logique du code / empreinte et son écran (39 accès à la page) : à séparer seulement si on le retouche.
+
+**Ordre proposé pour l'étape 4** (après les tests de l'étape 2) : 3 → 4 → 5 → 1 (un fichier à la fois, un commit chacun) → 2 → 6 → 7 → 8.
 
 **Sites de référence** : Clean Code JavaScript (GitHub `ryanmcdermott/clean-code-javascript`) ; Refactoring.Guru (`refactoring.guru/refactoring`, « odeurs de code » et techniques) ; agents.md + « Writing a good AGENTS.md » (`philschmid.de`) ; MDN Web Docs ; ESLint (`eslint.org`).
 
