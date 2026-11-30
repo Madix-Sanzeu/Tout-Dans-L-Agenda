@@ -1,5 +1,7 @@
 # Relais — où en est TDA
 
+_**30/11 (18 h 30)** : ✅ **partie web retirée** (`tda-v33`, voir « Retrait de la partie web — fait » plus bas) : plus de `sw.js`, `manifest.json`, `js/push.js`, `supabase/`, icônes PNG de la PWA ; calcul des rappels déplacé dans `TDA.rappels.aVenir()` (résultat identique à l'ancien, vérifié) ; version affichée « Version 1.N · tda-v33 » ; site public = pages fixes seulement (`pages.yml`). Testé dans Chrome sans écran (mode navigateur + Android simulé : rappels programmés, garde-fou, réactivation, test). **À vérifier sur le Xiaomi** avec la nouvelle APK. ⚠️ **2 actions pour Max** : GitHub Pages → Source « GitHub Actions » ; Supabase (voir plus bas)._
+_**30/11 (18 h)** : ajout du chantier **🧹 Optimisation et propreté du code** (plan en 5 points + sites de référence, voir plus bas), placé **n° 2** dans l'ordre de travail._
 _**30/11 (17 h 50)** : ✅ **APK 1.26 validée** : widget en 4 × 3 sur le Xiaomi **après un redémarrage du téléphone** (MIUI gardait l'ancienne taille en mémoire) → à dire aux testeurs / dans l'aide._
 _**30/11 (17 h 45)** : APK 1.25 ✅ (carte « 🎯 À faire » OK) mais le widget se posait en **3 × 3 sur le Xiaomi** (le lanceur MIUI ignore `targetCellWidth` et se fie à `minWidth`) → **`minWidth` 250 → 320 dp** (**APK 1.26**). À vérifier : retirer puis reposer le widget. Si toujours 3 × 3 : l'agrandir à la main (appui long → poignées) ; MIUI peut aussi garder l'ancienne taille en mémoire jusqu'au redémarrage du téléphone._
 _**30/11 (15 h)** : widget — **carte « 🎯 À faire » ajoutée en premier** (`tda-v31`, **APK 1.25**) : les 4 premières tâches du moment **dans l'ordre de priorité de l'appli** (même ordre que « Maintenant » et la liste), numérotées 1, 2, 3… avec la case ①②③④ ; titre si l'option est cochée, sinon le nom de la case (« Urgent et important »…) ; « 🎉 Rien maintenant » si vide. Réglage `AGENDA.WIDGET_PRIORITES`. Testé (ordre identique à l'appli, Java compilé hors Android). **À vérifier sur le Xiaomi**. APK 1.24 (cartes par jour, 4 × 3) ✅ validée par Max._
@@ -57,13 +59,25 @@ _**28/11** : premier retour de Learnhavior (prix, vert pastel, aucune mention TD
     - Compatible avec le retrait de la version web de l'appli : seulement 3 pages fixes en ligne (confidentialité, mentions légales, lecteur), sans aucune donnée.
 - **À faire : comparaison des meilleures options de partage** (demande de Max, 30/11) — tableau comparatif (a) / (b) / (c) / (d) : coût pour le proche, simplicité (public visé), sécurité, RGPD, effort de code, mise à jour des données, compatibilité stores (Apple : achat intégré pour (b)). Puis choix avec Learnhavior.
 
-### À faire — retirer toute la partie web de l'appli (demande de Max, 30/11) — **plan en 5 points à valider**
-_Non commencé. (Le 30/11 à 14 h 30, le dépôt GitHub était de nouveau accessible depuis la session Claude.)_
-1. **Inventaire** dans le dépôt : `sw.js`, `manifest`, `js/push.js`, bandeau « ⚠️ Tes rappels sont coupés » et bouton de test (garde-fou web), `TDA.config.PUSH`, sections « installer la version web » de `aide.html`, balises PWA de `index.html`, publication GitHub Pages, fichiers Supabase (`supabase/functions/tda-rappels`, `tda-envoi`), mentions dans `GUIDE.md`, `DEPLOIEMENT.md`, `README`.
-2. **Retirer le code web** sans toucher à ce que l'APK utilise (Capacitor charge les mêmes HTML/CSS/JS : seuls les morceaux propres au navigateur partent). Vérifier que l'appli Android n'appelle plus jamais le serveur.
-3. **GitHub Pages** : ⚠️ les stores exigent une **adresse publique pour la politique de confidentialité**. Proposition : ne garder en ligne que `confidentialite.html`, `mentions-legales.html` (et le lecteur de partage si l'option (d) est retenue), ou les mettre sur le futur nom de domaine. À trancher par Max.
-4. **Supabase (projet « TDA » `qcnxjmmcrxrnjnrzcqrn`)** : supprimer les fonctions et les données d'abonnement, puis mettre en pause ou supprimer le projet (**action irréversible → confirmation de Max juste avant**). Retirer la clé VAPID (fichier `CLES-PRIVEES-NE-PAS-PUBLIER.txt` à supprimer ensuite).
-5. **Docs et test** : mettre à jour `aide.html`, `confidentialite.html`, `GUIDE.md`, `DEPLOIEMENT.md` ; nouvelle APK ; vérifier sur le Xiaomi (rappels, sauvegarde, widget, verrou) ; une seule session.
+### ✅ Retrait de la partie web — fait le 30/11 (`tda-v33`), avec l'accord de Max
+- **Supprimé** : `sw.js`, `manifest.json`, `js/push.js`, `icone-192.png`, `icone-512.png`, dossier `supabase/`, `TDA.config.PUSH` (clés publiques Supabase / VAPID), bloc « J'accepte et j'active » / « Désactiver et effacer mes données du serveur », bloc notifications du navigateur, balises PWA de `index.html`, sections « version web » et « iPhone (Safari) » de `aide.html`, partage web (`navigator.share`) de la sauvegarde.
+- **Gardé (utile à l'APK)** : bandeau « ⚠️ Tes rappels sont coupés » + bouton de réactivation (c'est aussi le garde-fou Android, ex. première ouverture), bouton « 🔔 Notification de test » (Android, dans 10 s), « Dernière vérification » dans ⚙️, rappels à la minute près.
+- **Déplacé** : la liste des rappels à programmer → `TDA.rappels.aVenir()` (`js/rappels.js`) ; `VERSION` → `js/config.js` (+ `VERSION_APK` écrit par `android.yml`) ; réglages `RECURRENCE.A_L_AVANCE_NOMBRE` / `A_L_AVANCE_JOURS` (ex-`PUSH_NOMBRE` / `PUSH_JOURS`). Ancienne donnée `tda.push` effacée au démarrage ; nouvelle `tda.verifRappels`.
+- **Site public** : `.github/workflows/pages.yml` ne publie que `pages/index.html` (« la version web n'existe plus » + lien APK), `pages/sw.js` (efface l'ancienne version web chez ceux qui l'avaient ; à supprimer dans quelques mois), `confidentialite.html`, `mentions-legales.html`. ⚠️ **Max : GitHub → Settings → Pages → Source : « GitHub Actions »** (sinon GitHub publie encore tout le dépôt).
+- **Pages mises à jour** : `aide.html` (APK seulement), `confidentialite.html` et `mentions-legales.html` (plus de serveur ; GitHub Pages ; rapports de plantage Google) — la réécriture complète (vouvoiement, mentions TDA/TDAH) reste au chantier n° 3. `README`, `GUIDE.md`, `DEPLOIEMENT.md`, `CLAUDE.md` réécrits.
+- **Supabase (projet « TDA » `qcnxjmmcrxrnjnrzcqrn`)** : tables `appareils` et `rappels` vides (0 ligne). Nettoyage (planificateur, tables, fonction, secret) puis mise en pause : **en attente de la confirmation demandée par Supabase**. Les 2 fonctions `tda-rappels` / `tda-envoi` ne peuvent pas être supprimées depuis la session : à supprimer par Max dans le tableau de bord, ou supprimer tout le projet (**Settings → General → Delete project**). Ensuite : supprimer `CLES-PRIVEES-NE-PAS-PUBLIER.txt` du dossier local.
+- **À vérifier sur le Xiaomi** (nouvelle APK) : rappels appli fermée, notification de test, garde-fou, sauvegarde, widget, verrou, version affichée en bas.
+
+## 🧹 À faire — optimisation et propreté du code (demande de Max, 30/11) — **plan en 5 points à valider**
+_But : un code propre, sans « code spaghetti », qu'un humain comme une IA reprend facilement. **Aucune nouvelle fonction pendant ce chantier** : l'appli doit se comporter exactement pareil avant et après. À faire juste après le retrait de la partie web (moins de code à nettoyer) et avant les gros chantiers (sauvegarde chiffrée, voix…). Plusieurs sessions courtes, une étape par session, avec relais écrit._
+
+1. **État des lieux (lecture seule, rien n'est modifié)** : taille de chaque fichier de `js/` et des fichiers Java ; fonctions trop longues ; code en double ; code mort ; noms flous ; nombres « magiques » écrits en dur au lieu d'être dans `js/config.js` ; fichiers qui dépendent trop les uns des autres. Résultat : une **liste priorisée** ajoutée à cette fiche, à valider par Max.
+2. **Filet de sécurité avant de toucher au code** : petits **tests automatiques** des calculs déjà vérifiés à la main (ordre des priorités / score, récurrences : changement d'heure, 31 du mois, 29 février ; rappels 1 h / 15 min avant ; ordre du widget) + **ESLint** (vérificateur automatique) et un formateur (Prettier) lancés par GitHub Actions à chaque envoi. Règle reprise des guides : on ne remanie pas sans tests. (Le 30/11, Chrome sans écran + Playwright marchent dans la session Claude : utiles pour ces tests.)
+3. **Règles d'écriture communes**, courtes et concrètes : un fichier = un rôle ; fonctions courtes qui font une seule chose ; noms français explicites ; tous les réglages dans `js/config.js` ; l'affichage ne lit / n'écrit jamais directement le stockage (il passe par `js/stockage.js`) ; commentaires qui expliquent le **pourquoi**.
+4. **Nettoyage par petites étapes** : un défaut à la fois (extraire une fonction, supprimer un doublon, renommer, déplacer un réglage) ; tests après chaque étape ; **un commit par étape** → facile à annuler. Nouvelle APK et vérification sur le Xiaomi à la fin.
+5. **Rendre le dépôt lisible pour une IA comme pour un humain** : `AGENTS.md` court à la racine (commandes, règles qu'on ne devine pas, pièges connus : MIUI et la taille du widget, signature de l'APK), `CLAUDE.md` minimal qui renvoie vers lui ; `README` = vue d'ensemble + carte des fichiers ; garder ces fichiers à jour à chaque chantier.
+
+**Sites de référence** : Clean Code JavaScript (GitHub `ryanmcdermott/clean-code-javascript`) ; Refactoring.Guru (`refactoring.guru/refactoring`, « odeurs de code » et techniques) ; agents.md + « Writing a good AGENTS.md » (`philschmid.de`) ; MDN Web Docs ; ESLint (`eslint.org`).
 
 ## 🟢 Premier retour de Learnhavior (28/11)
 _Retour encore provisoire (le nom est en pourparlers). Chaque chantier : plan en 5 points avant de commencer._
@@ -102,7 +116,7 @@ _Attendre les deux autres avis avant de coder les points où ils pourraient dive
 2. **Suivi du cycle** (`js/cycle.js`, désactivé par défaut) : consentement explicite, 4 phases estimées (contour pointillé = estimation), bloc « Ton cycle », boutons règles commencées / finies, « 🗓 Mes dates ». Couleurs sans orange ni jaune.
 3. **« Es-tu dans cette phase ? »** : carte « Petit point du jour 🌿 » (une par jour max), notification à 9 h au texte discret. Règles : Oui / Pas encore (3 relances max) ; fin : Oui, encore / C'est fini ; autres phases : Oui / Non / Je ne sais pas. Durées = moyenne des 6 derniers cycles.
 4. **Confidentialité** : cycle uniquement sur le téléphone (`tda.cycle`), jamais sur le widget, **exclu du fichier de sauvegarde tant qu'il n'est pas chiffré** ; « Désactiver » efface tout.
-5. **Widget = agenda** (`WidgetTDA.java`, `WidgetPlugin.java`) : nombre de tâches maintenant + agenda, **noms masqués par défaut**, option ⚙️ pour les afficher. **Depuis le 30/11 : 3 prochains jours** (APK 1.23 ✅ vérifié), puis **présentation en cartes et étiquettes, 4 × 3 par défaut** (APK 1.24 ✅), puis carte « 🎯 À faire » dans l'ordre de priorité (APK 1.25, à vérifier).
+5. **Widget = agenda** (`WidgetTDA.java`, `WidgetPlugin.java`) : nombre de tâches maintenant + agenda, **noms masqués par défaut**, option ⚙️ pour les afficher. **Depuis le 30/11 : 3 prochains jours** (APK 1.23 ✅ vérifié), puis **présentation en cartes et étiquettes, 4 × 3 par défaut** (APK 1.24 ✅), puis carte « 🎯 À faire » dans l'ordre de priorité (APK 1.25 ✅), largeur minimale 320 dp (APK 1.26 ✅ après redémarrage du téléphone).
 - Reste à voir : la notification du cycle à 9 h. Limites : pas de relevé quotidien (énergie, humeur) ni d'export pour la séance (questions 2 et 3). Cycle à perfectionner avec les réponses aux 10 questions.
 
 ### ✅ Codé et vérifié le 29/11 (`tda-v21` → `tda-v27`, APK 1.15 → 1.21)
@@ -163,13 +177,14 @@ Remplacé par la sauvegarde chiffrée vers un dossier choisi (mot de passe + cod
 Voir « Partage en lecture seule — options à comparer » en haut (dont l'option (d), page de lecture sans serveur).
 
 ### Ordre de travail proposé (à valider par Max)
-1. **Retrait de la partie web de l'appli + fermeture de Supabase** (plan ci-dessus).
-2. Nom provisoire + retrait des mentions TDA/TDAH ; réécriture de `confidentialite.html` / `mentions-legales.html` (bonnes pratiques du 30/11).
-3. **Sauvegarde chiffrée automatique vers un dossier choisi** (+ code de récupération, cycle inclus).
-4. Voix niveaux 1 et 2.
-5. Notifications en haut de la liste ; tuto.
-6. **Comparaison des options de partage**, choix avec Learnhavior, puis fiche explicative + option retenue.
-7. Thème vert à l'arrivée du logo ; stores (prix, pourboire conforme).
+1. ~~Retrait de la partie web de l'appli~~ ✅ 30/11 (reste : fermeture de Supabase, réglage GitHub Pages, test sur le Xiaomi).
+2. **🧹 Optimisation et propreté du code** (plan ci-dessus) : état des lieux, tests, règles communes, nettoyage par petites étapes, `AGENTS.md` / `README` à jour.
+3. Nom provisoire + retrait des mentions TDA/TDAH ; réécriture de `confidentialite.html` / `mentions-legales.html` (bonnes pratiques du 30/11).
+4. **Sauvegarde chiffrée automatique vers un dossier choisi** (+ code de récupération, cycle inclus).
+5. Voix niveaux 1 et 2.
+6. Notifications en haut de la liste ; tuto.
+7. **Comparaison des options de partage**, choix avec Learnhavior, puis fiche explicative + option retenue.
+8. Thème vert à l'arrivée du logo ; stores (prix, pourboire conforme).
 
 ## Décisions prises
 - Format : HTML/CSS/JS sans framework, emballé en **appli Android / iPhone avec Capacitor** ; plus de version web de l'appli (30/11).
@@ -180,6 +195,7 @@ Voir « Partage en lecture seule — options à comparer » en haut (dont l'opti
 - Dépôt `Madix-Sanzeu/Tout-Dans-L-Agenda` ; APK fabriqué par GitHub Actions.
 - Avis et plantages : par les avis des stores uniquement (30/11).
 - iPhone : appli native de test (TestFlight), premier test uniquement avec les psychologues de Learnhavior.
+- Code : propre et facile à reprendre par un humain comme par une IA (chantier 🧹, 30/11).
 
 ## Fait ✅ (appli)
 - Phase 1, maquette pour Learnhavior, pages `aide.html`, `confidentialite.html`, `mentions-legales.html`.

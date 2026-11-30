@@ -6,17 +6,9 @@ Ce guide explique comment l'application est construite et comment la modifier sa
 
 ## 1. Ouvrir l'application
 
-**Méthode rapide :** double-clique sur `index.html`. L'appli s'ouvre dans le navigateur et fonctionne : tâches, tri, moments de vie et rappels quand la page est ouverte.
+**Sur le téléphone :** installe l'APK (voir `aide.html` et `DEPLOIEMENT.md`). C'est la seule vraie version : il n'y a plus de version web.
 
-**Méthode complète** (nécessaire pour tester l'installation sur l'écran d'accueil et le mode hors-ligne) : il faut passer par un petit serveur web local. Avec Python installé, dans un terminal ouvert dans le dossier du projet :
-
-```
-python -m http.server 8000
-```
-
-Ouvre ensuite <http://localhost:8000> dans le navigateur. Pour arrêter le serveur : `Ctrl + C`.
-
-> Pourquoi cette différence ? Pour des raisons de sécurité, les navigateurs n'activent certaines fonctions (le *service worker*, voir plus bas) que sur une adresse `http://` ou `https://`, jamais sur un fichier ouvert directement.
+**Pour un essai rapide sur l'ordinateur :** double-clique sur `index.html`. L'appli s'ouvre dans le navigateur : tâches, tri, moments de vie, agenda. Ce qui dépend d'Android (rappels appli fermée, widget, empreinte, menu Partager) ne fait simplement rien ; les rappels s'affichent en bandeau quand la page est ouverte.
 
 ---
 
@@ -45,25 +37,23 @@ TDA - Tout Dans lAgenda/
 │   ├── stockage.js   Enregistrer / relire les données sur l'appareil
 │   ├── moments.js    Savoir quel moment de vie est en cours
 │   ├── priorite.js   ⭐ LE CALCUL DU SCORE et le tri des tâches
-│   ├── rappels.js    Les notifications quand l'appli est ouverte
+│   ├── rappels.js    Les rappels : liste à programmer + bandeau quand l'appli est ouverte
 │   ├── recurrence.js Les dates des tâches qui reviennent (anniversaires, médicaments…)
 │   ├── cycle.js      Suivi du cycle (option) : estimation des 4 phases, questions « Es-tu dans cette phase ? »
 │   ├── agenda.js     L'onglet Agenda (vue mois / semaine) et la liste du widget
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
-│   ├── natif.js      Seulement dans l'appli Android : rappels programmés par Android, sauvegarde, widget, empreinte
+│   ├── natif.js      Tout ce qui parle à Android : rappels programmés, sauvegarde, widget, empreinte
 │   ├── verrou.js     Le verrouillage par code (et empreinte en option)
-│   ├── push.js       Les rappels même appli fermée (dialogue avec le serveur)
 │   └── app.js        Le chef d'orchestre : affichage et clics
-├── sw.js             Service worker : hors-ligne + réception des notifications push
-├── aide.html, confidentialite.html, mentions-legales.html   Pages publiques
-├── supabase/         Le serveur de rappels push (base de données + 2 fonctions)
-├── DEPLOIEMENT.md    Comment mettre en ligne l'appli, l'APK Android et le serveur
+├── aide.html, confidentialite.html, mentions-legales.html   Pages d'information (aussi dans l'appli)
+├── pages/            Le site public : accueil + nettoyage de l'ancienne version web (voir DEPLOIEMENT.md)
+├── DEPLOIEMENT.md    Comment GitHub fabrique l'APK et publie le site public
 ├── capacitor.config.json, package.json, android-ressources/   Appli Android (voir DEPLOIEMENT.md)
 │   android-ressources/java/    Nos petits outils Android en Java (widget, empreinte) — voir 7 quater
 │   android-ressources/widget/  Apparence du widget d'écran d'accueil
 ├── .github/workflows/android.yml   GitHub fabrique l'APK tout seul à chaque modification
-├── manifest.json     Carte d'identité de l'appli (nom, icône, couleurs)
-├── icone.svg / .png  L'icône (le τ dans son galet pêche)
+├── .github/workflows/pages.yml     GitHub publie le site public (pages fixes)
+├── icone.svg         L'icône (le τ dans son galet pêche)
 ├── logo/             Le logo en grand (image d'origine et version sans fond)
 ├── GUIDE.md          Ce guide
 ├── RELAIS.md         Où on en est, et la suite
@@ -73,7 +63,7 @@ TDA - Tout Dans lAgenda/
 **Principe d'organisation :** chaque fichier JavaScript fait **une seule chose**. Ils sont chargés dans un ordre précis (en bas de `index.html`), car chacun utilise les précédents :
 
 ```
-config → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → push → app
+config → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → app
 ```
 
 Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, etc. Ça évite les conflits de noms.
@@ -154,26 +144,15 @@ Les plages qui passent minuit (ex. 22:00 → 02:00) sont gérées.
 
 ## 7. Les rappels
 
-Il y a deux mécanismes complémentaires.
+Il y a deux mécanismes complémentaires. **Rien ne sort du téléphone : aucun serveur.**
 
-**a) Appli ouverte (`js/rappels.js`).** Toutes les 30 secondes, l'appli vérifie si un rappel est arrivé à l'heure, puis affiche une notification du système, ou un bandeau si les notifications sont refusées.
+**a) Appli fermée : Android programme les rappels (`js/natif.js`).** À chaque changement (`sauverEtAfficher()`), `TDA.natif.planifier()` annule tous les rappels programmés et reprogramme la liste à jour, calculée par `TDA.rappels.aVenir()` (voir 7 ter). Android les déclenche comme des alarmes : appli fermée, sans Internet.
 
-**b) Appli fermée : les notifications « push » (`js/push.js` + dossier `supabase/`).** Cette option doit être activée dans ⚙️, avec le consentement de l'utilisateur.
+**b) Appli ouverte (`js/rappels.js`).** Toutes les 30 secondes, l'appli vérifie si un rappel est arrivé à l'heure : elle note la tâche « déjà rappelée » et affiche un bandeau dans l'appli.
 
-1. **Abonner.** Le navigateur fournit une adresse de notification. L'appli l'envoie au serveur avec un identifiant et un secret tirés au hasard : il n'y a aucun compte.
-2. **Synchroniser.** À chaque changement (`sauverEtAfficher()`), l'appli envoie la liste des rappels à venir : l'heure, et le titre si l'utilisateur ne l'a pas masqué.
-3. **Envoyer.** Chaque minute, la base de données réveille la fonction `tda-envoi`, qui envoie les notifications arrivées à l'heure puis les efface.
-4. **Recevoir.** `sw.js` reçoit l'événement `push` et affiche la notification, même appli fermée.
+**Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `app.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`).
 
-Désactiver l'option efface tout ce qui concerne l'appareil sur le serveur.
-
-**Réparation automatique.** L'adresse de notification d'un téléphone peut expirer : Google ou Apple la renouvellent, des économies de batterie la coupent, les notifications sont désactivées… Le serveur efface alors l'appareil (le journal `tda-envoi` le note). L'appli s'en rend compte toute seule, au démarrage, au retour dans l'appli ou quand le serveur répond « appareil inconnu » (erreur 403) : elle se réenregistre et renvoie ses rappels (`verifier()` et `synchroniserMaintenant()` dans `push.js`).
-
-**Garde-fou.** Sur certains téléphones (constaté sur un Xiaomi), Chrome retire tout seul la permission de notifications de l'appli installée à chaque ouverture, même si Android l'autorise. L'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `app.js`, qui s'appuie sur `TDA.push.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Vos rappels sont coupés » sur l'écran principal, avec un bouton qui redemande la permission et réabonne le téléphone (`TDA.push.reactiver()`). Un navigateur n'autorise cette demande qu'après un toucher de l'utilisateur : impossible de la faire automatiquement.
-
-**Vérifier que ça marche.** Dans ⚙️, la ligne « Dernière synchronisation » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » demande au serveur une notification immédiate : elle arrive en moins d'une minute, même appli fermée. Sur iPhone, le push ne fonctionne que si l'appli a été ajoutée à l'écran d'accueil. Les détails de mise en ligne sont dans `DEPLOIEMENT.md`.
-
-Si l'appli est ouverte, la même tâche peut déclencher les deux notifications. Elles portent la même étiquette (`tag`), donc la seconde remplace la première au lieu de s'empiler.
+**Vérifier que ça marche.** Dans ⚙️, la ligne « Dernière vérification » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » programme une notification dans 10 secondes : ferme l'appli pour vérifier qu'elle arrive.
 
 ---
 
@@ -209,24 +188,21 @@ L'**ancre** est la première date. Toutes les dates suivantes sont calculées à
 
 **Pour ne pas encombrer la liste**, une tâche récurrente n'apparaît que 30 min avant son rappel (`RECURRENCE.AFFICHER_AVANT_MINUTES`). Le reste du temps, elle attend dans « 🔁 Récurrentes à venir ». Une occurrence oubliée est rattrapée : la tâche passe à la date la plus récente (`rattraperRecurrentes()`).
 
-**Rappels appli fermée.** `push.js` envoie au serveur les prochaines dates à l'avance (14 au plus, dans les 31 jours). Le rappel de demain arrive donc même si l'appli n'a pas été rouverte.
+**Rappels appli fermée.** `TDA.rappels.aVenir()` donne à Android les prochaines dates à l'avance (14 au plus, dans les 31 jours : `RECURRENCE.A_L_AVANCE_NOMBRE` / `A_L_AVANCE_JOURS`). Le rappel de demain arrive donc même si l'appli n'a pas été rouverte.
 
 ---
 
 ## 7 ter. L'appli Android (`js/natif.js`)
 
-La même appli existe en deux versions :
-- **web** : dans le navigateur, ou installée depuis Chrome. Les rappels appli fermée passent par le serveur Supabase (push web) ;
-- **Android** : un vrai fichier APK, fabriqué par GitHub avec Capacitor. Les rappels sont programmés **par Android lui-même**, comme des alarmes : pas d'Internet, pas de serveur, pas de dépendance à Chrome.
+L'appli est écrite en HTML, CSS et JS, puis emballée en vrai fichier APK par GitHub avec Capacitor. Les rappels sont programmés **par Android lui-même**, comme des alarmes : pas d'Internet, pas de serveur.
 
-Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans l'appli Android. Dans ce cas, `push.js` passe la main à `natif.js` pour programmer, vérifier, réactiver et tester les rappels. Le reste de l'appli (garde-fou, bouton de test, réglages) fonctionne de la même façon dans les deux versions.
+Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans l'appli Android. Ouverte dans un navigateur (essai sur l'ordinateur), les fonctions de `natif.js` ne font rien.
 
-`natif.js` programme les rappels avec la même liste que celle envoyée au serveur dans la version web (`TDA.push.rappelsAVenir()`). À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
+`natif.js` programme la liste calculée par `TDA.rappels.aVenir()`. À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
 
 ### Les rappels « avant l'heure »
-Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `rappelsAVenir(taches, masquer, true)` les ajoute avec un champ `avant` ; le serveur web ne les reçoit pas. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `TDA.rappels.aVenir()` les ajoute avec un champ `avant`. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
 
-⚠️ Les deux versions ne partagent pas leurs tâches : chacune a sa propre mémoire. Pour passer de l'une à l'autre, on fait **Sauvegarder** d'un côté, puis **Restaurer** de l'autre.
 
 ---
 
@@ -248,7 +224,7 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 - **Agenda** : les tâches qui ont une **échéance** (sinon un **rappel**) sont rangées par jour ; une tâche récurrente apparaît à chacune de ses dates. Vue **mois** (toucher un jour = son détail) ou **semaine**. Les tâches sans date n'y sont pas.
 - **Suivi du cycle** (option, désactivée par défaut, activée dans ⚙️ après un **consentement explicite**) : la personne note ses dates de règles ; `cycle.js` estime les 4 phases (menstruelle = jours de règles ; ovulatoire = 3 jours autour du 14ᵉ jour avant les règles suivantes ; folliculaire entre les deux ; lutéale ensuite). Durées = moyenne des 6 derniers cycles connus, sinon ce que la personne a indiqué. Sur le calendrier : fond teinté de la couleur de la phase, **contour pointillé = estimation**.
 - **« Es-tu dans cette phase ? »** : au plus une question par jour (carte « Petit point du jour 🌿 » en haut de la vue Tâches, et notification à 9 h dans l'appli Android). Règles suivantes : **Oui / Pas encore** (« Pas encore » → on redemande le lendemain, 3 fois au plus). Fin des règles : **Oui, encore / C'est fini**. Autres phases : **Oui / Non / Je ne sais pas** (gardé dans l'historique `reponses`, une fois par phase). « Plus tard » cache la question jusqu'au lendemain.
-- **Confidentialité** : données de santé → uniquement dans `localStorage` (`tda.cycle`), jamais envoyées au serveur push, jamais sur le widget, **pas dans le fichier de sauvegarde** (non chiffré). Notifications discrètes (`NOTIF_TITRE` / `NOTIF_TEXTE` dans `config.js`). « Désactiver » efface tout.
+- **Confidentialité** : données de santé → uniquement dans `localStorage` (`tda.cycle`), jamais envoyées nulle part, jamais sur le widget, **pas dans le fichier de sauvegarde** (non chiffré). Notifications discrètes (`NOTIF_TITRE` / `NOTIF_TEXTE` dans `config.js`). « Désactiver » efface tout.
 - Tous les réglages (durées par défaut, heure de la question, nombre de relances, textes, couleurs des phases) sont dans `TDA.config.CYCLE`.
 
 ## 8. Les données
@@ -276,12 +252,12 @@ Une tâche ressemble à ceci (c'est du **JSON**, un format texte pour décrire d
 
 Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit en heure locale.
 
-⚠️ Si l'utilisateur efface les données de son navigateur, ses tâches disparaissent. Trois protections, toutes sans serveur :
-- **Stockage persistant** : au démarrage, `TDA.stockage.demanderPersistance()` demande au navigateur de ne pas effacer les données de lui-même (manque de place). Ça ne protège pas d'un effacement manuel.
-- **Sauvegarder / Restaurer** (réglages) : un fichier `.json` (ou `.txt` si le téléphone refuse le `.json`). Sur téléphone, « Sauvegarder » ouvre le menu Partager (`navigator.share`) pour l'envoyer vers Drive, e-mail… ; sinon le fichier est téléchargé. « Restaurer » demande confirmation avant de remplacer la liste. C'est aussi la façon de changer de téléphone.
+⚠️ Si l'utilisateur désinstalle l'appli ou efface ses données, ses tâches disparaissent. Trois protections, toutes sans serveur :
+- **Stockage persistant** : au démarrage, `TDA.stockage.demanderPersistance()` demande au système de ne pas effacer les données de lui-même (manque de place). Ça ne protège pas d'un effacement manuel.
+- **Sauvegarder / Restaurer** (réglages) : un fichier `.json`. Dans l'appli, « Sauvegarder » ouvre le menu Partager d'Android (`TDA.natif.partagerFichier()`) pour l'envoyer vers Drive, e-mail… ; en essai sur l'ordinateur, le fichier est téléchargé. « Restaurer » demande confirmation avant de remplacer la liste. C'est aussi la façon de changer de téléphone.
 - **Rappel doux** : au démarrage, s'il y a des tâches et aucune sauvegarde depuis `SAUVEGARDE_RAPPEL_JOURS` (config.js, 14 j), un bandeau propose de sauvegarder (au plus une fois par jour).
 
-**Phase 3 (comptes en ligne) :** seul `stockage.js` devra changer. Le reste de l'appli ne sait pas *où* sont rangées les données, il appelle simplement `TDA.stockage.lireTaches()`.
+**Changer de façon de ranger les données :** seul `stockage.js` devra changer. Le reste de l'appli ne sait pas *où* sont rangées les données, il appelle simplement `TDA.stockage.lireTaches()`.
 
 ---
 
@@ -300,10 +276,10 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 | Changer le délai avant de reverrouiller | `js/config.js` | `VERROU_APRES_MINUTES` |
 | Afficher le bouton de don | `js/config.js` | Mettre l'adresse dans `LIEN_DON` |
 | Changer une couleur générale | `css/style.css` | Variables au début du fichier (`--principal`, `--fond`…) |
-| Changer le logo / l'icône | `logo/` | Le logo est une **image** (`logo/logo-tda-original.png` = modèle exact ; `logo/logo-tda.png` = même image sans le fond blanc). Pour le changer : remplacer cette image, puis refaire `icone.svg` (l'image y est glissée), `icone-192.png`, `icone-512.png` (fond blanc, marge plus large car le téléphone peut rogner en rond) et, pour Android, les images de `android-ressources/icones/` (5 tailles ; dans `ic_launcher_foreground.png`, le téléphone n'affiche que les 2/3 du milieu et peut rogner en rond : le galet doit tenir dans ce cercle) ; puis augmenter `VERSION` dans `sw.js`. Le plus simple : demander à Claude |
-| **Changer le nom de l'appli** | plusieurs fichiers | 1) `js/config.js` → `NOM` ; 2) `manifest.json` → `name` et `short_name` ; 3) `capacitor.config.json` → `appName` (nom sous l'icône Android) ; 4) les titres des pages HTML (chercher « Tout Dans l'Agenda » avec `Ctrl + Maj + F` dans VS Code) ; 5) `sw.js` (titre par défaut des notifications). Ne **jamais** changer `appId` dans `capacitor.config.json` |
+| Changer le logo / l'icône | `logo/` | Le logo est une **image** (`logo/logo-tda-original.png` = modèle exact ; `logo/logo-tda.png` = même image sans le fond blanc). Pour le changer : remplacer cette image, puis refaire `icone.svg` (l'image y est glissée) et, pour Android, les images de `android-ressources/icones/` (5 tailles ; dans `ic_launcher_foreground.png`, le téléphone n'affiche que les 2/3 du milieu et peut rogner en rond : le galet doit tenir dans ce cercle) ; puis augmenter `VERSION` dans `js/config.js`. Le plus simple : demander à Claude |
+| **Changer le nom de l'appli** | plusieurs fichiers | 1) `js/config.js` → `NOM` ; 2) `capacitor.config.json` → `appName` (nom sous l'icône Android) ; 3) les titres des pages HTML, y compris `pages/index.html` (chercher « Tout Dans l'Agenda » avec `Ctrl + Maj + F` dans VS Code) ; 4) `android-ressources/widget/values/widget_tda.xml` si le nom y figure. Ne **jamais** changer `appId` dans `capacitor.config.json` |
 | Changer un texte affiché | `index.html` ou `js/app.js` | Chercher le texte (`Ctrl + F`) et le remplacer |
-| Publier une nouvelle version en ligne | `sw.js` | Augmenter `VERSION` (`tda-v1` → `tda-v2`), sinon les téléphones gardent l'ancienne. Le numéro s'affiche en bas de l'appli (« Version tda-v… ») : c'est le moyen de vérifier qu'un téléphone est à jour |
+| Publier une nouvelle version | `js/config.js` | Augmenter `VERSION` (`tda-v33` → `tda-v34`). Le numéro s'affiche en bas de l'appli avec celui de l'APK (« Version 1.27 · tda-v33 ») : c'est le moyen de vérifier qu'un téléphone est à jour |
 
 ⚠️ Ne change jamais l'`id` d'une étiquette ou d'un moment déjà utilisé : les tâches existantes y font référence. Change seulement le `nom`.
 
@@ -328,6 +304,5 @@ Un éditeur gratuit comme **Visual Studio Code** colore le code et signale beauc
 - **Événement** : quelque chose qui arrive (un clic, une saisie). On y « branche » une fonction avec `addEventListener`.
 - **DOM** : la page telle que le JavaScript la voit et la modifie.
 - **localStorage** : le petit espace de stockage du navigateur.
-- **PWA** : *Progressive Web App*, un site installable comme une application.
-- **Service worker** : un script d'arrière-plan qui permet le hors-ligne et les notifications push.
+- **Capacitor** : l'outil qui emballe nos fichiers HTML/CSS/JS dans une vraie appli Android (et plus tard iPhone).
 - **JSON** : le format texte utilisé pour enregistrer les données.

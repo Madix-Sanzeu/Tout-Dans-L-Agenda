@@ -16,11 +16,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tout Dans l'Agenda</title>
   <meta name="description" content="Tout Dans l'Agenda (TDA) : une appli simple pour organiser ses tâches, pensée pour les personnes TDA(H).">
-  <meta name="theme-color" content="#fdf6f2">
-  <!-- Le "manifeste" permet d'installer la page comme une appli -->
-  <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icone-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -108,7 +104,7 @@
     <footer class="pied">
       <a id="lien-don" class="bouton-don" href="#" target="_blank" rel="noopener" hidden>💛 Soutenir le projet (don facultatif)</a>
       <p>Tes tâches restent sur cet appareil.</p>
-      <!-- Rempli par app.js : le numéro de version de l'appli (VERSION dans sw.js) -->
+      <!-- Rempli par app.js : le numéro de version de l'appli (VERSION dans js/config.js) -->
       <p id="version-appli" class="version-appli"></p>
       <nav class="liens-pied">
         <a href="aide.html">Installer l'appli</a>
@@ -255,34 +251,19 @@
       <button type="button" id="bouton-nouveau-moment" class="bouton-secondaire">＋ Nouveau moment</button>
 
       <h3>Rappels</h3>
-      <!-- Version web seulement (caché dans l'appli Android) -->
-      <div id="bloc-notifications-web">
-        <p id="etat-notifications" class="info"></p>
-        <button type="button" id="bouton-notifications" class="bouton-secondaire">Activer les notifications</button>
-      </div>
-
-      <div class="bloc-push">
+      <div class="bloc-rappels">
         <h4>🔔 Rappels même appli fermée</h4>
-        <p id="etat-push" class="info"></p>
-        <div id="zone-activer-push">
-          <p class="info">En activant cette option, l'<strong>heure</strong> et le <strong>titre</strong> de tes rappels à venir sont envoyés à notre serveur (hébergé en Europe), uniquement pour te prévenir. Chaque rappel est effacé dès qu'il est envoyé. Aucun compte, aucun nom, aucun email. <a href="confidentialite.html">En savoir plus</a></p>
-          <label class="interrupteur"><input type="checkbox" id="push-masquer-titres"> <span>Masquer les titres (la notification dira seulement « Une tâche t'attend »)</span></label>
-          <button type="button" id="bouton-activer-push" class="bouton-principal">J'accepte et j'active</button>
-        </div>
-        <div id="zone-desactiver-push" hidden>
-          <!-- État de la dernière synchronisation avec le serveur (rempli par app.js) -->
-          <p id="etat-synchro-push" class="info"></p>
-          <button type="button" id="bouton-tester-push" class="bouton-secondaire">🔔 Envoyer une notification de test</button>
-          <p class="aide">Elle arrive en moins d'une minute : tu peux fermer l'appli pour vérifier que les rappels arrivent bien appli fermée.</p>
-          <!-- Appli Android : autoriser les rappels "à la minute près" (Android 12 et plus) -->
+        <!-- Rempli par app.js (afficherEtatRappels) -->
+        <p id="etat-rappels" class="info"></p>
+        <div id="zone-rappels-natifs" hidden>
+          <!-- Résultat de la dernière vérification des rappels (rempli par app.js) -->
+          <p id="etat-verif-rappels" class="info"></p>
+          <button type="button" id="bouton-tester-rappel" class="bouton-secondaire">🔔 Envoyer une notification de test</button>
+          <p class="aide">Elle arrive dans 10 secondes : tu peux fermer l'appli pour vérifier que les rappels arrivent bien appli fermée.</p>
+          <!-- Autoriser les rappels "à la minute près" (Android 12 et plus) -->
           <div id="zone-alarmes-exactes" hidden>
             <p class="aide aide-forte">Pour que les rappels sonnent à la minute près (et non avec quelques minutes de retard), autorise les « alarmes et rappels » pour TDA.</p>
             <button type="button" id="bouton-alarmes-exactes" class="bouton-secondaire">⏰ Autoriser les rappels à la minute près</button>
-          </div>
-          <!-- Version web seulement (le serveur de rappels) -->
-          <div id="zone-serveur-push">
-            <label class="interrupteur"><input type="checkbox" id="push-masquer-titres-actif"> <span>Masquer les titres</span></label>
-            <button type="button" id="bouton-desactiver-push" class="bouton-danger">Désactiver et effacer mes données du serveur</button>
           </div>
         </div>
       </div>
@@ -319,7 +300,7 @@
       </div>
 
       <h3>Sauvegarde</h3>
-      <p class="info">Tes tâches sont uniquement sur cet appareil. Si tu vides le navigateur ou changes de téléphone, seul un fichier de sauvegarde permet de les retrouver. Garde-le où tu veux : Drive, e-mail à toi-même…</p>
+      <p class="info">Tes tâches sont uniquement sur cet appareil. Si tu désinstalles l'appli ou changes de téléphone, seul un fichier de sauvegarde permet de les retrouver. Garde-le où tu veux : Drive, e-mail à toi-même…</p>
       <p id="etat-sauvegarde" class="info"></p>
       <div class="raccourcis">
         <button type="button" id="bouton-exporter">💾 Sauvegarder</button>
@@ -408,7 +389,7 @@
        le code de l'appli (ou posé son doigt, si elle a
        activé ce raccourci). Géré par js/verrou.js. -->
   <dialog id="ecran-verrou" class="ecran-verrou" aria-labelledby="nom-verrou">
-    <img src="icone-192.png" alt="" width="88" height="88">
+    <img src="icone.svg" alt="" width="88" height="88">
     <h2 id="nom-verrou"></h2>
     <p>🔒 L'appli est verrouillée.</p>
     <form id="formulaire-verrou" class="formulaire-code" novalidate>
@@ -476,7 +457,7 @@
 
   <!-- ============ LES SCRIPTS ============
        L'ORDRE COMPTE : chaque fichier utilise ceux chargés avant lui.
-       config → stockage → moments → priorite → rappels → recurrence → modeles → natif → push → app -->
+       config → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → app -->
   <script src="js/config.js"></script>
   <script src="js/stockage.js"></script>
   <script src="js/moments.js"></script>
@@ -488,7 +469,6 @@
   <script src="js/modeles.js"></script>
   <script src="js/natif.js"></script>
   <script src="js/verrou.js"></script>
-  <script src="js/push.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

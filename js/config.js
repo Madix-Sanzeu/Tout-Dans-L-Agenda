@@ -22,9 +22,17 @@ TDA.config = {
   /* ---------- Le nom de l'appli ----------
      Utilisé dans les textes fabriqués par le JavaScript (notifications,
      sauvegardes…). Pour CHANGER DE NOM, voir la recette dans GUIDE.md :
-     il faut aussi modifier quelques fichiers HTML, manifest.json et
+     il faut aussi modifier quelques fichiers HTML et
      capacitor.config.json (appli Android). */
   NOM: 'Tout Dans l\'Agenda',
+
+  /* ---------- Le numéro de version ----------
+     VERSION : à AUGMENTER à chaque modification de l'appli (affiché en bas
+     de l'écran, ex. « Version 1.27 · tda-v33 »).
+     VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
+     l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
+  VERSION: 'tda-v33',
+  VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
      Une tâche peut en avoir plusieurs à la fois (elles se cumulent).
@@ -57,9 +65,9 @@ TDA.config = {
     // elle attend dans la zone repliable « Récurrentes à venir ».
     AFFICHER_AVANT_MINUTES: 60,
     // Pour que les rappels arrivent même si l'appli n'est pas rouverte,
-    // on envoie à l'avance au serveur les prochaines dates :
-    PUSH_NOMBRE: 14,   // au plus 14 dates par tâche...
-    PUSH_JOURS: 31     // ...dans les 31 prochains jours
+    // on programme à l'avance sur le téléphone les prochaines dates :
+    A_L_AVANCE_NOMBRE: 14,   // au plus 14 dates par tâche...
+    A_L_AVANCE_JOURS: 31     // ...dans les 31 prochains jours
   },
 
   /* ---------- L'assistant « Rappel récurrent » (voir js/modeles.js) ----------
@@ -170,22 +178,8 @@ TDA.config = {
   // Toutes les combien de millisecondes on vérifie les rappels (30 000 = 30 s).
   INTERVALLE_RAPPELS_MS: 30000,
 
-  /* ---------- Les notifications push (rappels appli FERMÉE) ----------
-     Le serveur est un projet Supabase (voir le dossier supabase/ et
-     DEPLOIEMENT.md). Tant que URL_SUPABASE est vide, l'option est
-     simplement affichée comme "bientôt disponible".
-     - URL_SUPABASE : l'adresse du projet, ex. 'https://abcd.supabase.co'
-     - CLE_PUBLIQUE_SUPABASE : la clé "publishable" (publique, sans danger)
-     - CLE_PUBLIQUE_VAPID : la moitié PUBLIQUE de la paire de clés qui
-       signe les notifications (la moitié privée reste sur le serveur). */
-  PUSH: {
-    URL_SUPABASE: 'https://qcnxjmmcrxrnjnrzcqrn.supabase.co',
-    CLE_PUBLIQUE_SUPABASE: 'sb_publishable_iwidFWw7T_7poDumz1IuHg_nxdOVddf',
-    CLE_PUBLIQUE_VAPID: 'BBf_49_c2dGPShOcYm1KooVIgAvOc7YEZZ_8QM0rW3U70MHX8m4xkFrOGfh4W0G9gpYEC5zBlbzJV9rQpdfnB3E'
-  },
-
   /* ---------- La sauvegarde ----------
-     Les tâches ne sont que sur l'appareil : si le navigateur est vidé ou si
+     Les tâches ne sont que sur le téléphone : si l'appli est désinstallée ou si
      on change de téléphone, seul un fichier de sauvegarde permet de les
      retrouver. Au-delà de ce nombre de jours sans sauvegarde, l'appli le
      propose gentiment (au plus une fois par jour). */

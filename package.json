@@ -1,7 +1,7 @@
 {
   "name": "tda",
   "private": true,
-  "description": "Outils pour fabriquer l'appli Android de TDA (utilisés par GitHub, voir .github/workflows/android.yml). Pas nécessaires pour la version web.",
+  "description": "Outils pour fabriquer l'appli Android de TDA (utilisés par GitHub, voir .github/workflows/android.yml).",
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",

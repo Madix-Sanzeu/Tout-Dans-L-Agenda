@@ -1,18 +1,19 @@
 /* =====================================================================
    stockage.js — ENREGISTRER ET RELIRE LES DONNÉES
    ---------------------------------------------------------------------
-   Phase 1 : tout est stocké DANS LE NAVIGATEUR de l'appareil, grâce à
-   "localStorage" (un petit espace clé → texte propre à chaque site).
-   - Avantage : rien ne sort du téléphone, pas de serveur, pas de RGPD.
-   - Limite   : pas de synchronisation entre appareils, et si on vide
-                les données du navigateur, tout part → d'où la sauvegarde
-                dans un fichier (boutons "Sauvegarder" / "Restaurer").
+   Tout est stocké SUR LE TÉLÉPHONE, dans la mémoire de l'appli, grâce à
+   "localStorage" (un petit espace clé → texte propre à l'appli).
+   - Avantage : rien ne sort du téléphone, aucun serveur, aucun compte.
+   - Limite   : pas de synchronisation entre appareils, et si l'appli est
+                désinstallée, tout part → d'où la sauvegarde dans un
+                fichier (boutons "Sauvegarder" / "Restaurer").
 
    Les données sont converties en texte avec JSON.stringify (objet → texte)
    et relues avec JSON.parse (texte → objet).
 
-   En phase 3 (comptes en ligne), SEUL ce fichier devra changer :
-   le reste de l'appli appelle juste TDA.stockage.lireTaches(), etc.
+   Le reste de l'appli n'accède JAMAIS directement à localStorage : il
+   appelle TDA.stockage.lireTaches(), etc. Pour changer de façon de ranger
+   les données, seul ce fichier devra changer.
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -44,6 +45,10 @@ TDA.stockage = (function () {
     }
   }
 
+  // Ménage : l'ancienne version web rangeait ici l'état des rappels "push"
+  // (supprimés le 30/11). On efface cette donnée devenue inutile.
+  try { localStorage.removeItem('tda.push'); } catch (e) { /* indisponible */ }
+
   // Ce qu'on "exporte" : les seules fonctions visibles depuis les autres fichiers.
   return {
     lireTaches: () => lire(CLE_TACHES, []),
@@ -53,15 +58,12 @@ TDA.stockage = (function () {
     lireMoments: () => lire(CLE_MOMENTS, null) || structuredClone(TDA.config.MOMENTS_PAR_DEFAUT),
     ecrireMoments: (moments) => ecrire(CLE_MOMENTS, moments),
 
-    // L'identifiant de l'appareil pour les notifications push (voir push.js).
-    // null = notifications push désactivées.
-    lirePush: () => lire('tda.push', null),
-    ecrirePush: (etat) => {
-      if (etat) ecrire('tda.push', etat);
-      else try { localStorage.removeItem('tda.push'); } catch (e) { /* indisponible */ }
-    },
+    // Résultat de la dernière vérification des rappels (voir natif.js),
+    // affiché dans ⚙️ : { quand, ok, message }. null = jamais vérifié.
+    lireVerifRappels: () => lire('tda.verifRappels', null),
+    ecrireVerifRappels: (etat) => ecrire('tda.verifRappels', etat),
 
-    // Demande au navigateur de NE PAS effacer nos données de lui-même
+    // Demande au système de NE PAS effacer nos données de lui-même
     // (il le fait parfois quand le téléphone manque de place).
     // Ça ne protège pas d'un effacement manuel : d'où la sauvegarde.
     // Renvoie une "promesse" de true / false (false = refusé ou non géré).

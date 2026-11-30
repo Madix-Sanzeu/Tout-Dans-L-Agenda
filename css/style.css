@@ -228,11 +228,11 @@ button { cursor: pointer; }
   background: var(--fond); font: inherit; color: inherit; resize: vertical;
 }
 
-/* ---------- Réglages : rappels push ---------- */
-.bloc-push { margin-top: 14px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; }
-.bloc-push h4 { margin: 0 0 6px; }
-.bloc-push .interrupteur { margin: 8px 0 12px; align-items: flex-start; }
-.bloc-push a { color: var(--principal); }
+/* ---------- Réglages : rappels ---------- */
+.bloc-rappels { margin-top: 14px; padding: 14px; border: 1px solid var(--bordure); border-radius: 12px; }
+.bloc-rappels h4 { margin: 0 0 6px; }
+.bloc-rappels .interrupteur { margin: 8px 0 12px; align-items: flex-start; }
+.bloc-rappels a { color: var(--principal); }
 
 /* ---------- Liens du pied de page ---------- */
 .liens-pied { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 10px; }

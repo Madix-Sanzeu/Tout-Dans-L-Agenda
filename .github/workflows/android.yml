@@ -2,8 +2,8 @@
 # Fabrication automatique de l'APPLI ANDROID (fichier APK)
 # ---------------------------------------------------------------------
 # À chaque modification envoyée sur GitHub (branche main), GitHub :
-#   1. installe Capacitor (l'outil qui emballe notre site dans une appli) ;
-#   2. copie les fichiers de l'appli web dans le dossier "www" ;
+#   1. installe Capacitor (l'outil qui emballe nos fichiers HTML/CSS/JS dans une appli) ;
+#   2. copie les fichiers de l'appli dans le dossier "www" ;
 #   3. crée le projet Android, fabrique l'APK ;
 #   4. le publie à une adresse fixe :
 #      https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda/releases/download/apk/TDA.apk
@@ -17,7 +17,7 @@ name: Appli Android (APK)
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'supabase/**']   # les docs et le serveur ne changent pas l'appli
+    paths-ignore: ['**.md', 'pages/**', '.github/workflows/pages.yml']   # docs et pages publiques : ne changent pas l'appli
   workflow_dispatch:                          # bouton « Run workflow » dans l'onglet Actions
 
 permissions:
@@ -74,11 +74,15 @@ jobs:
       - name: Installer Capacitor
         run: npm install --no-audit --no-fund
 
-      - name: Copier l'appli web dans « www »
+      - name: Copier l'appli dans « www »
         run: |
           mkdir -p www
           cp -r index.html aide.html confidentialite.html mentions-legales.html \
-                manifest.json icone.svg icone-192.png icone-512.png sw.js css js www/
+                icone.svg css js www/
+          # Le numéro de l'APK (« 1.27 ») est écrit dans la copie de config.js,
+          # pour être affiché en bas de l'écran de l'appli.
+          sed -i "s/VERSION_APK: ''/VERSION_APK: '1.${{ github.run_number }}'/" www/js/config.js
+          grep -n "VERSION_APK" www/js/config.js
 
       - name: Créer le projet Android
         run: npx cap add android

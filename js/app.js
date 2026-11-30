@@ -120,7 +120,7 @@ TDA.app = (function () {
 
   function sauverEtAfficher() {
     TDA.stockage.ecrireTaches(etat.taches);
-    TDA.push.planifierSynchro(etat.taches); // tient le serveur de rappels à jour (si activé)
+    TDA.natif.planifier(etat.taches);        // reprogramme les rappels sur le téléphone
     afficher();
   }
 
@@ -349,7 +349,7 @@ TDA.app = (function () {
     if (!etat.cycle) return;
     changement(etat.cycle);
     TDA.stockage.ecrireCycle(etat.cycle);
-    TDA.push.planifierSynchro(etat.taches);   // appli Android : reprogramme aussi les questions du cycle
+    TDA.natif.planifier(etat.taches);   // reprogramme aussi les questions du cycle
     afficher();
     if (message) afficherBandeau(message);
   }
@@ -409,7 +409,7 @@ TDA.app = (function () {
       dureeRegles: Math.min(15, Math.max(1, Number($('champ-cycle-regles').value) || 5))
     });
     TDA.stockage.ecrireCycle(etat.cycle);
-    TDA.push.planifierSynchro(etat.taches);
+    TDA.natif.planifier(etat.taches);
     $('dialogue-cycle').close();
     afficherReglageCycle();
     afficher();
@@ -423,7 +423,7 @@ TDA.app = (function () {
     if (!ok) return;
     etat.cycle = null;
     TDA.stockage.ecrireCycle(null);
-    TDA.push.planifierSynchro(etat.taches);   // retire les questions programmées
+    TDA.natif.planifier(etat.taches);   // retire les questions programmées
     afficherReglageCycle();
     afficher();
     afficherBandeau('Suivi du cycle désactivé, données effacées.');
@@ -562,12 +562,13 @@ TDA.app = (function () {
   // Une tâche récurrente oubliée (appli fermée, pas cochée) : si sa date
   // SUIVANTE est déjà passée, on la fait avancer jusqu'à la plus récente.
   // Ex. : médicament de 8 h non coché hier → la tâche affiche celui d'aujourd'hui.
-  // Si les rappels push sont activés, le serveur a déjà prévenu : on note le
-  // rappel "déjà sonné". Sinon, l'appli le fera sonner une fois.
+  // Dans l'appli Android, le téléphone a déjà sonné (rappel programmé) : on
+  // note le rappel "déjà sonné". Sinon (essai dans un navigateur), l'appli
+  // affiche le bandeau une fois.
   // Renvoie true si quelque chose a changé.
   function rattraperRecurrentes(maintenant = new Date()) {
     let change = false;
-    const dejaSonne = TDA.push.estActif();
+    const dejaSonne = TDA.natif.estNatif();
     for (const t of etat.taches) {
       if (!t.recurrence || t.faiteLe || !t.rappel) continue;
       let prochaine = TDA.recurrence.suivante(t.recurrence, new Date(t.rappel));
@@ -797,11 +798,6 @@ TDA.app = (function () {
         faiteLe: null,
         reporteJusqua: null
       });
-    }
-
-    // Premier rappel programmé → on propose d'activer les notifications.
-    if (donnees.rappel && TDA.rappels.disponibles() && Notification.permission === 'default') {
-      TDA.rappels.demanderAutorisation();
     }
 
     $('dialogue-tache').close();
@@ -1044,7 +1040,6 @@ TDA.app = (function () {
     for (const t of nouvelles) {
       etat.taches.push({ id: nouvelId(), ...t, groupe, rappelEnvoye: false, creeLe: maintenant, faiteLe: null, reporteJusqua: null });
     }
-    if (TDA.rappels.disponibles() && Notification.permission === 'default') TDA.rappels.demanderAutorisation();
 
     $('dialogue-recurrent').close();
     sauverEtAfficher();
@@ -1117,7 +1112,7 @@ TDA.app = (function () {
   function ouvrirReglages() {
     momentsBrouillon = structuredClone(etat.moments);
     afficherEditeurMoments();
-    afficherEtatNotifications();
+    afficherEtatRappels();
     afficherEtatSauvegarde();
     afficherReglageVerrou();
     afficherReglageCycle();
@@ -1201,55 +1196,31 @@ TDA.app = (function () {
     afficherBandeau('Réglages enregistrés.');
   }
 
-  function afficherEtatNotifications() {
-    // Dans l'appli Android, les notifications sont gérées par Android (bloc caché).
-    $('bloc-notifications-web').hidden = TDA.natif.estNatif();
-    const textes = {
-      granted: '✅ Notifications activées (elles sonnent quand l\'appli est ouverte ou en arrière-plan récent).',
-      denied: '🚫 Notifications refusées. Réactive-les dans les réglages du navigateur ; en attendant, un bandeau s\'affiche dans l\'appli.',
-      default: 'Les notifications ne sont pas encore activées.'
-    };
-    const permission = TDA.rappels.disponibles() ? Notification.permission : 'indisponible';
-    $('etat-notifications').textContent = textes[permission] || 'Ce navigateur ne gère pas les notifications.';
-    $('bouton-notifications').hidden = permission !== 'default';
-    afficherEtatPush();
-  }
-
-  // Le bloc "Rappels même appli fermée" des réglages
-  function afficherEtatPush() {
-    const actif = TDA.push.estActif();
-    let message = '';
+  // Le bloc "Rappels" des réglages : état de la dernière vérification,
+  // bouton de test, et (Android 12 et plus) les rappels à la minute près.
+  function afficherEtatRappels() {
     const natif = TDA.natif.estNatif();
-    if (natif) message = '📱 Appli Android : les rappels sont programmés directement sur le téléphone, sans Internet ni serveur.';
-    else if (!TDA.push.serveurConfigure()) message = '⏳ Bientôt disponible.';
-    else if (actif) message = '✅ Activé sur cet appareil.';
-    else if (!TDA.push.compatible()) message = 'Non disponible dans ce navigateur. Sur iPhone : ajoute d\'abord l\'appli à l\'écran d\'accueil (voir « Installer l\'appli »).';
-    $('etat-push').textContent = message;
-    $('zone-activer-push').hidden = actif || !TDA.push.serveurConfigure() || !TDA.push.compatible();
-    $('zone-desactiver-push').hidden = !actif;
-    $('zone-serveur-push').hidden = natif;          // pas de serveur dans l'appli Android
+    $('etat-rappels').textContent = natif
+      ? '📱 Les rappels sont programmés directement sur le téléphone, sans Internet ni serveur. Ils sonnent même appli fermée.'
+      : 'ℹ️ Essai dans un navigateur : les rappels ne sonnent que dans l\'appli Android.';
+    $('zone-rappels-natifs').hidden = !natif;
     $('zone-alarmes-exactes').hidden = true;
-    if (natif) {
-      TDA.natif.alarmesExactes().then(ok => { $('zone-alarmes-exactes').hidden = ok; });
-    }
-    if (actif) {
-      const etatPush = TDA.push.lireEtat();
-      $('push-masquer-titres-actif').checked = Boolean(etatPush.masquerTitres);
-      // La dernière synchronisation : OK (✅) ou le problème rencontré (⚠️)
-      const s = etatPush.derniereSynchro;
-      $('etat-synchro-push').textContent = s
-        ? `${s.ok ? '✅' : '⚠️'} ${natif ? 'Dernière vérification' : 'Dernière synchronisation'} : ${dateLisible(s.quand)}${s.message ? ' — ' + s.message : ''}`
-        : 'Pas encore synchronisé.';
-    }
+    if (!natif) return;
+    TDA.natif.alarmesExactes().then(ok => { $('zone-alarmes-exactes').hidden = ok; });
+    // La dernière vérification : OK (✅) ou le problème rencontré (⚠️)
+    const v = TDA.stockage.lireVerifRappels();
+    $('etat-verif-rappels').textContent = v
+      ? `${v.ok ? '✅' : '⚠️'} Dernière vérification : ${dateLisible(v.quand)}${v.message ? ' — ' + v.message : ''}`
+      : 'Pas encore vérifié.';
   }
 
   // GARDE-FOU : vérifie que les rappels appli fermée fonctionnent toujours.
   // Si le téléphone a retiré la permission de notifications, on affiche
   // un bandeau rouge en haut de l'écran principal, avec un bouton pour
   // tout réactiver d'un toucher. Fonctionne sur tous les téléphones :
-  // on ne regarde que ce que le navigateur dit réellement.
+  // on ne regarde que ce qu'Android dit réellement.
   async function verifierRappels() {
-    const resultat = await TDA.push.verifier(etat.taches);
+    const resultat = await TDA.natif.verifier(etat.taches);
     $('alerte-rappels').hidden = resultat !== 'coupe';
   }
 
@@ -1257,7 +1228,7 @@ TDA.app = (function () {
     const bouton = $('bouton-reactiver-rappels');
     bouton.disabled = true;
     try {
-      await TDA.push.reactiver(etat.taches);
+      await TDA.natif.reactiver(etat.taches);
       $('alerte-rappels').hidden = true;
       afficherBandeau('Rappels réactivés 🔔 Ils arriveront même appli fermée.');
     } catch (e) {
@@ -1266,37 +1237,18 @@ TDA.app = (function () {
     bouton.disabled = false;
   }
 
-  // "Envoyer une notification de test" : le serveur l'envoie dans la minute.
-  async function testerPush() {
-    const bouton = $('bouton-tester-push');
+  // "Envoyer une notification de test" : Android l'affiche dans 10 secondes.
+  async function testerRappel() {
+    const bouton = $('bouton-tester-rappel');
     bouton.disabled = true;
     try {
-      await TDA.push.tester(etat.taches);
-      afficherBandeau('Notification de test demandée : elle arrive dans moins d\'une minute. Tu peux fermer l\'appli.');
+      await TDA.natif.tester();
+      afficherBandeau('Notification de test programmée : elle arrive dans 10 secondes. Tu peux fermer l\'appli.');
     } catch (e) {
       afficherBandeau('Test impossible : ' + e.message);
     }
     bouton.disabled = false;
-    afficherEtatPush();
-  }
-
-  async function activerPush() {
-    const bouton = $('bouton-activer-push');
-    bouton.disabled = true;
-    try {
-      await TDA.push.activer(etat.taches, $('push-masquer-titres').checked);
-      afficherBandeau('Rappels activés, même appli fermée. 🔔');
-    } catch (e) {
-      afficherBandeau(e.message);
-    }
-    bouton.disabled = false;
-    afficherEtatNotifications();
-  }
-
-  async function desactiverPush() {
-    await TDA.push.desactiver();
-    afficherBandeau('Rappels push désactivés, données effacées du serveur.');
-    afficherEtatNotifications();
+    afficherEtatRappels();
   }
 
   /* ---------- Le verrouillage par code (et empreinte) ----------
@@ -1342,8 +1294,8 @@ TDA.app = (function () {
   }
 
   /* ---------- La sauvegarde dans un fichier ----------
-     Les tâches ne sont que sur l'appareil. Pour ne pas les perdre (navigateur
-     vidé, changement de téléphone), on fabrique un petit fichier texte (JSON)
+     Les tâches ne sont que sur l'appareil. Pour ne pas les perdre (appli
+     désinstallée, changement de téléphone), on fabrique un petit fichier texte (JSON)
      que la personne range où elle veut, puis "Restaurer" le relit. */
 
   // Nombre de jours entiers écoulés depuis une date ISO (null si pas de date).
@@ -1364,10 +1316,8 @@ TDA.app = (function () {
     $('etat-sauvegarde').textContent = message;
   }
 
-  // Bouton "Sauvegarder".
-  // 1. Sur téléphone, on ouvre le menu "Partager" : la personne envoie le
-  //    fichier vers Drive, ses e-mails, WhatsApp… (navigator.share).
-  // 2. Sinon (ordinateur, vieux navigateur), on le télécharge.
+  // Bouton "Sauvegarder" : on ouvre le menu "Partager" d'Android, la
+  // personne envoie le fichier vers Drive, ses e-mails, WhatsApp…
   async function exporter() {
     const texte = JSON.stringify(TDA.stockage.exporter(), null, 2);
     const nom = 'tda-sauvegarde-' + new Date().toISOString().slice(0, 10);
@@ -1383,24 +1333,7 @@ TDA.app = (function () {
       return;
     }
 
-    // Certains téléphones refusent de partager un .json : on tente alors un .txt
-    // (même contenu ; "Restaurer" accepte les deux).
-    const essais = [
-      new File([texte], nom + '.json', { type: 'application/json' }),
-      new File([texte], nom + '.txt', { type: 'text/plain' })
-    ];
-    const fichier = navigator.canShare ? essais.find(f => navigator.canShare({ files: [f] })) : null;
-
-    if (fichier) {
-      try {
-        await navigator.share({ files: [fichier], title: 'Sauvegarde ' + TDA.config.NOM });
-        sauvegardeReussie();
-      } catch (e) {
-        // "AbortError" = la personne a fermé le menu : ce n'est pas une erreur.
-        if (e.name !== 'AbortError') telecharger(texte, nom + '.json');
-      }
-      return;
-    }
+    // Essai dans un navigateur (ordinateur) : simple téléchargement.
     telecharger(texte, nom + '.json');
   }
 
@@ -1471,7 +1404,7 @@ TDA.app = (function () {
     TDA.stockage.importer(donnees);
     etat.taches = TDA.stockage.lireTaches();
     etat.moments = TDA.stockage.lireMoments();
-    TDA.push.planifierSynchro(etat.taches); // met à jour les rappels push s'ils sont activés
+    TDA.natif.planifier(etat.taches); // reprogramme les rappels sur le téléphone
     $('dialogue-reglages').close();
     afficher();
     afficherBandeau(pluriel(donnees.taches.length, 'tâche') + ' restaurée' + (donnees.taches.length > 1 ? 's.' : '.'));
@@ -1548,21 +1481,11 @@ TDA.app = (function () {
     $('bouton-nouveau-moment').addEventListener('click', nouveauMoment);
     $('bouton-enregistrer-reglages').addEventListener('click', enregistrerReglages);
     $('bouton-fermer-reglages').addEventListener('click', () => $('dialogue-reglages').close());
-    $('bouton-notifications').addEventListener('click', async () => {
-      // Rappels appli fermée déjà activés : on réactive TOUT (permission + abonnement).
-      if (TDA.push.estActif()) await reactiverRappels();
-      else await TDA.rappels.demanderAutorisation();
-      afficherEtatNotifications();
-    });
-    $('bouton-activer-push').addEventListener('click', activerPush);
-    $('bouton-desactiver-push').addEventListener('click', desactiverPush);
-    $('bouton-tester-push').addEventListener('click', testerPush);
+    $('bouton-tester-rappel').addEventListener('click', testerRappel);
     $('bouton-reactiver-rappels').addEventListener('click', reactiverRappels);
     $('bouton-alarmes-exactes').addEventListener('click', async () => {
       await TDA.natif.ouvrirReglageAlarmesExactes();   // ouvre le réglage Android
     });
-    $('push-masquer-titres-actif').addEventListener('change', e =>
-      TDA.push.changerMasquage(etat.taches, e.target.checked).catch(err => afficherBandeau(err.message)));
     $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());
     $('choix-verrou').addEventListener('change', changerVerrou);
     $('bouton-changer-code').addEventListener('click', changerCodeVerrou);
@@ -1592,7 +1515,7 @@ TDA.app = (function () {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       tic();
-      verifierRappels(); // retour dans l'appli : on revérifie les rappels push
+      verifierRappels(); // retour dans l'appli : on revérifie les rappels
     });
   }
 
@@ -1600,24 +1523,16 @@ TDA.app = (function () {
   function tic() {
     const rattrape = rattraperRecurrentes();
     const sonne = TDA.rappels.verifier(etat.taches);
-    if (rattrape) TDA.push.planifierSynchro(etat.taches);   // nouvelles dates → serveur à jour
+    if (rattrape) TDA.natif.planifier(etat.taches);   // nouvelles dates → reprogrammées
     if (rattrape || sonne) TDA.stockage.ecrireTaches(etat.taches);
     afficher();
   }
 
-  // Affiche la version de l'appli en bas de page (ex. « Version tda-v11 »).
-  // Elle est lue dans le cache créé par sw.js, qui porte le nom de VERSION :
-  // ainsi il n'y a qu'un seul endroit où écrire le numéro.
+  // Affiche la version de l'appli en bas de page (ex. « Version 1.27 · tda-v33 »).
+  // VERSION est dans config.js ; VERSION_APK y est écrit par GitHub (android.yml).
   function afficherVersion() {
-    if (!('caches' in window)) return;
-    caches.keys()
-      .then(noms => {
-        // Le plus grand numéro (tri par nombre : v10 passe après v9)
-        const numero = n => Number(n.replace('tda-v', '')) || 0;
-        const version = noms.filter(n => n.startsWith('tda-v')).sort((a, b) => numero(a) - numero(b)).pop();
-        if (version) $('version-appli').textContent = 'Version ' + version;
-      })
-      .catch(() => {});
+    const C = TDA.config;
+    $('version-appli').textContent = 'Version ' + (C.VERSION_APK ? C.VERSION_APK + ' · ' : '') + C.VERSION;
   }
 
   function demarrer() {
@@ -1629,12 +1544,9 @@ TDA.app = (function () {
     etat.cycle = TDA.stockage.lireCycle();
     etat.reglages = TDA.stockage.lireReglages();
     afficherVersion();
-    // Quand une nouvelle version vient de s'installer, on met le numéro à jour.
-    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', afficherVersion);
 
     $('lien-avis').href = TDA.config.LIEN_AVIS;
-    // Au démarrage : vérifie l'abonnement push (et le répare si besoin),
-    // puis envoie les rappels à jour au serveur.
+    // Au démarrage : vérifie que les rappels peuvent sonner, et les reprogramme.
     verifierRappels();
 
     if (TDA.config.LIEN_DON) {
@@ -1646,18 +1558,10 @@ TDA.app = (function () {
     tic();
     setInterval(tic, TDA.config.INTERVALLE_RAPPELS_MS);
 
-    // Protection des données : on demande au navigateur de ne pas les effacer
+    // Protection des données : on demande au système de ne pas les effacer
     // de lui-même, et on propose une sauvegarde si la dernière est ancienne.
     TDA.stockage.demanderPersistance();
     setTimeout(proposerSauvegarde, 3000); // après 3 s, pour ne pas tout montrer d'un coup
-
-    // Le "service worker" (sw.js) permet l'installation et le hors-ligne.
-    // Il ne fonctionne que si la page est servie par un serveur web (http/https),
-    // pas en double-cliquant sur le fichier : d'où cette vérification.
-    // Inutile dans l'appli Android : les fichiers sont déjà dans l'appli.
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !TDA.natif.estNatif()) {
-      navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker :', e));
-    }
   }
 
   // On lance tout quand la page est prête.

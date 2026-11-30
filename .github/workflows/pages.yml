@@ -1,0 +1,51 @@
+# =====================================================================
+# Publication du SITE PUBLIC (GitHub Pages) — SANS l'appli
+# ---------------------------------------------------------------------
+# Il n'y a plus de version web de l'appli (décision du 30/11). Le site ne
+# publie que des pages fixes, sans aucune donnée :
+#   - pages/index.html  : explication + lien vers l'appli Android
+#   - pages/sw.js       : efface l'ancienne version web chez ceux qui l'avaient
+#   - confidentialite.html, mentions-legales.html (exigées par les stores)
+#   - css/style.css et icone.svg (leur apparence)
+#
+# ⚠️ Réglage à faire UNE fois sur GitHub : Settings → Pages → « Source » :
+#    choisir « GitHub Actions » (au lieu de « Deploy from a branch »).
+# =====================================================================
+
+name: Site public (pages fixes)
+
+on:
+  push:
+    branches: [main]
+    paths: ['pages/**', 'confidentialite.html', 'mentions-legales.html', 'css/style.css', 'icone.svg', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rassembler les pages publiques
+        run: |
+          mkdir -p site/css
+          cp pages/index.html pages/sw.js confidentialite.html mentions-legales.html icone.svg site/
+          cp css/style.css site/css/
+          ls -R site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploiement
+        uses: actions/deploy-pages@v4

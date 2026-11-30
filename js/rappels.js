@@ -1,71 +1,39 @@
 /* =====================================================================
-   rappels.js — LES NOTIFICATIONS
+   rappels.js — LES RAPPELS (calculs communs)
    ---------------------------------------------------------------------
-   Phase 1 : l'appli vérifie toutes les 30 secondes (réglable dans
-   config.js) si une tâche a un rappel arrivé à échéance, et affiche
-   une notification du système.
+   Deux mécanismes travaillent ensemble :
+   1. ANDROID (voir natif.js) programme chaque rappel à l'avance, comme une
+      alarme : il sonne même appli fermée, sans Internet. La liste des
+      rappels à programmer est calculée ici (fonction aVenir).
+   2. QUAND L'APPLI EST OUVERTE, elle vérifie toutes les 30 secondes
+      (réglable dans config.js) si un rappel est arrivé : elle note la
+      tâche "déjà rappelée" et affiche un petit bandeau dans l'appli.
 
-   ⚠️ Limite importante : cela ne fonctionne que si l'appli est OUVERTE
-   (ou en arrière-plan récent). Pour des rappels appli fermée, il faudra
-   en phase 2 un petit serveur qui envoie des notifications "push".
-
-   Si l'utilisateur refuse les notifications, on affiche quand même
-   un bandeau dans l'appli (fonction "afficherBandeau" fournie par app.js).
+   Rien ne sort du téléphone : aucun serveur.
    ===================================================================== */
 
 window.TDA = window.TDA || {};
 
 TDA.rappels = (function () {
 
-  // Les notifications sont-elles disponibles dans ce navigateur ?
-  function disponibles() {
-    return 'Notification' in window;
+  // Petit bandeau dans l'appli (fonction "afficherBandeau" fournie par app.js).
+  function bandeau(texte) {
+    if (TDA.app) TDA.app.afficherBandeau(texte);
   }
 
-  // Demande l'autorisation (le navigateur affiche sa propre fenêtre).
-  // "async" + "await" : on attend la réponse de l'utilisateur.
-  async function demanderAutorisation() {
-    if (!disponibles()) return 'indisponible';
-    if (Notification.permission === 'default') {
-      return await Notification.requestPermission();
-    }
-    return Notification.permission; // 'granted' (oui) ou 'denied' (non)
+  // 60 → "1 h", 15 → "15 min"
+  function delaiLisible(minutes) {
+    return minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
   }
 
-  // Affiche une notification pour une tâche.
-  async function notifier(tache) {
-    const titre = '⏰ ' + tache.titre;
-    const options = { body: TDA.config.NOM + ' — c\'est le moment !', icon: 'icone.svg', tag: tache.id };
-
-    if (disponibles() && Notification.permission === 'granted') {
-      try {
-        // Sur téléphone, il faut passer par le "service worker" (voir sw.js).
-        const sw = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-        if (sw) { await sw.showNotification(titre, options); return; }
-        new Notification(titre, options);   // sur ordinateur, ceci suffit
-        return;
-      } catch (e) {
-        console.warn('Notification impossible, on passe au bandeau', e);
-      }
-    }
-    // Plan B : un bandeau dans l'appli.
-    if (TDA.app) TDA.app.afficherBandeau(titre);
+  // Un rappel arrivé à l'heure, appli ouverte.
+  function notifier(tache) {
+    bandeau('⏰ ' + tache.titre);
   }
 
-  // Rappel automatique AVANT l'heure (« Dans 1 h »).
-  async function notifierAvant(tache, minutes) {
-    const delai = minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
-    const titre = '🔔 Dans ' + delai + ' : ' + tache.titre;
-    if (disponibles() && Notification.permission === 'granted') {
-      try {
-        const sw = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-        const options = { body: TDA.config.NOM, icon: 'icone.svg', tag: tache.id + '@' + minutes };
-        if (sw) { await sw.showNotification(titre, options); return; }
-        new Notification(titre, options);
-        return;
-      } catch (e) { /* on passe au bandeau */ }
-    }
-    if (TDA.app) TDA.app.afficherBandeau(titre);
+  // Rappel automatique AVANT l'heure (« Dans 1 h »), appli ouverte.
+  function notifierAvant(tache, minutes) {
+    bandeau('🔔 Dans ' + delaiLisible(minutes) + ' : ' + tache.titre);
   }
 
   // Les rappels "avant l'heure" de toutes les tâches (1 h avant, 15 min
@@ -123,5 +91,50 @@ TDA.rappels = (function () {
     return modifie;
   }
 
-  return { disponibles, demanderAutorisation, verifier, heureDeReference };
+  // LA LISTE DES RAPPELS À VENIR, que natif.js donne à Android.
+  // Chaque élément : { tacheId, quand (texte ISO), titre, avant }.
+  // - le rappel choisi (facultatif) ;
+  // - les rappels AUTOMATIQUES « Dans 1 h » et « Dans 15 min »
+  //   (config PRE_RAPPELS_MINUTES), avec un champ "avant" (en minutes),
+  //   calculés avant l'ÉCHÉANCE, sinon avant le RAPPEL (heureDeReference) ;
+  // - pour une tâche RÉCURRENTE, les prochaines dates à l'avance : ainsi le
+  //   rappel du médicament de demain sonne même si l'appli n'est pas rouverte.
+  function aVenir(taches) {
+    const maintenant = new Date();
+    const R = TDA.config.RECURRENCE;
+    const liste = [];
+    // Ajoute les rappels automatiques avant une heure de référence.
+    const ajouterAvant = (idBase, reference, titre) => {
+      if (!reference) return;
+      for (const avant of TDA.config.PRE_RAPPELS_MINUTES) {
+        const date = new Date(new Date(reference).getTime() - avant * 60000);
+        if (date > maintenant) liste.push({ tacheId: idBase + '@' + avant, quand: date.toISOString(), titre, avant });
+      }
+    };
+    for (const t of taches) {
+      if (t.faiteLe) continue;
+      const titre = t.titre.slice(0, 140);
+      // Le rappel choisi (facultatif)
+      if (t.rappel && !t.rappelEnvoye && new Date(t.rappel) > maintenant) {
+        liste.push({ tacheId: t.id, quand: t.rappel, titre });
+      }
+      // Les rappels automatiques (1 h et 15 min avant)
+      ajouterAvant(t.id, heureDeReference(t), titre);
+      if (t.recurrence && t.rappel) {
+        // Chaque date a son propre identifiant : "idDeLaTache~1", "~2"...
+        // L'échéance suit le rappel avec le même écart.
+        const ecart = t.echeance ? new Date(t.echeance) - new Date(t.rappel) : 0;
+        const depuis = new Date(Math.max(maintenant, new Date(t.rappel)));
+        TDA.recurrence.prochaines(t.recurrence, depuis, R.A_L_AVANCE_NOMBRE, R.A_L_AVANCE_JOURS)
+          .forEach((date, i) => {
+            const id = t.id + '~' + (i + 1);
+            liste.push({ tacheId: id, quand: date.toISOString(), titre });
+            ajouterAvant(id, new Date(date.getTime() + ecart).toISOString(), titre);
+          });
+      }
+    }
+    return liste;
+  }
+
+  return { verifier, heureDeReference, aVenir, delaiLisible };
 })();

@@ -1,33 +1,23 @@
-# Mise en ligne de TDA
+# Fabrication et mise en ligne de TDA
 
-Deux morceaux sont mis en ligne séparément :
+Deux morceaux, fabriqués et publiés automatiquement par GitHub :
 
 | Morceau | Où | Rôle |
 |---|---|---|
-| L'appli (HTML, CSS, JS) | GitHub Pages | Ce que les utilisateurs ouvrent |
-| Le serveur de rappels (dossier `supabase/`) | Supabase | Envoie les notifications push, même appli fermée |
+| L'appli Android (APK) | « Releases » du dépôt GitHub | Ce que les utilisateurs installent |
+| Le site public (pages fixes, sans données) | GitHub Pages | Confidentialité et mentions légales (exigées par les stores) |
+
+Il n'y a **aucun serveur** et **plus de version web** de l'appli (décision du 30/11/2026).
 
 ---
 
-## 1. L'appli sur GitHub Pages
+## 1. L'appli Android (APK)
 
-Le code est sur <https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda>. L'appli est publiée à l'adresse :
+**Pourquoi une vraie appli.** Les rappels sont programmés par Android lui-même (notifications locales, comme une alarme) : ils sonnent appli fermée, sans Internet et sans serveur. (L'ancienne version web et son serveur de rappels Supabase ont été retirés le 30/11/2026 : tout reste sur le téléphone.)
 
-**<https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/>**
+**Comment.** **Capacitor** emballe nos fichiers HTML, CSS et JS dans une appli Android. Tout ce qui parle à Android est dans `js/natif.js` (rappels, sauvegarde, widget, empreinte). Ouverte dans un navigateur pour un essai, l'appli marche sans ces fonctions.
 
-**Activer GitHub Pages (une seule fois) :** sur GitHub, ouvre le dépôt, puis **Settings → Pages**. Dans « Build and deployment », choisis **Source : Deploy from a branch**, **Branch : `main`**, dossier **`/ (root)`**, puis **Save**. La première mise en ligne prend une à deux minutes.
-
-**Publier une modification :** dès qu'un changement est envoyé (« push ») sur la branche `main`, GitHub remet le site à jour tout seul en une à deux minutes. N'oublie pas d'augmenter `VERSION` dans `sw.js`, sinon les téléphones gardent l'ancienne version en cache.
-
----
-
-## 1 bis. L'appli Android (APK)
-
-**Pourquoi.** Sur certains téléphones, notamment les Xiaomi, Chrome retire tout seul la permission de notifications de la version web installée : les rappels push ne sont pas fiables. Dans une vraie appli Android, les rappels sont programmés par Android lui-même (notifications locales, comme une alarme). Ils sonnent appli fermée, sans Internet et sans serveur.
-
-**Comment.** **Capacitor** emballe les mêmes fichiers web (HTML, CSS, JS) dans une appli Android. Le code reste le même : seul `js/natif.js` sert dans l'appli, pour programmer les rappels et pour la sauvegarde. Dans le navigateur, il ne fait rien.
-
-**Qui fabrique l'APK : GitHub, tout seul.** À chaque envoi sur `main`, le workflow `.github/workflows/android.yml` installe Capacitor, copie l'appli dans `www/`, crée le projet Android, fabrique l'APK et le publie ici :
+**Qui fabrique l'APK : GitHub, tout seul.** À chaque envoi sur `main`, le workflow `.github/workflows/android.yml` installe Capacitor, copie l'appli dans `www/` (en y écrivant le numéro de l'APK, `VERSION_APK`), crée le projet Android, fabrique l'APK et le publie ici :
 
 **<https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda/releases/download/apk/TDA.apk>**
 
@@ -53,50 +43,19 @@ Le code est sur <https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda>. L'appli es
 
 ---
 
-## 2. Le serveur de rappels sur Supabase
+## 2. Le site public (GitHub Pages)
 
-Il ne sert qu'à la **version web**. L'appli Android n'en a pas besoin.
+Le site ne publie que des **pages fixes, sans aucune donnée** : rien n'y est enregistré ni envoyé. Les stores exigent une adresse publique pour la politique de confidentialité.
 
-### Comment ça marche
+**Ce qui est publié** (workflow `.github/workflows/pages.yml`) :
+- `pages/index.html` : explique que la version web n'existe plus, avec le lien vers l'appli Android ;
+- `pages/sw.js` : efface l'ancienne version web chez les personnes qui l'avaient installée (à supprimer dans quelques mois) ;
+- `confidentialite.html`, `mentions-legales.html`, avec `css/style.css` et `icone.svg`.
 
-```
-Téléphone ──(1) abonner / synchroniser──▶ fonction tda-rappels ──▶ tables appareils + rappels
-                                                                         │
-Base de données ──(2) chaque minute (pg_cron)──▶ fonction tda-envoi ─────┘
-                                                     │
-Téléphone ◀──(3) notification push (chiffrée)────────┘
-```
+Adresse : **<https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/>** (puis `confidentialite.html`, `mentions-legales.html`).
 
-### Les fichiers
+**Réglage à faire UNE fois** : sur GitHub, **Settings → Pages → Build and deployment → Source : « GitHub Actions »** (au lieu de « Deploy from a branch »). Tant que ce n'est pas fait, GitHub publie encore tout le dépôt.
 
-- `supabase/migrations/…_rappels_push.sql` : crée les tables (verrouillées par RLS), le secret du planificateur et sa fonction de vérification.
-- `supabase/migrations/…_planifier_envoi.sql` : programme l'appel de `tda-envoi` chaque minute.
-- `supabase/functions/tda-rappels/index.ts` : reçoit les demandes de l'appli.
-- `supabase/functions/tda-envoi/index.ts` : envoie les notifications dont l'heure est arrivée.
+**Publier une modification :** automatique à chaque envoi sur `main` qui touche ces fichiers. Relancer à la main : **Actions → Site public (pages fixes) → Run workflow**.
 
-### État actuel (23/11/2026) : ✅ déployé
-
-- Projet Supabase **« TDA »** (identifiant `qcnxjmmcrxrnjnrzcqrn`), région Paris, organisation « madix's Org ».
-- Tableau de bord : <https://supabase.com/dashboard/project/qcnxjmmcrxrnjnrzcqrn>
-- Migrations appliquées, fonctions `tda-rappels` et `tda-envoi` déployées, secret `VAPID_PRIVATE_KEY` enregistré, planificateur actif chaque minute.
-- Testé côté serveur : abonnement, synchronisation, refus d'un mauvais secret, passage du planificateur et effacement du rappel.
-
-### Les étapes (pour refaire l'installation sur un autre projet)
-
-1. Créer un projet Supabase « TDA », région **eu-west-3 (Paris)**.
-2. Appliquer la migration `…_rappels_push.sql`.
-3. Déployer les fonctions `tda-rappels` et `tda-envoi`, **sans vérification JWT** (`verify_jwt: false`) : chacune fait sa propre vérification (secret de l'appareil pour la première, secret du planificateur pour la seconde).
-4. Ajouter le secret **`VAPID_PRIVATE_KEY`** à la main dans le tableau de bord (**Edge Functions → Secrets**). Sa valeur est dans le fichier `CLES-PRIVEES-NE-PAS-PUBLIER.txt` de ton dossier local. ⚠️ Ne publie jamais ce fichier.
-5. Appliquer `…_planifier_envoi.sql`, en adaptant l'adresse du projet si besoin.
-6. Dans `js/config.js`, remplir `PUSH.URL_SUPABASE` et `PUSH.CLE_PUBLIQUE_SUPABASE` (la clé « publishable », qui peut être publiée sans danger), augmenter `VERSION` dans `sw.js`, puis publier.
-
-### Vérifier que tout marche
-
-- Dans l'appli : ⚙️ → « J'accepte et j'active », puis créer une tâche avec un rappel « Dans 15 min », et fermer l'appli.
-- Dans Supabase, **Table Editor → rappels** : le rappel doit apparaître, puis disparaître une fois envoyé.
-- En cas de souci : **Edge Functions → tda-envoi → Logs**.
-
-### Bon à savoir
-
-- L'offre gratuite de Supabase met en pause un projet sans activité pendant une semaine. L'appel automatique de chaque minute devrait le garder actif, mais vérifie de temps en temps que le projet est bien « Active ».
-- Les clés VAPID vont par paire : la moitié publique est écrite dans `js/config.js` et dans `tda-envoi`, la moitié privée seulement dans les secrets Supabase. Si tu changes la paire, tous les utilisateurs devront réactiver les rappels.
+**Numéro de version de l'appli :** augmenter `VERSION` dans `js/config.js` à chaque modification (`tda-v33` → `tda-v34`). Il s'affiche en bas de l'appli avec le numéro de l'APK (« Version 1.27 · tda-v33 »).

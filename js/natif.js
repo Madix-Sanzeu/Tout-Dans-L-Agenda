@@ -1,17 +1,15 @@
 /* =====================================================================
    natif.js — QUAND TDA TOURNE COMME UNE VRAIE APPLI ANDROID
    ---------------------------------------------------------------------
-   La même appli (HTML, CSS, JS) existe sous deux formes :
-   1. dans le NAVIGATEUR (site web, PWA) : rien ne change, ce fichier ne
-      fait rien ;
-   2. dans une APPLI ANDROID installée depuis le fichier APK. Elle est
-      fabriquée avec "Capacitor" (voir capacitor.config.json et
-      DEPLOIEMENT.md), qui emballe nos fichiers web dans une vraie appli.
+   L'appli est écrite en HTML, CSS et JS, puis emballée dans une VRAIE
+   APPLI ANDROID par "Capacitor" (voir capacitor.config.json et
+   DEPLOIEMENT.md). Ce fichier est le seul à parler à Android.
+   (Il n'y a plus de version web : si on ouvre index.html dans un
+   navigateur pour faire un essai, ces fonctions ne font simplement rien.)
 
-   Dans l'appli Android, les rappels n'utilisent plus Internet ni le
-   serveur : on demande directement à ANDROID de déclencher chaque rappel
-   à l'heure prévue, comme une alarme ("notifications locales").
-   → Ça marche appli fermée, sans réseau, et sans dépendre de Chrome.
+   Les rappels n'utilisent ni Internet ni serveur : on demande directement
+   à ANDROID de déclencher chaque rappel à l'heure prévue, comme une
+   alarme ("notifications locales"). → Ça marche appli fermée, sans réseau.
 
    Capacitor met ses outils à disposition dans window.Capacitor.Plugins :
    - LocalNotifications : programmer / annuler des notifications
@@ -33,7 +31,7 @@ TDA.natif = (function () {
   const ID_TEST = 1;                // numéro réservé à la notification de test
   let minuteur = null;
 
-  // Sommes-nous dans l'appli Android (et pas dans un navigateur) ?
+  // Sommes-nous dans l'appli Android (et pas dans un navigateur, pour un essai) ?
   function estNatif() {
     return Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   }
@@ -56,11 +54,6 @@ TDA.natif = (function () {
     }
     if (typeof C.registerPlugin === 'function') return C.registerPlugin(nom);
     throw new Error('outil Android « ' + nom + ' » introuvable');
-  }
-
-  // 60 → "1 h", 15 → "15 min" (pour les rappels "avant l'heure")
-  function delaiLisible(minutes) {
-    return minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
   }
 
   // Android veut des numéros entiers pour identifier les notifications.
@@ -90,6 +83,7 @@ TDA.natif = (function () {
   // Les rappels "à la minute près" sont-ils autorisés ? (Android 12 et plus)
   // Sinon Android peut les décaler de quelques minutes pour économiser la batterie.
   async function alarmesExactes() {
+    if (!estNatif()) return true;
     try {
       const r = await LN().checkExactNotificationSetting();
       return r.exact_alarm === 'granted';
@@ -101,7 +95,7 @@ TDA.natif = (function () {
   }
 
   // PROGRAMMER : on efface tous les rappels programmés, puis on reprogramme
-  // la liste à jour (la même que celle envoyée au serveur dans la version web).
+  // la liste à jour (calculée par rappels.js).
   async function planifierMaintenant(taches) {
     if ((await permission()) !== 'granted') return { ok: false, raison: 'permission' };
     const attente = await LN().getPending();
@@ -109,14 +103,14 @@ TDA.natif = (function () {
     if (aAnnuler.length) {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
-    // true = avec les petits rappels avant l'heure (« Dans 1 h : … »)
-    const liste = TDA.push.rappelsAVenir(taches, false, true)
+    // Avec les petits rappels avant l'heure (« Dans 1 h : … »)
+    const liste = TDA.rappels.aVenir(taches)
       .sort((a, b) => a.quand.localeCompare(b.quand))
       .slice(0, MAX_ANDROID);
     const notifications = liste.map(r => ({
       id: numero(r.tacheId),
       title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
-      body: r.avant ? 'Dans ' + delaiLisible(r.avant) : 'C\'est le moment !',
+      body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : 'C\'est le moment !',
       channelId: CANAL,
       schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
       extra: { tacheId: r.tacheId }
@@ -137,16 +131,31 @@ TDA.natif = (function () {
 
   // Appelé à chaque modification des tâches : on attend 1 s pour regrouper.
   function planifier(taches) {
+    if (!estNatif()) return;          // essai dans un navigateur : rien à programmer
     clearTimeout(minuteur);
     minuteur = setTimeout(() => planifierMaintenant(taches).catch(e => console.warn('Rappels natifs :', e)), 1000);
   }
 
-  // Au démarrage : les rappels peuvent-ils sonner ? Renvoie 'ok' ou 'coupe'
-  // (même convention que TDA.push.verifier, pour le garde-fou).
+  // Au démarrage et au retour dans l'appli : les rappels peuvent-ils sonner ?
+  // Renvoie, pour le GARDE-FOU d'app.js (bandeau « Tes rappels sont coupés ») :
+  //   'ok'      : rappels programmés sur le téléphone
+  //   'coupe'   : Android refuse les notifications (il faut les réactiver)
+  //   'inactif' : essai dans un navigateur (rien à vérifier)
+  // Le résultat est noté pour être affiché dans ⚙️.
   async function verifier(taches) {
-    await preparerCanal();
-    const r = await planifierMaintenant(taches);
-    return r.ok ? 'ok' : 'coupe';
+    if (!estNatif()) return 'inactif';
+    let resultat = 'erreur';
+    try {
+      await preparerCanal();
+      const r = await planifierMaintenant(taches);
+      resultat = r.ok ? 'ok' : 'coupe';
+    } catch (e) {
+      console.warn('Vérification des rappels :', e);
+    }
+    const messages = { ok: 'Rappels programmés sur le téléphone', coupe: 'Notifications refusées par le téléphone',
+                       erreur: 'Problème pendant la programmation' };
+    TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: resultat === 'ok', message: messages[resultat] });
+    return resultat;
   }
 
   // RÉACTIVER (bouton du garde-fou) : Android affiche sa demande d'autorisation.
@@ -156,7 +165,9 @@ TDA.natif = (function () {
       throw new Error('Les notifications sont refusées : autorise-les pour TDA dans les réglages du téléphone.');
     }
     await preparerCanal();
-    return planifierMaintenant(taches);
+    const resultat = await planifierMaintenant(taches);
+    TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: true, message: 'Rappels réactivés' });
+    return resultat;
   }
 
   // TEST : une notification dans 10 secondes (fermez l'appli pour vérifier).
