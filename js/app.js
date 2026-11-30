@@ -1228,9 +1228,15 @@ TDA.app = (function () {
     const bouton = $('bouton-reactiver-rappels');
     bouton.disabled = true;
     try {
-      await TDA.natif.reactiver(etat.taches);
-      $('alerte-rappels').hidden = true;
-      afficherBandeau('Rappels réactivés 🔔 Ils arriveront même appli fermée.');
+      const resultat = await TDA.natif.reactiver(etat.taches);
+      if (resultat === 'reglages') {
+        // Les réglages du téléphone sont ouverts : au retour dans l'appli,
+        // verifierRappels() cachera le bandeau si tout est bon.
+        afficherBandeau('Active « Autoriser les notifications » pour TDA, puis reviens dans l\'appli.');
+      } else {
+        $('alerte-rappels').hidden = true;
+        afficherBandeau('Rappels réactivés 🔔 Ils arriveront même appli fermée.');
+      }
     } catch (e) {
       afficherBandeau(e.message);
     }

@@ -4,10 +4,11 @@ package io.github.madixsanzeu.tda;
 // MainActivity — l'écran principal de l'appli Android.
 // Capacitor la crée toute seule ; on la remplace par cette version
 // (voir .github/workflows/android.yml) uniquement pour DÉCLARER nos
-// deux outils "maison" écrits en Java, afin que le JavaScript puisse
+// nos outils "maison" écrits en Java, afin que le JavaScript puisse
 // les appeler (voir js/natif.js) :
 //   - WidgetPlugin : met à jour le widget d'écran d'accueil ;
-//   - VerrouPlugin : demande l'empreinte.
+//   - VerrouPlugin : demande l'empreinte ;
+//   - ReglagesPlugin : ouvre les réglages de notifications de l'appli.
 // =====================================================================
 
 import android.os.Bundle;
@@ -19,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         // Les outils doivent être déclarés AVANT super.onCreate.
         registerPlugin(WidgetPlugin.class);
         registerPlugin(VerrouPlugin.class);
+        registerPlugin(ReglagesPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

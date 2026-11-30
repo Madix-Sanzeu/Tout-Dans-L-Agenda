@@ -49,7 +49,7 @@ TDA - Tout Dans lAgenda/
 ├── pages/            Le site public : accueil + nettoyage de l'ancienne version web (voir DEPLOIEMENT.md)
 ├── DEPLOIEMENT.md    Comment GitHub fabrique l'APK et publie le site public
 ├── capacitor.config.json, package.json, android-ressources/   Appli Android (voir DEPLOIEMENT.md)
-│   android-ressources/java/    Nos petits outils Android en Java (widget, empreinte) — voir 7 quater
+│   android-ressources/java/    Nos petits outils Android en Java (widget, empreinte, réglages de notifications) — voir 7 quater
 │   android-ressources/widget/  Apparence du widget d'écran d'accueil
 ├── .github/workflows/android.yml   GitHub fabrique l'APK tout seul à chaque modification
 ├── .github/workflows/pages.yml     GitHub publie le site public (pages fixes)
@@ -150,7 +150,7 @@ Il y a deux mécanismes complémentaires. **Rien ne sort du téléphone : aucun 
 
 **b) Appli ouverte (`js/rappels.js`).** Toutes les 30 secondes, l'appli vérifie si un rappel est arrivé à l'heure : elle note la tâche « déjà rappelée » et affiche un bandeau dans l'appli.
 
-**Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `app.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`).
+**Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `app.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`). Si la personne a déjà refusé, Android ne repose plus la question : le bouton ouvre alors directement la page « Notifications » de TDA dans les réglages du téléphone (outil Java `ReglagesPlugin.java`) ; au retour, l'appli revérifie toute seule.
 
 **Vérifier que ça marche.** Dans ⚙️, la ligne « Dernière vérification » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » programme une notification dans 10 secondes : ferme l'appli pour vérifier qu'elle arrive.
 

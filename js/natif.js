@@ -19,7 +19,8 @@
    Et deux petits outils "maison", écrits en Java dans
    android-ressources/java/ (voir GUIDE.md) :
    - WidgetTDA : met à jour le widget d'écran d'accueil ;
-   - VerrouTDA : demande l'empreinte (verrouillage de l'appli).
+   - VerrouTDA : demande l'empreinte (verrouillage de l'appli) ;
+   - ReglagesTDA : ouvre les réglages de notifications de l'appli.
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -158,16 +159,22 @@ TDA.natif = (function () {
     return resultat;
   }
 
-  // RÉACTIVER (bouton du garde-fou) : Android affiche sa demande d'autorisation.
+  // RÉACTIVER (bouton du garde-fou). Android affiche sa demande d'autorisation…
+  // sauf si la personne a déjà refusé : il ne la montre alors plus jamais.
+  // Dans ce cas, on ouvre directement la page « Notifications » de l'appli
+  // dans les réglages du téléphone, et on renvoie 'reglages'. Au retour dans
+  // l'appli, app.js revérifie tout seul (verifierRappels).
+  // Renvoie 'ok' (rappels réactivés) ou 'reglages' (réglages ouverts).
   async function reactiver(taches) {
     const r = await LN().requestPermissions();
     if (r.display !== 'granted') {
-      throw new Error('Les notifications sont refusées : autorise-les pour TDA dans les réglages du téléphone.');
+      await maison('ReglagesTDA').ouvrirNotifications();
+      return 'reglages';
     }
     await preparerCanal();
-    const resultat = await planifierMaintenant(taches);
+    await planifierMaintenant(taches);
     TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: true, message: 'Rappels réactivés' });
-    return resultat;
+    return 'ok';
   }
 
   // TEST : une notification dans 10 secondes (fermez l'appli pour vérifier).
