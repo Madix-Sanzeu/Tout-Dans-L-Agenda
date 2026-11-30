@@ -1,0 +1,344 @@
+/* =====================================================================
+   ecran-liste.js — L'ONGLET « TÂCHES » : LA LISTE ET SES BOUTONS
+   ---------------------------------------------------------------------
+   - afficher() : redessine tout l'écran à partir des données (carte
+     « Maintenant », liste triée, reportées, récurrentes à venir, faites) ;
+   - les actions sur une tâche : C'est fait, Annuler, Pas maintenant,
+     Reprendre, cocher une étape ;
+   - les tâches récurrentes : passer à la date suivante, rattraper les oublis.
+   Le tri est calculé dans priorite.js ; ici, seulement l'écran et les clics.
+   ===================================================================== */
+
+window.TDA = window.TDA || {};
+
+TDA.ecranListe = (function () {
+
+  // Le socle commun (état, raccourcis, petits outils d'affichage) : voir ecran-commun.js
+  const { $, MINUTE_MS, afficherBandeau, dateLisible, dureeLisible, estAujourdhui, etat, nouvelId, proteger, sauverEtAfficher, trouverTache } = TDA.ecran;
+
+
+  /* ------------------------------------------------------------------
+     3. L'AFFICHAGE
+     ------------------------------------------------------------------ */
+
+  // Les petites pastilles colorées (étiquettes, moment, échéance...)
+  function htmlMeta(tache, montrerMoment) {
+    let html = '';
+    // La case de la matrice d'Eisenhower (calculée par priorite.js)
+    if (tache.quadrant && !tache.faiteLe) {
+      const Q = TDA.config.QUADRANTS[tache.quadrant];
+      html += `<span class="pastille pastille-case" style="--c:${Q.couleur}">${Q.emoji} ${Q.nom}</span>`;
+    }
+    // "Nouveau" est calculé automatiquement (voir priorite.js), pas coché.
+    if (TDA.priorite.estNouvelle(tache)) {
+      const n = TDA.config.NOUVEAU;
+      html += `<span class="pastille" style="--c:${n.couleur}">${n.emoji} ${n.nom}</span>`;
+    }
+    // Urgent / Important sont déjà résumés par la case ; on n'affiche que "Agréable".
+    for (const e of TDA.config.ETIQUETTES) {
+      if (tache.etiquettes.includes(e.id) && (e.id === 'agreable' || tache.faiteLe)) {
+        html += `<span class="pastille" style="--c:${e.couleur}">${e.emoji} ${e.nom}</span>`;
+      }
+    }
+    if (montrerMoment) {
+      const m = TDA.moments.trouver(etat.moments, tache.moment);
+      html += `<span class="pastille" style="--c:${m.couleur}">${m.emoji} ${proteger(m.nom)}</span>`;
+    }
+    if (tache.recurrence) html += `<span class="pastille pastille-recurrence">🔁 ${TDA.recurrence.libelle(tache.recurrence)}</span>`;
+    if (tache.echeance) html += `<span>📅 ${dateLisible(tache.echeance)}</span>`;
+    // Durée affichée AVEC la marge d'un tiers conseillée par l'article
+    if (tache.duree) html += `<span title="Estimation ${tache.duree} min + un tiers de marge">⏱ ≈ ${dureeLisible(TDA.priorite.dureeAvecMarge(tache))}</span>`;
+    const etapes = tache.etapes || [];
+    if (etapes.length) html += `<span>🪜 ${etapes.filter(e => e.fait).length}/${etapes.length} étapes</span>`;
+    if (tache.rappel && !tache.rappelEnvoye) html += `<span>🔔 ${dateLisible(tache.rappel)}</span>`;
+    if (tache.reporteJusqua && TDA.priorite.estReportee(tache)) html += `<span>⏭ jusqu'à ${dateLisible(tache.reporteJusqua)}</span>`;
+    return html;
+  }
+
+  // Une ligne de la liste. "data-action" et "data-id" servent à savoir
+  // sur quoi on a cliqué (voir la fonction "surClicListe").
+  function htmlLigne(tache, options = {}) {
+    const m = TDA.moments.trouver(etat.moments, tache.moment);
+    const fait = Boolean(tache.faiteLe);
+    return `
+      <li class="tache ${fait ? 'faite' : ''}" style="--couleur-moment:${m.couleur}">
+        <button class="case" data-action="${fait ? 'defaire' : 'faire'}" data-id="${tache.id}"
+                aria-label="${fait ? 'Remettre à faire' : 'Marquer comme faite'}">${fait ? '✓' : ''}</button>
+        <div class="tache-corps">
+          <div class="tache-titre">${proteger(tache.titre)}</div>
+          <div class="meta">
+            ${htmlMeta(tache, options.montrerMoment)}
+            ${fait || options.enAttente ? '' : `<button class="score" data-action="raisons" data-id="${tache.id}" title="Pourquoi ce rang ?">Pourquoi ? ${tache.score} pts</button>`}
+          </div>
+          <div class="raisons" id="raisons-${tache.id}" hidden>${(tache.raisons || []).join(' · ') || 'Aucun critère'}</div>
+        </div>
+        ${options.reportee ? `<button class="bouton-texte" data-action="reprendre" data-id="${tache.id}">Reprendre</button>` : ''}        ${fait ? '' : `<button class="bouton-texte" data-action="modifier" data-id="${tache.id}" aria-label="Modifier">✎</button>`}
+      </li>`;
+  }
+
+  // Redessine tout l'écran à partir de "etat".
+  function afficher() {
+    const maintenant = new Date();
+    const actifs = TDA.moments.actifs(etat.moments, maintenant);
+
+    // a) Le moment en cours, sous le titre
+    const nomsActifs = actifs.filter(id => id !== 'partout')
+      .map(id => { const m = TDA.moments.trouver(etat.moments, id); return m.emoji + ' ' + m.nom; });
+    $('moment-actuel').textContent = nomsActifs.length
+      ? 'Moment : ' + nomsActifs.join(' + ')
+      : '🌙 Hors plages — temps libre';
+
+    // b) Quelles tâches afficher ?
+    //    Les tâches récurrentes dont le rappel est encore loin attendent à part
+    //    (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
+    const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
+    const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
+    const aFaire = etat.taches.filter(t => !t.faiteLe && !enAttente(t));
+    const recurrentes = etat.taches.filter(t => !t.faiteLe && enAttente(t))
+      .sort((a, b) => a.rappel.localeCompare(b.rappel));
+    const visibles = etat.voirTout ? aFaire : aFaire.filter(t => actifs.includes(t.moment));
+    const triees = TDA.priorite.trier(visibles, maintenant);
+    const pretes = triees.filter(t => !TDA.priorite.estReportee(t, maintenant));
+    const reportees = triees.filter(t => TDA.priorite.estReportee(t, maintenant));
+
+    // c) La grande carte "Maintenant" = la n°1
+    const premiere = pretes[0];
+    if (premiere) {
+      const m = TDA.moments.trouver(etat.moments, premiere.moment);
+      const Q = TDA.config.QUADRANTS[premiere.quadrant];
+      const etapes = premiere.etapes || [];
+      // Les étapes : on peut les cocher une à une directement sur la carte
+      const htmlEtapes = etapes.length ? `
+          <ol class="etapes">
+            ${etapes.map((e, i) => `
+              <li class="${e.fait ? 'faite' : ''}">
+                <button class="case case-petite" data-action="etape" data-id="${premiere.id}" data-etape="${i}"
+                        aria-label="${e.fait ? 'Décocher' : 'Cocher'} l'étape">${e.fait ? '✓' : ''}</button>
+                <span>${proteger(e.texte)}</span>
+              </li>`).join('')}
+          </ol>` : '';
+      $('maintenant').innerHTML = `
+        <article class="carte-maintenant" style="--couleur-moment:${m.couleur}">
+          <div class="meta">${htmlMeta(premiere, true)}</div>
+          <h3>${proteger(premiere.titre)}</h3>
+          <p class="conseil" style="--c:${Q.couleur}">${Q.emoji} ${Q.conseil}</p>
+          ${htmlEtapes}
+          <div class="raisons">Pourquoi maintenant : ${premiere.raisons.join(' · ') || 'c\'est la seule tâche'}</div>
+          <div class="boutons-maintenant">
+            <button class="bouton-fait" data-action="faire" data-id="${premiere.id}">✅ C'est fait</button>
+            <button class="bouton-secondaire" data-action="reporter" data-id="${premiere.id}">⏭ Pas maintenant</button>
+            <button class="bouton-texte" data-action="modifier" data-id="${premiere.id}">✎ Modifier</button>
+          </div>
+        </article>`;
+    } else {
+      $('maintenant').innerHTML = `
+        <div class="carte-vide">
+          <strong>${aFaire.length ? 'Rien pour ce moment-ci 🎉' : 'Aucune tâche pour l\'instant'}</strong>
+          ${aFaire.length ? 'Profites-en, ou coche « Tous les moments ».' : 'Ajoute la première avec le bouton ci-dessous.'}
+          ${etat.taches.length ? '' : '<p><button class="bouton-secondaire" data-action="exemple">👀 Voir un exemple</button></p>'}
+        </div>`;
+    }
+
+    // c bis) Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches
+    //    du moment en cours, les premières DANS L'ORDRE DE PRIORITÉ (carte
+    //    « 🎯 À faire ») + l'agenda des 3 prochains jours. Les titres
+    //    seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
+    const pourMaintenant = TDA.priorite.trier(aFaire.filter(t => actifs.includes(t.moment)), maintenant)
+      .filter(t => !TDA.priorite.estReportee(t, maintenant));
+    const titresWidget = Boolean(etat.reglages.widgetTitres);
+    TDA.natif.majWidget(pourMaintenant.length,
+      TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant),
+      TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
+
+    // c ter) Suivi du cycle (option) : la question du jour, et l'onglet Agenda
+    TDA.ecranAgenda.afficherQuestionCycle();
+    TDA.ecranAgenda.afficherAgenda();
+
+    // d) La suite de la liste
+    $('liste').innerHTML = pretes.slice(1).map(t => htmlLigne(t, { montrerMoment: etat.voirTout })).join('');
+
+    // e) Les tâches cachées parce qu'elles appartiennent à un autre moment
+    const cachees = aFaire.length - visibles.length;
+    $('info-autres-moments').textContent = cachees > 0
+      ? `${cachees} tâche${cachees > 1 ? 's attendent' : ' attend'} un autre moment de vie.`
+      : '';
+
+    // f) Les zones repliables
+    $('liste-reportees').innerHTML = reportees.map(t => htmlLigne(t, { reportee: true, montrerMoment: true })).join('');
+    $('nb-reportees').textContent = reportees.length;
+    $('zone-reportees').hidden = reportees.length === 0;
+
+    $('liste-recurrentes').innerHTML = recurrentes.map(t => htmlLigne(t, { enAttente: true, montrerMoment: true })).join('');
+    $('nb-recurrentes').textContent = recurrentes.length;
+    $('zone-recurrentes').hidden = recurrentes.length === 0;
+
+    const faites = etat.taches.filter(t => estAujourdhui(t.faiteLe));
+    $('liste-faites').innerHTML = faites.map(t => htmlLigne(t)).join('');
+    $('nb-faites').textContent = faites.length;
+    $('zone-faites').hidden = faites.length === 0;
+  }
+
+  /* ------------------------------------------------------------------
+     4. LES ACTIONS SUR LES TÂCHES
+     ------------------------------------------------------------------ */
+
+  function faire(id) {
+    const t = trouverTache(id);
+    if (t.recurrence) return faireRecurrente(t);
+    t.faiteLe = new Date().toISOString();
+    sauverEtAfficher();
+    afficherBandeau('Bravo, une de moins ! 🎉', 'Annuler', () => defaire(id));
+  }
+
+  // Une tâche récurrente faite :
+  // 1. on range une COPIE dans « Faites aujourd'hui » (l'historique) ;
+  // 2. la tâche elle-même passe à sa prochaine date.
+  // La copie garde l'état d'avant, pour pouvoir tout annuler.
+  function faireRecurrente(t) {
+    const maintenant = new Date();
+    // Faite en avance (avant son rappel) → on part du rappel prévu ; sinon de maintenant.
+    const depart = new Date(Math.max(maintenant, new Date(t.rappel)));
+    const prochaine = TDA.recurrence.suivante(t.recurrence, depart);
+
+    // Plus de date après celle-ci (fin du traitement…) : la tâche est simplement terminée.
+    if (!prochaine) {
+      t.faiteLe = maintenant.toISOString();
+      sauverEtAfficher();
+      return afficherBandeau('C\'était la dernière fois : terminé ! 🎉', 'Annuler', () => defaire(t.id));
+    }
+
+    const copie = structuredClone(t);
+    copie.id = nouvelId();
+    copie.recurrence = null;
+    copie.serieId = t.id;                                   // lien vers la tâche d'origine
+    copie.faiteLe = maintenant.toISOString();
+    copie.avant = { titre: t.titre, rappel: t.rappel, echeance: t.echeance, rappelEnvoye: t.rappelEnvoye,
+                    reporteJusqua: t.reporteJusqua, etapes: structuredClone(t.etapes || []) };
+    etat.taches.push(copie);
+
+    avancerRecurrente(t, prochaine, false);
+    t.reporteJusqua = null;
+    (t.etapes || []).forEach(e => { e.fait = false; });     // les étapes repartent à zéro
+
+    sauverEtAfficher();
+    afficherBandeau('Fait ! Prochaine fois : ' + dateLisible(t.rappel), 'Annuler', () => defaire(copie.id));
+  }
+
+  // Place la tâche récurrente à une nouvelle date de rappel.
+  // L'échéance (si elle existe) garde le même écart avec le rappel.
+  function avancerRecurrente(t, nouvelleDate, dejaSonne) {
+    if (t.echeance) {
+      const ecart = new Date(t.echeance) - new Date(t.rappel);
+      t.echeance = new Date(nouvelleDate.getTime() + ecart).toISOString();
+    }
+    t.rappel = nouvelleDate.toISOString();
+    t.rappelEnvoye = dejaSonne;
+    majAge(t);
+  }
+
+  // Anniversaire avec année de naissance : le titre se termine par l'âge,
+  // ex. « Souhaiter l'anniversaire de Léa (37 ans) ». À chaque nouvelle
+  // année, on remplace l'ancien âge par le nouveau.
+  // L'âge se calcule à la date de l'anniversaire : l'échéance pour la tâche
+  // « cadeau » (prévenue quelques jours avant), sinon le rappel.
+  function majAge(t) {
+    if (!t.anneeNaissance) return;
+    const jourJ = new Date(t.echeance || t.rappel);
+    const age = jourJ.getFullYear() - t.anneeNaissance;
+    t.titre = t.titre.replace(/ \(\d+ ans?\)$/, '') + ' ' + TDA.modeles.texteAge(age);
+  }
+
+  function defaire(id) {
+    const t = trouverTache(id);
+    // Copie d'une tâche récurrente : on remet la tâche d'origine comme avant.
+    if (t.serieId) {
+      const origine = trouverTache(t.serieId);
+      if (origine && t.avant) Object.assign(origine, t.avant);
+      etat.taches = etat.taches.filter(x => x.id !== t.id);
+      return sauverEtAfficher();
+    }
+    t.faiteLe = null;
+    sauverEtAfficher();
+  }
+
+  // Une tâche récurrente oubliée (appli fermée, pas cochée) : si sa date
+  // SUIVANTE est déjà passée, on la fait avancer jusqu'à la plus récente.
+  // Ex. : médicament de 8 h non coché hier → la tâche affiche celui d'aujourd'hui.
+  // Dans l'appli Android, le téléphone a déjà sonné (rappel programmé) : on
+  // note le rappel "déjà sonné". Sinon (essai dans un navigateur), l'appli
+  // affiche le bandeau une fois.
+  // Renvoie true si quelque chose a changé.
+  function rattraperRecurrentes(maintenant = new Date()) {
+    let change = false;
+    const dejaSonne = TDA.natif.estNatif();
+    for (const t of etat.taches) {
+      if (!t.recurrence || t.faiteLe || !t.rappel) continue;
+      let prochaine = TDA.recurrence.suivante(t.recurrence, new Date(t.rappel));
+      for (let securite = 0; prochaine && prochaine <= maintenant && securite < 1000; securite++) {
+        avancerRecurrente(t, prochaine, dejaSonne);
+        prochaine = TDA.recurrence.suivante(t.recurrence, prochaine);
+        change = true;
+      }
+    }
+    return change;
+  }
+
+  // « Pas maintenant » : une petite fenêtre propose de combien repousser
+  // la tâche (1 h, 3 h, 6 h, 24 h : la liste est dans config.js).
+  function reporter(id) {
+    $('choix-report').innerHTML = TDA.config.REPORTS_MINUTES.map(minutes =>
+      `<button type="button" class="bouton-secondaire" data-minutes="${minutes}">Dans ${dureeLisible(minutes)}</button>`).join('');
+    $('choix-report').onclick = e => {
+      const bouton = e.target.closest('[data-minutes]');
+      if (!bouton) return;
+      $('dialogue-report').close();
+      reporterDe(id, Number(bouton.dataset.minutes));
+    };
+    $('dialogue-report').showModal();
+  }
+
+  function reporterDe(id, minutes) {
+    const t = trouverTache(id);
+    t.reporteJusqua = new Date(Date.now() + minutes * MINUTE_MS).toISOString();
+    // Reporter ne fait pas oublier : le rappel est reprogrammé à la fin du report.
+    t.rappel = t.reporteJusqua;
+    t.rappelEnvoye = false;
+    sauverEtAfficher();
+    afficherBandeau(`Reportée de ${dureeLisible(minutes)}.`, 'Annuler', () => reprendre(id));
+  }
+
+  function reprendre(id) {
+    trouverTache(id).reporteJusqua = null;
+    sauverEtAfficher();
+  }
+
+  // Un seul "écouteur" pour tous les boutons des listes : on lit
+  // data-action / data-id sur l'élément cliqué. (C'est la "délégation".)
+  function surClicListe(evenement) {
+    const bouton = evenement.target.closest('[data-action]');
+    if (!bouton) return;
+    const id = bouton.dataset.id;
+    switch (bouton.dataset.action) {
+      case 'faire':     faire(id); break;
+      case 'defaire':   defaire(id); break;
+      case 'reporter':  reporter(id); break;
+      case 'reprendre': reprendre(id); break;
+      case 'modifier':  TDA.ecranFormulaire.ouvrirFormulaire(id); break;
+      case 'raisons':   $('raisons-' + id).hidden = !$('raisons-' + id).hidden; break;
+      case 'etape':     cocherEtape(id, Number(bouton.dataset.etape)); break;
+      case 'exemple':   TDA.exemples.chargerExemple(); break;
+    }
+  }
+
+  // Cocher une étape. Quand toutes sont cochées, on propose de finir la tâche.
+  function cocherEtape(id, index) {
+    const t = trouverTache(id);
+    t.etapes[index].fait = !t.etapes[index].fait;
+    sauverEtAfficher();
+    if (t.etapes.every(e => e.fait)) {
+      afficherBandeau('Toutes les étapes sont faites !', 'Terminer la tâche', () => faire(id));
+    }
+  }
+
+  return { afficher, rattraperRecurrentes, surClicListe };
+})();

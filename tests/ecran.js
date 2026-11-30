@@ -45,7 +45,17 @@ async function parcours(page) {
   await clic('#liste [data-action="raisons"]'); await noter('pourquoi ce rang');
   await clic('#bouton-ajouter-recurrent'); await noter('assistant');
   await clic('[data-modele]'); await noter('assistant modèle 1');
-  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  // Remplit les questions de l'assistant et crée la série.
+  await page.$$eval('#champs-modele input[type="text"]', l => l.forEach(e => { e.value = 'Test'; e.dispatchEvent(new Event('input', { bubbles: true })); }));
+  await page.$$eval('#champs-modele input[type="date"]', l => l.forEach(e => { e.value = '2026-12-12'; e.dispatchEvent(new Event('input', { bubbles: true })); }));
+  await page.clock.runFor(50); await noter('assistant rempli');
+  await clic('#bouton-creer-recurrent'); await noter('série créée');
+  await clic('#liste-recurrentes summary, details:has(#liste-recurrentes) > summary').catch(() => {});
+  await clic('#liste-recurrentes [data-action="modifier"]'); await noter('modifier une récurrente');
+  await clic('#bouton-supprimer'); await noter('supprimer une tâche');
+  if (await page.isVisible('#bouton-confirmation-oui')) { await clic('#bouton-confirmation-oui'); await noter('tâche supprimée'); }
+  await noter('fenêtres ouvertes avant réglages');
+  while (await page.$('dialog[open]')) { await page.keyboard.press('Escape'); await page.clock.runFor(50); }
   await clic('#bouton-reglages'); await noter('réglages');
   await clic('[data-reglage="ajouter-plage"]'); await clic('#bouton-nouveau-moment'); await noter('réglages : plage et moment ajoutés');
   await clic('#bouton-enregistrer-reglages'); await noter('réglages enregistrés');
@@ -57,11 +67,17 @@ async function parcours(page) {
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   await clic('#onglet-agenda'); await noter('agenda mois');
   await clic('[data-vue="semaine"], [data-mode="semaine"]'); await noter('agenda semaine');
+  await clic('[data-action="agenda-suivant"]'); await noter('agenda semaine suivante');
+  await clic('[data-action="agenda-precedent"]'); await clic('[data-action="agenda-precedent"]'); await noter('agenda semaine précédente');
+  await clic('[data-action="agenda-aujourdhui"]').catch(() => {});
+  await clic('[data-vue="mois"]'); await clic('[data-action="agenda-jour"]'); await noter('agenda jour choisi');
   await clic('#onglet-taches');
   await clic('#maintenant [data-action="reporter"]'); await noter('pas maintenant');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   await clic('#maintenant [data-action="faire"]'); await noter("c'est fait");
   await page.clock.runFor(5000); await noter('après 5 s');
+  await clic('#bouton-reglages'); await clic('#bouton-exporter'); await noter('sauvegarde');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50);
   return etapes;
 }
 
