@@ -1,5 +1,13 @@
 # Relais — où en est TDA
 
+## 📌 À faire par Max — dès que le PC est joignable (noté le 30/11, 18 h 20)
+_Claude : au début de chaque session, vérifier si le PC est joignable ; si oui, rappeler cette liste à Max. Cocher / retirer chaque point une fois fait._
+- [ ] **Supprimer le projet Supabase « TDA »** (`qcnxjmmcrxrnjnrzcqrn`) : supabase.com → projet TDA → Settings → General → **Delete project**. Il est déjà vidé et en pause ; la suppression efface aussi les fonctions `tda-rappels` / `tda-envoi`.
+- [ ] **Supprimer `CLES-PRIVEES-NE-PAS-PUBLIER.txt`** du dossier local `C:\Users\Maxim\Documents\Projets\TDA - Tout Dans lAgenda` (clé VAPID devenue inutile).
+- [ ] **AVANT le point suivant** : si quelqu'un (toi, les psychologues, des testeurs) a encore des tâches dans l'ancienne version web, lui demander de faire ⚙️ → 💾 Sauvegarder depuis cette version, puis 📂 Restaurer dans l'APK. Après le réglage ci-dessous, l'ancienne version web ne s'ouvre plus.
+- [ ] **GitHub Pages** : dépôt → Settings → Pages → Build and deployment → Source : **« GitHub Actions »** (sinon GitHub publie encore tout le dépôt, appli comprise). Puis vérifier que <https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/> affiche « la version web n'existe plus ».
+- [ ] **Tester la nouvelle APK (tda-v33)** sur le Xiaomi : télécharger TDA.apk, installer par-dessus, puis vérifier rappels appli fermée, notification de test (⚙️), bandeau « rappels coupés », sauvegarde, widget, verrou, version affichée en bas (« Version 1.N · tda-v33 »).
+
 _**30/11 (18 h 30)** : ✅ **partie web retirée** (`tda-v33`, voir « Retrait de la partie web — fait » plus bas) : plus de `sw.js`, `manifest.json`, `js/push.js`, `supabase/`, icônes PNG de la PWA ; calcul des rappels déplacé dans `TDA.rappels.aVenir()` (résultat identique à l'ancien, vérifié) ; version affichée « Version 1.N · tda-v33 » ; site public = pages fixes seulement (`pages.yml`). Testé dans Chrome sans écran (mode navigateur + Android simulé : rappels programmés, garde-fou, réactivation, test). **À vérifier sur le Xiaomi** avec la nouvelle APK. ⚠️ **Actions pour Max** : GitHub Pages → Source « GitHub Actions » ; supprimer le projet Supabase « TDA » (déjà vidé et en pause) puis `CLES-PRIVEES-NE-PAS-PUBLIER.txt`._
 _**30/11 (18 h)** : ajout du chantier **🧹 Optimisation et propreté du code** (plan en 5 points + sites de référence, voir plus bas), placé **n° 2** dans l'ordre de travail._
 _**30/11 (17 h 50)** : ✅ **APK 1.26 validée** : widget en 4 × 3 sur le Xiaomi **après un redémarrage du téléphone** (MIUI gardait l'ancienne taille en mémoire) → à dire aux testeurs / dans l'aide._
