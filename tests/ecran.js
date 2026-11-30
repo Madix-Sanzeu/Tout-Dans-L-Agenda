@@ -12,8 +12,9 @@
    ===================================================================== */
 const fs = require('fs');
 const path = require('path');
+/* global document */ // utilisé dans page.evaluate (s'exécute dans la page)
 let playwright;
-try { playwright = require('playwright'); } catch (e) { playwright = require('/opt/npm-tools/node_modules/playwright'); }
+try { playwright = require('playwright'); } catch { playwright = require('/opt/npm-tools/node_modules/playwright'); }
 
 const FICHIER = path.join(__dirname, 'instantanes', 'ecran.json');
 const MAINTENANT = new Date('2026-11-30T10:00:00+01:00');
@@ -27,7 +28,9 @@ function hasardFixe() {
 async function parcours(page) {
   const etapes = [];
   const noter = async (nom) => {
-    const html = await page.evaluate(() => document.body.innerHTML.replace(/\s+/g, ' '));
+    // Sans les balises <script> ni les commentaires : seul compte ce qui s'affiche.
+    const html = await page.evaluate(() => document.body.innerHTML
+      .replace(/<script[^>]*><\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' '));
     etapes.push({ etape: nom, html });
   };
   const clic = async (selecteur) => { await page.click(selecteur); await page.clock.runFor(50); };

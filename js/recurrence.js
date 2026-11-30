@@ -24,7 +24,7 @@ window.TDA = window.TDA || {};
 
 TDA.recurrence = (function () {
 
-  const JOUR_MS = 24 * 60 * 60 * 1000;
+  const JOUR_MS = TDA.outils.JOUR_MS;
   const NOMS_JOURS_COURTS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 
   // Le même jour, à minuit (heure locale)

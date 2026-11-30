@@ -206,7 +206,7 @@ TDA.verrou = (function () {
     if (document.hidden) { cacheLe = Date.now(); return; }
     const absence = cacheLe ? Date.now() - cacheLe : 0;
     cacheLe = null;
-    if (absence >= TDA.config.VERROU_APRES_MINUTES * 60000) verrouiller();
+    if (absence >= TDA.config.VERROU_APRES_MINUTES * TDA.outils.MINUTE_MS) verrouiller();
   }
 
   /* ---------- Choisir le code (réglages) ---------- */

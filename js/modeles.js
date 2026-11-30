@@ -27,7 +27,6 @@ TDA.modeles = (function () {
 
   const R = () => TDA.recurrence;
   const A = () => TDA.config.ASSISTANT;
-  const JOUR_MS = 24 * 60 * 60 * 1000;
 
   /* ---------------- Petits outils de dates ---------------- */
 
@@ -40,8 +39,7 @@ TDA.modeles = (function () {
 
   // Aujourd'hui au format "2026-11-24" (pour les champs date)
   function aujourdhui() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return TDA.outils.aujourdhuiTexte();
   }
 
   // Une date décalée de n jours (n peut être négatif), même heure
@@ -305,7 +303,6 @@ TDA.modeles = (function () {
   return {
     liste: MODELES,
     trouver: id => MODELES.find(m => m.id === id),
-    aujourdhui,
     texteAge
   };
 })();

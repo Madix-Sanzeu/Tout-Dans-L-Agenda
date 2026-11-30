@@ -36,17 +36,9 @@ TDA.cycle = (function () {
 
   /* ---------- Petits outils de dates ---------- */
 
-  // Date → "AAAA-MM-JJ" (jour local)
-  function texte(date) {
-    const d = new Date(date);
-    const deux = n => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate());
-  }
-  // "AAAA-MM-JJ" → Date (à midi : jamais de souci de changement d'heure)
-  function versDate(jour) {
-    const [a, m, j] = jour.split('-').map(Number);
-    return new Date(a, m - 1, j, 12);
-  }
+  // Les jours "AAAA-MM-JJ" : outils communs (voir outils.js)
+  const texte = date => TDA.outils.texteDuJour(date);
+  const versDate = jour => TDA.outils.versDate(jour);
   function ajouter(jour, n) {
     const d = versDate(jour);
     d.setDate(d.getDate() + n);
@@ -54,9 +46,9 @@ TDA.cycle = (function () {
   }
   // Nombre de jours de a à b (b − a)
   function ecart(a, b) {
-    return Math.round((versDate(b) - versDate(a)) / 86400000);
+    return Math.round((versDate(b) - versDate(a)) / TDA.outils.JOUR_MS);
   }
-  const aujourdhuiTexte = () => texte(new Date());
+  const aujourdhuiTexte = () => TDA.outils.aujourdhuiTexte();
   const moyenne = liste => Math.round(liste.reduce((s, x) => s + x, 0) / liste.length);
 
   /* ---------- Création et durées moyennes ---------- */
@@ -370,7 +362,7 @@ TDA.cycle = (function () {
   }
 
   return {
-    ORDRE, texte, versDate, ajouter, ecart, creer, dureeCycle, dureeRegles, phaseDuJour,
+    ORDRE, ajouter, ecart, creer, dureeCycle, dureeRegles, phaseDuJour,
     questionDuJour, notificationsAVenir, repondre, commencer, finir, ajouterPeriode, supprimerPeriode, resume
   };
 })();

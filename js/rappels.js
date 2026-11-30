@@ -62,7 +62,7 @@ TDA.rappels = (function () {
     // Du plus tôt au plus tard ; si plusieurs sont dus (appli rouverte tard),
     // on ne montre que le plus proche de l'heure.
     const dus = TDA.config.PRE_RAPPELS_MINUTES
-      .filter(m => heure - m * 60000 <= maintenant && !faits.includes(reference + '|' + m))
+      .filter(m => heure - m * TDA.outils.MINUTE_MS <= maintenant && !faits.includes(reference + '|' + m))
       .sort((a, b) => a - b);
     if (dus.length) {
       notifierAvant(tache, dus[0]);
@@ -107,7 +107,7 @@ TDA.rappels = (function () {
     const ajouterAvant = (idBase, reference, titre) => {
       if (!reference) return;
       for (const avant of TDA.config.PRE_RAPPELS_MINUTES) {
-        const date = new Date(new Date(reference).getTime() - avant * 60000);
+        const date = new Date(new Date(reference).getTime() - avant * TDA.outils.MINUTE_MS);
         if (date > maintenant) liste.push({ tacheId: idBase + '@' + avant, quand: date.toISOString(), titre, avant });
       }
     };

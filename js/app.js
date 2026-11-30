@@ -44,12 +44,9 @@ TDA.app = (function () {
     return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   }
 
-  // Protège le texte saisi avant de l'insérer dans la page
-  // (sinon un titre contenant "<script>" pourrait être interprété).
-  function proteger(texte) {
-    return String(texte).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  // Protège le texte saisi avant de l'insérer dans la page (voir outils.js).
+  const proteger = TDA.outils.proteger;
+  const { MINUTE_MS, HEURE_MS, JOUR_MS } = TDA.outils;
 
   // Date ISO (stockée) → valeur pour un champ <input type="datetime-local">
   function versChampDate(iso) {
@@ -66,10 +63,10 @@ TDA.app = (function () {
   // Affiche une date de façon lisible : "aujourd'hui 14:00", "demain 9:00", "lun. 2 déc. 10:00"
   function dateLisible(iso) {
     const d = new Date(iso);
-    const heure = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const heure = TDA.outils.heureFr(d);
     const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0);
     const jour = new Date(d); jour.setHours(0, 0, 0, 0);
-    const ecart = Math.round((jour - aujourdhui) / 86400000);
+    const ecart = Math.round((jour - aujourdhui) / JOUR_MS);
     if (ecart === 0) return "aujourd'hui " + heure;
     if (ecart === 1) return 'demain ' + heure;
     if (ecart === -1) return 'hier ' + heure;
@@ -202,7 +199,7 @@ TDA.app = (function () {
     // b) Quelles tâches afficher ?
     //    Les tâches récurrentes dont le rappel est encore loin attendent à part
     //    (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
-    const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * 60000;
+    const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
     const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
     const aFaire = etat.taches.filter(t => !t.faiteLe && !enAttente(t));
     const recurrentes = etat.taches.filter(t => !t.faiteLe && enAttente(t))
@@ -294,7 +291,7 @@ TDA.app = (function () {
      (les calculs sont dans agenda.js et cycle.js ; ici, l'écran et les clics)
      ------------------------------------------------------------------ */
 
-  const aujourdhuiTexte = () => TDA.cycle.texte(new Date());
+  const aujourdhuiTexte = TDA.outils.aujourdhuiTexte;
 
   function changerOnglet(onglet) {
     etat.onglet = onglet;
@@ -321,10 +318,10 @@ TDA.app = (function () {
     if (!bouton) return;
     const a = etat.agenda;
     const decaler = sens => {
-      const d = TDA.cycle.versDate(a.jourChoisi || aujourdhuiTexte());
+      const d = TDA.outils.versDate(a.jourChoisi || aujourdhuiTexte());
       if (a.mode === 'semaine') d.setDate(d.getDate() + 7 * sens);
       else d.setMonth(d.getMonth() + sens, 1);
-      a.jourChoisi = TDA.cycle.texte(d);
+      a.jourChoisi = TDA.outils.texteDuJour(d);
     };
     switch (bouton.dataset.action) {
       case 'agenda-jour':
@@ -441,7 +438,7 @@ TDA.app = (function () {
   }
 
   function afficherDatesCycle() {
-    const jolie = j => TDA.cycle.versDate(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const jolie = j => TDA.outils.versDate(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
     const regles = etat.cycle ? [...etat.cycle.regles].reverse() : [];
     $('liste-dates-cycle').innerHTML = regles.map(p => `
       <li>
@@ -597,7 +594,7 @@ TDA.app = (function () {
 
   function reporterDe(id, minutes) {
     const t = trouverTache(id);
-    t.reporteJusqua = new Date(Date.now() + minutes * 60000).toISOString();
+    t.reporteJusqua = new Date(Date.now() + minutes * MINUTE_MS).toISOString();
     // Reporter ne fait pas oublier : le rappel est reprogrammé à la fin du report.
     t.rappel = t.reporteJusqua;
     t.rappelEnvoye = false;
@@ -640,7 +637,7 @@ TDA.app = (function () {
 
   // Des tâches d'exemple, pour présenter l'appli sans tout saisir.
   function chargerExemple() {
-    const dans = (heures) => new Date(Date.now() + heures * 3600000).toISOString();
+    const dans = (heures) => new Date(Date.now() + heures * HEURE_MS).toISOString();
     const base = { rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
     etat.taches = [
       { ...base, id: nouvelId(), titre: 'Envoyer le dossier de la CAF', etiquettes: ['important'], moment: 'partout',
@@ -1080,7 +1077,7 @@ TDA.app = (function () {
     if (!echeance) return { erreur: 'Pour un rappel « avant l\'échéance », choisis d\'abord « Pour quand ? ».' };
     const nombre = Math.max(0, Math.round(Number($('champ-rappel-nombre').value) || 0));
     const unite = $('champ-rappel-unite').value;
-    const ecartMs = nombre * (unite === 'jour' ? 24 * 3600000 : 3600000);
+    const ecartMs = nombre * (unite === 'jour' ? JOUR_MS : HEURE_MS);
     const date = new Date(new Date(echeance).getTime() - ecartMs);
     // Une tâche déjà existante garde son rappel s'il n'a pas changé (même passé).
     const ancienne = etat.tacheEnEdition ? trouverTache(etat.tacheEnEdition) : null;
@@ -1307,7 +1304,7 @@ TDA.app = (function () {
   // Nombre de jours entiers écoulés depuis une date ISO (null si pas de date).
   function joursDepuis(iso) {
     if (!iso) return null;
-    return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    return Math.floor((Date.now() - new Date(iso).getTime()) / JOUR_MS);
   }
 
   // Le petit texte "Dernière sauvegarde : …" dans les réglages.

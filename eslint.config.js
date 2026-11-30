@@ -25,7 +25,7 @@ module.exports = [
       eqeqeq: ['error', 'always', { null: 'ignore' }], // === partout (sauf « == null », voulu)
       'no-var': 'error',                                // let / const seulement
       'prefer-const': 'error',
-      'no-unused-vars': ['error', { args: 'none' }],
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
       complexity: ['warn', 15],                         // fonction trop compliquée : à découper
       'max-lines-per-function': ['warn', { max: 60, skipBlankLines: true, skipComments: true }],
       'max-lines': ['warn', { max: 500, skipBlankLines: true, skipComments: true }]

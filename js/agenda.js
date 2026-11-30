@@ -15,16 +15,11 @@ window.TDA = window.TDA || {};
 
 TDA.agenda = (function () {
 
-  const JOUR_MS = 86400000;
+  const JOUR_MS = TDA.outils.JOUR_MS;
   const NOMS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  const jourTexte = d => TDA.cycle.texte(d);
-
-  function proteger(texte) {
-    const div = document.createElement('div');
-    div.textContent = texte == null ? '' : String(texte);
-    return div.innerHTML;
-  }
-  const heure = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const jourTexte = d => TDA.outils.texteDuJour(d);
+  const proteger = TDA.outils.proteger;
+  const heure = TDA.outils.heureFr;
 
   /* ---------- 1. Les tâches, jour par jour ----------
      Renvoie { 'AAAA-MM-JJ': [{ tache, quand (Date), type, fait }] }
@@ -146,7 +141,7 @@ TDA.agenda = (function () {
   }
 
   function dateLongue(jour) {
-    const t = TDA.cycle.versDate(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const t = TDA.outils.versDate(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
@@ -160,7 +155,7 @@ TDA.agenda = (function () {
       ? `${P[a.phase].emoji} ${P[a.phase].nom} · jour ${a.jour}${a.estimee ? ' (estimation)' : ''}`
       : '—';
     const prochaine = r.prochainesRegles
-      ? TDA.cycle.versDate(r.prochainesRegles).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+      ? TDA.outils.versDate(r.prochainesRegles).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
       : '—';
     return `
       <section class="carte-cycle" aria-labelledby="titre-cycle">
@@ -184,7 +179,7 @@ TDA.agenda = (function () {
 
   /* vue = { mode: 'mois' | 'semaine', jourChoisi: 'AAAA-MM-JJ', aujourdhui: 'AAAA-MM-JJ' } */
   function html(taches, cycle, vue) {
-    const choisi = TDA.cycle.versDate(vue.jourChoisi);
+    const choisi = TDA.outils.versDate(vue.jourChoisi);
     let debut, nbJours, titre;
     if (vue.mode === 'semaine') {
       debut = lundi(choisi);

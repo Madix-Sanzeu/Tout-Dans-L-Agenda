@@ -30,8 +30,8 @@ window.TDA = window.TDA || {};
 
 TDA.priorite = (function () {
 
-  const HEURE = 60 * 60 * 1000;   // une heure en millisecondes
-  const JOUR = 24 * HEURE;
+  const HEURE = TDA.outils.HEURE_MS;
+  const JOUR = TDA.outils.JOUR_MS;
 
   // Une tâche est-elle "nouvelle" ? (créée il y a moins de NOUVEAU_DUREE_HEURES)
   function estNouvelle(tache, maintenant = new Date()) {
