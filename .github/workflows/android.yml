@@ -17,7 +17,7 @@ name: Appli Android (APK)
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'pages/**', '.github/workflows/pages.yml']   # docs et pages publiques : ne changent pas l'appli
+    paths-ignore: ['**.md', 'pages/**', '.github/workflows/pages.yml', 'tests/**', 'eslint.config.js', '.github/workflows/verification.yml']   # docs et pages publiques : ne changent pas l'appli
   workflow_dispatch:                          # bouton « Run workflow » dans l'onglet Actions
 
 permissions:

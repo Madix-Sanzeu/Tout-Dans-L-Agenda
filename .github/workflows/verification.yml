@@ -1,0 +1,50 @@
+# =====================================================================
+# VÉRIFICATION AUTOMATIQUE DU CODE (le « contrôle technique »)
+# ---------------------------------------------------------------------
+# À chaque envoi sur GitHub, ET chaque lundi matin même sans envoi :
+#   1. ESLint relit le code (erreurs probables, fonctions trop longues) ;
+#   2. les tests des calculs (tests/calculs.test.js) ;
+#   3. l'instantané de l'écran (tests/ecran.js) dans Chrome sans écran.
+# Résultat : onglet « Actions » du dépôt (✅ ou ❌). En cas de ❌, GitHub
+# envoie un e-mail. Voir aussi la procédure régulière dans AGENTS.md.
+# =====================================================================
+
+name: Vérification du code
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'   # chaque lundi vers 7 h (heure de Paris en hiver)
+  workflow_dispatch:       # bouton « Run workflow »
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Europe/Paris
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer les outils de vérification (pas l'appli)
+        run: |
+          npm install --no-save --no-audit --no-fund --no-package-lock eslint@9 @eslint/js@9 globals@15 playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: 1. ESLint (relecture automatique)
+        run: npx eslint .
+
+      - name: 2. Tests des calculs
+        run: node --test tests/*.test.js
+
+      - name: 3. Instantané de l'écran
+        run: node tests/ecran.js

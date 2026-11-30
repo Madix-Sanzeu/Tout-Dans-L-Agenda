@@ -1,0 +1,179 @@
+/* =====================================================================
+   calculs.test.js — TESTS AUTOMATIQUES DES CALCULS
+   ---------------------------------------------------------------------
+   Lancer : `node --test tests/` (Node 20 ou plus, rien à installer).
+   Deux sortes de tests :
+   1. des cas précis, vérifiés à la main (changement d'heure, 31 du mois,
+      29 février, rappels 1 h / 15 min avant, ordre des priorités…) ;
+   2. un « instantané » : on calcule beaucoup de cas et on compare avec
+      les résultats enregistrés dans tests/instantanes/calculs.json.
+      Si un résultat change, le test échoue : c'est le filet de sécurité
+      pour nettoyer le code sans changer le comportement de l'appli.
+      Changement VOULU ? Relancer avec MAJ_INSTANTANES=1 pour réenregistrer,
+      puis relire la différence avant de l'enregistrer dans Git.
+   Les dates sont en heure de Paris (process.env.TZ, fixé ci-dessous).
+   ===================================================================== */
+process.env.TZ = 'Europe/Paris';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { charger } = require('./charger');
+
+const MAINTENANT = '2026-11-30T10:00:00';
+const TDA = charger(MAINTENANT);
+const maintenant = new Date(MAINTENANT);
+const json = v => JSON.parse(JSON.stringify(v)); // objets de la « bulle » → objets ordinaires
+const iso = d => (d ? new Date(d).toISOString() : d);
+const dans = h => new Date(maintenant.getTime() + h * 3600000).toISOString();
+
+// ---------- 1. Cas précis ----------
+
+test('récurrence mensuelle le 31 : passe au dernier jour des mois courts', () => {
+  const regle = { unite: 'mois', intervalle: 1, ancre: new Date('2026-01-31T09:00:00').toISOString(), fin: null };
+  const dates = json(TDA.recurrence.prochaines(regle, new Date('2026-01-31T10:00:00'), 3, 400).map(d => new Date(d).getDate()));
+  assert.deepEqual(dates, [28, 31, 30]); // février, mars, avril
+});
+
+test('récurrence annuelle le 29 février : 28 février les années non bissextiles', () => {
+  const regle = { unite: 'an', intervalle: 1, ancre: new Date('2028-02-29T09:00:00').toISOString(), fin: null };
+  const d = new Date(TDA.recurrence.suivante(regle, new Date('2028-03-01T00:00:00')));
+  assert.equal(d.getMonth() + 1 + '-' + d.getDate(), '2-28');
+});
+
+test("récurrence quotidienne : garde l'heure locale au changement d'heure", () => {
+  const regle = { unite: 'jour', intervalle: 1, ancre: new Date('2026-03-27T08:00:00').toISOString(), fin: null };
+  const heures = json(TDA.recurrence.prochaines(regle, new Date('2026-03-27T09:00:00'), 3, 10).map(d => new Date(d).getHours()));
+  assert.deepEqual(heures, [8, 8, 8]); // 28, 29 (passage à l'heure d'été), 30 mars
+});
+
+test('rappels automatiques 1 h et 15 min avant l’échéance', () => {
+  const t = { id: 'a', titre: 'Test', etiquettes: [], moment: 'partout', creeLe: dans(-1),
+    echeance: dans(3), rappel: null, rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
+  const avant = json(TDA.rappels.aVenir([t])).map(r => r.avant);
+  assert.deepEqual(avant, json(TDA.config.PRE_RAPPELS_MINUTES));
+});
+
+test('ordre des priorités : ① urgent et important avant ② important avant ③ urgent', () => {
+  const base = { moment: 'partout', creeLe: dans(-100), echeance: null, duree: 30, etapes: [] };
+  const taches = [
+    { ...base, id: 'u', titre: 'urgent', etiquettes: ['urgent'] },
+    { ...base, id: 'i', titre: 'important', etiquettes: ['important'] },
+    { ...base, id: 'ui', titre: 'les deux', etiquettes: ['urgent', 'important'] }
+  ];
+  assert.deepEqual(json(TDA.priorite.trier(taches, maintenant)).map(t => t.id), ['ui', 'i', 'u']);
+});
+
+// ---------- 2. Instantané (beaucoup de cas) ----------
+
+function tachesVariees() {
+  const etiquettes = [[], ['urgent'], ['important'], ['agreable'], ['urgent', 'important'], ['important', 'agreable']];
+  const echeances = [null, -5, 2, 20, 60, 24 * 4, 24 * 8, 24 * 40];
+  const durees = [null, 5, 15, 60, 120];
+  const crees = [-1, -30, -24 * 5];
+  const liste = [];
+  let n = 0;
+  for (const e of etiquettes) for (const ech of echeances) for (const d of durees) {
+    const c = crees[n % crees.length];
+    liste.push({
+      id: 't' + n, titre: 'Tâche ' + n + (n % 7 === 0 ? ' <b>&"</b>' : ''), etiquettes: e,
+      moment: ['partout', 'travail', 'perso'][n % 3], duree: d, creeLe: dans(c),
+      echeance: ech === null ? null : dans(ech), rappel: n % 4 ? dans((n % 50) - 10) : null,
+      rappelEnvoye: n % 9 === 0, faiteLe: n % 23 === 0 ? dans(-2) : null,
+      reporteJusqua: n % 11 === 0 ? dans(3) : null, etapes: [], preRappelsFaits: []
+    });
+    n++;
+  }
+  return liste;
+}
+
+function reglesVariees() {
+  const ancre = new Date('2026-11-10T08:30:00').toISOString();
+  return [
+    { unite: 'jour', intervalle: 1, ancre, fin: null },
+    { unite: 'jour', intervalle: 3, ancre, fin: null },
+    { unite: 'semaine', intervalle: 1, jours: [1, 3, 5], ancre, fin: null },
+    { unite: 'semaine', intervalle: 2, jours: [0, 6], ancre, fin: null },
+    { unite: 'semaine', intervalle: 1, jours: [], ancre, fin: null },
+    { unite: 'mois', intervalle: 1, ancre: new Date('2026-08-31T09:00:00').toISOString(), fin: null },
+    { unite: 'mois', intervalle: 3, ancre, fin: new Date('2027-06-01T00:00:00').toISOString() },
+    { unite: 'an', intervalle: 1, ancre: new Date('2024-02-29T07:00:00').toISOString(), fin: null },
+    { unite: 'jour', intervalle: 1, ancre, fin: new Date('2026-12-03T00:00:00').toISOString() }
+  ];
+}
+
+function cyclesVaries() {
+  const c1 = TDA.cycle.creer({ dernierDebut: '2026-11-20', dureeCycle: 28, dureeRegles: 5 }, '2026-11-30');
+  const c2 = TDA.cycle.creer({ dernierDebut: '2026-10-01', dureeCycle: 32, dureeRegles: 4 }, '2026-11-30');
+  const c3 = TDA.cycle.creer({ dernierDebut: '2026-09-02', dureeCycle: 26, dureeRegles: 6 }, '2026-11-30');
+  TDA.cycle.ajouterPeriode(c3, '2026-09-28', '2026-10-03');
+  TDA.cycle.ajouterPeriode(c3, '2026-10-25', '2026-10-30');
+  return [c1, c2, c3];
+}
+
+function calculerTout() {
+  const R = {};
+  const taches = tachesVariees();
+  const instants = [maintenant, new Date('2026-12-05T22:00:00'), new Date('2027-01-15T06:00:00')];
+  R.priorite = instants.map(m => ({
+    calculs: taches.map(t => [TDA.priorite.calculer(t, m), TDA.priorite.estNouvelle(t, m),
+      TDA.priorite.estReportee(t, m), TDA.priorite.dureeAvecMarge(t)]),
+    ordre: TDA.priorite.trier(taches, m).map(t => t.id)
+  }));
+  R.rappels = {
+    aVenir: TDA.rappels.aVenir(taches),
+    reference: taches.map(t => TDA.rappels.heureDeReference(t)),
+    delais: [5, 15, 45, 60, 90, 120].map(TDA.rappels.delaiLisible)
+  };
+  R.recurrence = reglesVariees().map(r => ({
+    libelle: TDA.recurrence.libelle(r),
+    prochaines: TDA.recurrence.prochaines(r, maintenant, 12, 400).map(iso),
+    premiere: iso(TDA.recurrence.premiere(r, maintenant)),
+    premiereAujourdhui: iso(TDA.recurrence.premiere(r, maintenant, true)),
+    finDeJournee: iso(TDA.recurrence.finDeJournee(new Date(r.ancre)))
+  }));
+  const moments = TDA.config.MOMENTS_PAR_DEFAUT;
+  R.moments = [0, 3, 8, 9, 12, 17, 18, 23].flatMap(h => [1, 6].map(j => {
+    const d = new Date(2026, 10, 29 + j, h, 30); // dim. 29/11 + j
+    return TDA.moments.actifs(moments, d);
+  }));
+  R.cycle = cyclesVaries().map(c => {
+    const jours = Array.from({ length: 45 }, (_, i) => TDA.cycle.ajouter('2026-11-15', i));
+    return {
+      phases: jours.map(j => TDA.cycle.phaseDuJour(c, j, '2026-11-30')),
+      questions: jours.map(j => TDA.cycle.questionDuJour(c, j)),
+      notifications: TDA.cycle.notificationsAVenir(c, '2026-11-30'),
+      resume: TDA.cycle.resume(c, '2026-11-30'),
+      durees: [TDA.cycle.dureeCycle(c), TDA.cycle.dureeRegles(c)]
+    };
+  });
+  R.agenda = {
+    elements: TDA.agenda.elements(taches, new Date('2026-11-23T00:00:00'), new Date('2027-01-10T23:59:59')),
+    widget: [true, false].map(v => TDA.agenda.pourWidget(taches, v, maintenant)),
+    widgetPriorites: [true, false].map(v => TDA.agenda.prioritesPourWidget(TDA.priorite.trier(taches.slice(0, 30), maintenant), v)),
+    html: [{ mode: 'mois', jourChoisi: '2026-11-30' }, { mode: 'mois', jourChoisi: '2026-12-02' }, { mode: 'semaine', jourChoisi: '2026-11-30' }]
+      .map(vue => ({ ...vue, aujourdhui: '2026-11-30' }))
+      .map(vue => TDA.agenda.html(taches, cyclesVaries()[0], vue))
+  };
+  R.modeles = TDA.modeles.liste.map(m => {
+    const r = { moment: 'partout' };
+    for (const c of m.champs || []) {
+      const d = typeof c.defaut === 'function' ? c.defaut() : c.defaut;
+      r[c.id] = d !== undefined ? d : ({ date: '2026-12-15', heure: '09:00', nombre: 2, texte: 'Exemple ' + c.id, heures: ['08:00', '20:00'],
+        jours: [1, 4], etiquettes: ['important'], moment: 'partout' })[c.type] ?? (c.options ? c.options[0].id : 'oui');
+    }
+    try { return { id: m.id, taches: m.construire(r) }; } catch (e) { return { id: m.id, erreur: e.message }; }
+  });
+  return json(R);
+}
+
+test('instantané : tous les calculs donnent les mêmes résultats qu’avant', () => {
+  const fichier = path.join(__dirname, 'instantanes', 'calculs.json');
+  const resultat = calculerTout();
+  if (process.env.MAJ_INSTANTANES || !fs.existsSync(fichier)) {
+    fs.writeFileSync(fichier, JSON.stringify(resultat, null, 1) + '\n');
+    return;
+  }
+  const attendu = JSON.parse(fs.readFileSync(fichier, 'utf8'));
+  for (const partie of Object.keys(attendu)) assert.deepEqual(resultat[partie], attendu[partie], 'partie « ' + partie + ' »');
+});

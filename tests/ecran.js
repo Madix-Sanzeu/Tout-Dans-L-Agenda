@@ -1,0 +1,95 @@
+/* =====================================================================
+   ecran.js — INSTANTANÉ DE L'ÉCRAN (l'appli ouverte dans Chrome sans écran)
+   ---------------------------------------------------------------------
+   Lancer : `node tests/ecran.js` (il faut Playwright et Chrome :
+   `npm install --no-save playwright && npx playwright install chromium`).
+   Le script ouvre index.html à une date FIGÉE (30/11/2026 10 h), fait un
+   parcours type (exemple, « Pourquoi ? », modifier, réglages, assistant,
+   onglet Agenda, suivi du cycle, « C'est fait », « Pas maintenant ») et
+   enregistre le HTML de la page après chaque étape. Il compare avec
+   tests/instantanes/ecran.json : si l'affichage a changé, il le dit.
+   Changement VOULU ? Relancer avec MAJ_INSTANTANES=1, relire la différence.
+   ===================================================================== */
+const fs = require('fs');
+const path = require('path');
+let playwright;
+try { playwright = require('playwright'); } catch (e) { playwright = require('/opt/npm-tools/node_modules/playwright'); }
+
+const FICHIER = path.join(__dirname, 'instantanes', 'ecran.json');
+const MAINTENANT = new Date('2026-11-30T10:00:00+01:00');
+
+// Les mêmes « hasards » à chaque lancement (identifiants des tâches…).
+function hasardFixe() {
+  let graine = 42;
+  Math.random = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
+}
+
+async function parcours(page) {
+  const etapes = [];
+  const noter = async (nom) => {
+    const html = await page.evaluate(() => document.body.innerHTML.replace(/\s+/g, ' '));
+    etapes.push({ etape: nom, html });
+  };
+  const clic = async (selecteur) => { await page.click(selecteur); await page.clock.runFor(50); };
+
+  await noter('démarrage (vide)');
+  await clic('[data-action="exemple"]'); await noter('exemple chargé');
+  await clic('#maintenant [data-action="modifier"], #liste [data-action="modifier"]'); await noter('formulaire modifier');
+  await clic('#bouton-annuler');
+  await clic('#bouton-ajouter'); await noter('formulaire nouvelle tâche');
+  await page.fill('#champ-titre', 'Appeler le garage');
+  await clic('#formulaire-tache button[type="submit"], #formulaire-tache [value="ok"], #bouton-enregistrer'); await noter('tâche ajoutée');
+  await clic('#liste [data-action="raisons"]'); await noter('pourquoi ce rang');
+  await clic('#bouton-ajouter-recurrent'); await noter('assistant');
+  await clic('[data-modele]'); await noter('assistant modèle 1');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#bouton-reglages'); await noter('réglages');
+  await clic('#bouton-activer-cycle'); await noter('activation du cycle');
+  await page.fill('#champ-cycle-debut', '2026-11-20');
+  await page.check('#champ-cycle-accord');
+  await clic('#formulaire-cycle button[type="submit"]'); await noter('cycle activé');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#onglet-agenda'); await noter('agenda mois');
+  await clic('[data-vue="semaine"], [data-mode="semaine"]'); await noter('agenda semaine');
+  await clic('#onglet-taches');
+  await clic('#maintenant [data-action="reporter"]'); await noter('pas maintenant');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#maintenant [data-action="faire"]'); await noter("c'est fait");
+  await page.clock.runFor(5000); await noter('après 5 s');
+  return etapes;
+}
+
+(async () => {
+  const navigateur = await playwright.chromium.launch();
+  const page = await navigateur.newPage({ locale: 'fr-FR', timezoneId: 'Europe/Paris', viewport: { width: 400, height: 860 } });
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+  await page.addInitScript(hasardFixe);
+  await page.clock.install({ time: MAINTENANT });
+  await page.clock.pauseAt(MAINTENANT);
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
+  await page.clock.runFor(100);
+  let etapes;
+  try { etapes = await parcours(page); } finally { await navigateur.close(); }
+  if (erreurs.length) { console.error('❌ Erreurs dans la page :\n' + erreurs.join('\n')); process.exitCode = 1; }
+
+  if (process.env.MAJ_INSTANTANES || !fs.existsSync(FICHIER)) {
+    fs.writeFileSync(FICHIER, JSON.stringify(etapes, null, 1) + '\n');
+    console.log('📸 Instantané enregistré (' + etapes.length + ' étapes).');
+    return;
+  }
+  const attendu = JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
+  let differences = 0;
+  attendu.forEach((a, i) => {
+    const r = etapes[i];
+    if (!r || r.html !== a.html) {
+      differences++;
+      const h = r ? r.html : '';
+      let k = 0; while (k < a.html.length && a.html[k] === h[k]) k++;
+      console.error(`❌ Étape « ${a.etape} » différente, vers :\n   avant : …${a.html.slice(Math.max(0, k - 80), k + 120)}…\n   après : …${h.slice(Math.max(0, k - 80), k + 120)}…`);
+    }
+  });
+  if (differences) process.exitCode = 1;
+  else console.log('✅ Écran identique sur les ' + attendu.length + ' étapes.');
+})();
