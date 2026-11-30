@@ -66,7 +66,7 @@ TDA.rappels = (function () {
   // Parcourt les tâches et déclenche les rappels arrivés à l'heure.
   // "prevenir" est la fonction qui montre le texte (app.js : le bandeau).
   // Renvoie true si au moins une tâche a été modifiée (pour sauvegarder).
-  function verifier(taches, maintenant = new Date(), prevenir = () => {}) {
+  function verifierArrives(taches, maintenant = new Date(), prevenir = () => {}) {
     let modifie = false;
     for (const tache of taches) {
       if (tache.faiteLe) continue;
@@ -127,5 +127,5 @@ TDA.rappels = (function () {
     return liste;
   }
 
-  return { verifier, heureDeReference, aVenir, delaiLisible };
+  return { verifierArrives, heureDeReference, aVenir, delaiLisible };
 })();

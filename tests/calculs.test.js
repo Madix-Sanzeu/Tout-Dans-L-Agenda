@@ -183,8 +183,8 @@ test('rappels appli ouverte : le texte est transmis, la tâche notée « déjà 
   const t = { id: 'r', titre: 'Pilule', etiquettes: [], moment: 'partout', creeLe: dans(-5), echeance: null,
     rappel: dans(-0.1), rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
   const u = { ...t, id: 's', titre: 'Dossier', rappel: null, echeance: dans(0.5) };
-  assert.equal(TDA.rappels.verifier([t, u], maintenant, x => textes.push(x)), true);
+  assert.equal(TDA.rappels.verifierArrives([t, u], maintenant, x => textes.push(x)), true);
   assert.deepEqual(textes, ['⏰ Pilule', '🔔 Dans 1 h : Dossier']);
   assert.equal(t.rappelEnvoye, true);
-  assert.equal(TDA.rappels.verifier([t, u], maintenant, x => textes.push(x)), false); // rien deux fois
+  assert.equal(TDA.rappels.verifierArrives([t, u], maintenant, x => textes.push(x)), false); // rien deux fois
 });

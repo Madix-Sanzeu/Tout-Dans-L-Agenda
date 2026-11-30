@@ -40,7 +40,7 @@ TDA.ecranSauvegarde = (function () {
 
   // Bouton "Sauvegarder" : on ouvre le menu "Partager" d'Android, la
   // personne envoie le fichier vers Drive, ses e-mails, WhatsApp…
-  async function exporter() {
+  async function sauvegarderDansFichier() {
     const texte = JSON.stringify(TDA.stockage.exporter(), null, 2);
     const nom = 'tda-sauvegarde-' + new Date().toISOString().slice(0, 10);
 
@@ -76,7 +76,7 @@ TDA.ecranSauvegarde = (function () {
   }
 
   // Bouton "Restaurer" : on relit un fichier de sauvegarde.
-  function importer(evenement) {
+  function restaurerDepuisFichier(evenement) {
     const fichier = evenement.target.files[0];
     evenement.target.value = ''; // pour pouvoir choisir 2 fois le même fichier
     if (!fichier) return;
@@ -120,14 +120,14 @@ TDA.ecranSauvegarde = (function () {
     if (joursDepuis(TDA.stockage.lireDernierRappelSauvegarde()) === 0) return;
     TDA.stockage.noterRappelSauvegarde();
     // Ton choisi avec Learnhavior : tutoiement, doux, sans culpabiliser.
-    afficherBandeau('Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾', 'Sauvegarder', exporter);
+    afficherBandeau('Pense à sauvegarder tes tâches si tu as 2 min devant toi 💾', 'Sauvegarder', sauvegarderDansFichier);
   }
 
   // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
   function brancher() {
-    $('bouton-exporter').addEventListener('click', exporter);
-    $('champ-importer').addEventListener('change', importer);
+    $('bouton-exporter').addEventListener('click', sauvegarderDansFichier);
+    $('champ-importer').addEventListener('change', restaurerDepuisFichier);
   }
 
-  return { afficherEtatSauvegarde, brancher, exporter, importer, proposerSauvegarde };
+  return { afficherEtatSauvegarde, brancher, sauvegarderDansFichier, restaurerDepuisFichier, proposerSauvegarde };
 })();

@@ -50,7 +50,7 @@ TDA.app = (function () {
   // Exécuté régulièrement : rappels + changement de moment de vie.
   function tic() {
     const rattrape = TDA.ecranListe.rattraperRecurrentes();
-    const sonne = TDA.rappels.verifier(etat.taches, new Date(), texte => afficherBandeau(texte));
+    const sonne = TDA.rappels.verifierArrives(etat.taches, new Date(), texte => afficherBandeau(texte));
     if (rattrape) TDA.natif.planifier(etat.taches);   // nouvelles dates → reprogrammées
     if (rattrape || sonne) TDA.stockage.ecrireTaches(etat.taches);
     TDA.ecranListe.afficher();
