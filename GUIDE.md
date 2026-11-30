@@ -237,7 +237,7 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 | Fichier | Rôle |
 |---|---|
 | `MainActivity.java` | L'écran principal : déclare nos deux outils pour que le JavaScript puisse les appeler |
-| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 3 × 3 : nom de l'appli + **nombre** de tâches à faire maintenant + **agenda d'aujourd'hui et de demain** (heures ; titres seulement si l'option « Afficher le nom des tâches sur le widget » est cochée dans ⚙️, sinon « Une tâche »). Le widget retire lui-même les heures passées (redessiné toutes les 30 min). Jamais rien du cycle. Le toucher ouvre l'appli |
+| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 4 × 3 : nom de l'appli + **nombre** de tâches à faire maintenant + **agenda des 3 prochains jours** (une colonne par jour : aujourd'hui, demain, après-demain ; 4 tâches max par jour) (heures ; titres seulement si l'option « Afficher le nom des tâches sur le widget » est cochée dans ⚙️, sinon « Une tâche »). Le widget retire lui-même les heures passées (redessiné toutes les 30 min). Jamais rien du cycle. Le toucher ouvre l'appli |
 | `WidgetPlugin.java` | Reçoit `{ nombre, nom, agenda }` envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()` ; agenda = texte JSON fabriqué par `TDA.agenda.pourWidget()`) |
 | `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte d'Android. Refuse volontairement le code du téléphone |
 

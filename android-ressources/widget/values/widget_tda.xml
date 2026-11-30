@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Tes tâches d\'aujourd\'hui et de demain (titres masqués par défaut)</string>
+    <string name="widget_description">Tes tâches des 3 prochains jours (titres masqués par défaut)</string>
 </resources>

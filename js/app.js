@@ -251,7 +251,7 @@ TDA.app = (function () {
     }
 
     // c bis) Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches
-    //    du moment en cours + l'agenda d'aujourd'hui et de demain. Les titres
+    //    du moment en cours + l'agenda des 3 prochains jours. Les titres
     //    seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
     const nombreMaintenant = aFaire.filter(t => actifs.includes(t.moment) && !TDA.priorite.estReportee(t, maintenant)).length;
     TDA.natif.majWidget(nombreMaintenant, TDA.agenda.pourWidget(etat.taches, Boolean(etat.reglages.widgetTitres), maintenant));

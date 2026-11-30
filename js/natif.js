@@ -181,7 +181,7 @@ TDA.natif = (function () {
 
   /* ---------- Le widget d'écran d'accueil ----------
      On lui donne le NOMBRE de tâches à faire maintenant et l'AGENDA
-     d'aujourd'hui et de demain (voir agenda.js, pourWidget) : des heures,
+     des 3 prochains jours (voir agenda.js, pourWidget) : des heures,
      et les titres seulement si la personne l'a choisi dans ⚙️.
      L'agenda part en texte JSON : [{ quand: millisecondes, titre: '…' ou null }].
      Le widget (Java) retire lui-même les heures passées. */

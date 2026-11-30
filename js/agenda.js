@@ -61,19 +61,18 @@ TDA.agenda = (function () {
     return parJour;
   }
 
-  /* ---------- 3. Le widget : aujourd'hui et demain ----------
-     [{ quand: nombre de millisecondes, titre: '…' ou null }], au plus
-     AGENDA.WIDGET_MAX_LIGNES. Les titres ne sont donnés QUE si la personne
-     l'a choisi dans les réglages. Jamais rien du cycle. */
+  /* ---------- 3. Le widget : les 3 prochains jours ----------
+     [{ quand: nombre de millisecondes, titre: '…' ou null }] : les tâches
+     d'aujourd'hui (à venir) et des jours suivants (AGENDA.WIDGET_JOURS),
+     au plus AGENDA.WIDGET_MAX_PAR_JOUR par jour. Les titres ne sont donnés
+     QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle. */
   function pourWidget(taches, afficherTitres, maintenant = new Date()) {
     const fin = new Date(maintenant);
-    fin.setDate(fin.getDate() + 1);
+    fin.setDate(fin.getDate() + TDA.config.AGENDA.WIDGET_JOURS - 1);
     fin.setHours(23, 59, 59, 999);
     const parJour = elements(taches, maintenant, fin);
     return Object.keys(parJour).sort()
-      .flatMap(j => parJour[j])
-      .filter(e => !e.fait)
-      .slice(0, TDA.config.AGENDA.WIDGET_MAX_LIGNES)
+      .flatMap(j => parJour[j].filter(e => !e.fait).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
       .map(e => ({ quand: e.quand.getTime(), titre: afficherTitres ? e.tache.titre.slice(0, 60) : null }));
   }
 

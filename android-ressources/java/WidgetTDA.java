@@ -3,7 +3,7 @@ package io.github.madixsanzeu.tda;
 // =====================================================================
 // WidgetTDA — le widget d'écran d'accueil (3 cases × 2, redimensionnable).
 // Il affiche le nom de l'appli, le NOMBRE de tâches à faire maintenant et
-// l'AGENDA d'aujourd'hui et de demain (heures ; titres seulement si la
+// l'AGENDA des 3 prochains jours, un jour par colonne (heures ; titres seulement si la
 // personne l'a choisi dans les réglages de l'appli). Le toucher ouvre l'appli.
 // Rien du suivi du cycle n'est jamais envoyé au widget.
 //
@@ -43,42 +43,51 @@ public class WidgetTDA extends AppWidgetProvider {
         return nombre + " tâches à faire maintenant";
     }
 
-    // L'agenda : "Aujourd'hui" puis "Demain", une ligne par tâche ("14:30  Titre").
+    // L'agenda : une colonne par jour (0 = aujourd'hui, 1 = demain, 2 = après-demain),
+    // une tâche par ligne ("14:30" puis le titre en dessous, s'il est affiché).
     // Les heures déjà passées sont retirées ici : comme Android redessine le
     // widget toutes les 30 min, il reste à jour même sans ouvrir l'appli.
-    static String agenda(String json) {
+    static String colonne(String json, int jour) {
         StringBuilder texte = new StringBuilder();
         try {
             JSONArray liste = new JSONArray(json == null ? "[]" : json);
             long maintenant = System.currentTimeMillis();
-            Calendar finAujourdhui = Calendar.getInstance();
-            finAujourdhui.set(Calendar.HOUR_OF_DAY, 23);
-            finAujourdhui.set(Calendar.MINUTE, 59);
-            finAujourdhui.set(Calendar.SECOND, 59);
-            long limiteAujourdhui = finAujourdhui.getTimeInMillis();
-            long limiteDemain = limiteAujourdhui + 24L * 60 * 60 * 1000;
-            String section = "";
+            Calendar debut = debutDuJour(jour);
+            Calendar fin = debutDuJour(jour + 1);
             for (int i = 0; i < liste.length(); i++) {
                 JSONObject element = liste.getJSONObject(i);
                 long quand = element.getLong("quand");
-                if (quand < maintenant || quand > limiteDemain) continue;
-                String jour = quand <= limiteAujourdhui ? "Aujourd'hui" : "Demain";
-                if (!jour.equals(section)) {
-                    if (texte.length() > 0) texte.append("\n");
-                    texte.append(jour).append(" :");
-                    section = jour;
-                }
+                if (quand < maintenant || quand < debut.getTimeInMillis() || quand >= fin.getTimeInMillis()) continue;
                 Calendar c = Calendar.getInstance();
                 c.setTimeInMillis(quand);
-                String titre = element.isNull("titre") ? "Une tâche" : element.optString("titre", "Une tâche");
-                texte.append("\n")
-                     .append(String.format(Locale.FRANCE, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)))
-                     .append("  ").append(titre);
+                if (texte.length() > 0) texte.append("\n");
+                texte.append(String.format(Locale.FRANCE, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)));
+                if (!element.isNull("titre")) texte.append("\n").append(element.optString("titre", ""));
             }
         } catch (Exception e) {
             return "";
         }
-        return texte.length() == 0 ? "Rien de prévu aujourd'hui ni demain" : texte.toString();
+        return texte.length() == 0 ? "—" : texte.toString();
+    }
+
+    // Minuit du jour "jour" (0 = aujourd'hui)
+    static Calendar debutDuJour(int jour) {
+        Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.DAY_OF_MONTH, jour);
+        return c;
+    }
+
+    // L'en-tête d'une colonne : "Aujourd'hui", "Demain", puis "mer. 2"
+    static String entete(int jour) {
+        if (jour == 0) return "Aujourd'hui";
+        if (jour == 1) return "Demain";
+        Calendar c = debutDuJour(jour);
+        String[] noms = { "dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam." };
+        return noms[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + c.get(Calendar.DAY_OF_MONTH);
     }
 
     static void dessiner(Context contexte, AppWidgetManager gestionnaire, int id) {
@@ -90,7 +99,12 @@ public class WidgetTDA extends AppWidgetProvider {
         RemoteViews vue = new RemoteViews(contexte.getPackageName(), R.layout.widget_tda);
         vue.setTextViewText(R.id.widget_nom, nom);
         vue.setTextViewText(R.id.widget_texte, texte(nombre));
-        vue.setTextViewText(R.id.widget_agenda, nombre < 0 ? "" : agenda(json));
+        int[] entetes = { R.id.widget_jour0, R.id.widget_jour1, R.id.widget_jour2 };
+        int[] colonnes = { R.id.widget_colonne0, R.id.widget_colonne1, R.id.widget_colonne2 };
+        for (int jour = 0; jour < 3; jour++) {
+            vue.setTextViewText(entetes[jour], entete(jour));
+            vue.setTextViewText(colonnes[jour], nombre < 0 ? "" : colonne(json, jour));
+        }
 
         // Toucher le widget = ouvrir l'appli
         Intent ouvrir = contexte.getPackageManager().getLaunchIntentForPackage(contexte.getPackageName());
