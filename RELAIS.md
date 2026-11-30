@@ -7,7 +7,7 @@ _Claude : au début de chaque session, vérifier si le PC est joignable ; si oui
 - [ ] **AVANT le point suivant** : si quelqu'un (toi, les psychologues, des testeurs) a encore des tâches dans l'ancienne version web, lui demander de faire ⚙️ → 💾 Sauvegarder depuis cette version, puis 📂 Restaurer dans l'APK. Après le réglage ci-dessous, l'ancienne version web ne s'ouvre plus.
 - [ ] **GitHub Pages** : dépôt → Settings → Pages → Build and deployment → Source : **« GitHub Actions »** (sinon GitHub publie encore tout le dépôt, appli comprise). Puis vérifier que <https://madix-sanzeu.github.io/Tout-Dans-L-Agenda/> affiche « la version web n'existe plus ».
 - [ ] **Installer l'APK tda-v35** (chantier 🧹) et faire un tour rapide : liste, ajout, C'est fait, Pas maintenant, assistant, Agenda, réglages, widget, verrou ; version « tda-v35 » en bas. Rien ne doit avoir changé.
-- [ ] **Contrôle mensuel du code** : 1er lundi du mois, dire à Claude « Fais le contrôle mensuel du code (AGENTS.md) ».
+- ℹ️ **Contrôle mensuel du code : automatique** (tâche programmée « Contrôle mensuel du code TDA », le 1er de chaque mois vers 10 h 45, premier passage le 01/12). Résumé envoyé sur le téléphone ; rien à faire sauf si ⚠️.
 - [x] ~~Tester l'APK tda-v33~~ ✅ 30/11 : rappels, sauvegarde, widget, verrou, version OK. Seul défaut : le bouton « Réactiver les rappels » ne faisait rien après un refus → corrigé en **tda-v34**.
 - [x] ~~Tester tda-v34~~ ✅ 30/11 (18 h 45) : le bouton « Réactiver les rappels » ouvre bien les réglages de notifications, validé par Max.
 
