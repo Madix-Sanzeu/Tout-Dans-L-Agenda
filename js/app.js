@@ -27,7 +27,7 @@ window.TDA = window.TDA || {};
 TDA.app = (function () {
 
   // Le socle commun (état, raccourcis, petits outils d'affichage) : voir ecran-commun.js
-  const { $, afficherBandeau, etat, sauverEtAfficher } = TDA.ecran;
+  const { $, afficherBandeau, etat } = TDA.ecran;
 
 
   /* ------------------------------------------------------------------

@@ -34,6 +34,7 @@ TDA - Tout Dans lAgenda/
 ├── css/style.css     Toute l'apparence (couleurs, tailles, mode sombre)
 ├── js/
 │   ├── config.js     ⭐ LES RÉGLAGES : étiquettes, poids, moments, lien de don
+│   ├── outils.js     Petits outils communs : durées en ms, protéger un texte, jours « AAAA-MM-JJ »
 │   ├── stockage.js   Enregistrer / relire les données sur l'appareil
 │   ├── moments.js    Savoir quel moment de vie est en cours
 │   ├── priorite.js   ⭐ LE CALCUL DU SCORE et le tri des tâches
@@ -44,7 +45,18 @@ TDA - Tout Dans lAgenda/
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
 │   ├── natif.js      Tout ce qui parle à Android : rappels programmés, sauvegarde, widget, empreinte
 │   ├── verrou.js     Le verrouillage par code (et empreinte en option)
-│   └── app.js        Le chef d'orchestre : affichage et clics
+│   │   — Ci-dessus : les CALCULS (sans écran). Ci-dessous : l'ÉCRAN et les clics —
+│   ├── ecran-commun.js     L'état (données en mémoire), raccourcis, bandeau, dates lisibles, sauverEtAfficher()
+│   ├── ecran-liste.js      L'onglet Tâches : afficher(), C'est fait, Pas maintenant, étapes, récurrentes
+│   ├── ecran-formulaire.js Ajouter / modifier une tâche (rappel, répétition, étapes)
+│   ├── ecran-assistant.js  L'assistant « 🔁 Rappel récurrent »
+│   ├── ecran-agenda.js     L'onglet Agenda et le suivi du cycle (écran)
+│   ├── ecran-reglages.js   ⚙️ Moments de vie, état des rappels, verrouillage, widget
+│   ├── ecran-sauvegarde.js Sauvegarder / restaurer (fichier)
+│   ├── exemples.js         Les tâches d'exemple (« 👀 Voir un exemple »)
+│   └── app.js        Le chef d'orchestre : démarrage, branchement des écrans, vérification régulière (tic)
+├── tests/            Les tests automatiques (voir section 10 bis)
+├── eslint.config.js  Le vérificateur automatique du code (ESLint)
 ├── aide.html, confidentialite.html, mentions-legales.html   Pages d'information (aussi dans l'appli)
 ├── pages/            Le site public : accueil + nettoyage de l'ancienne version web (voir DEPLOIEMENT.md)
 ├── DEPLOIEMENT.md    Comment GitHub fabrique l'APK et publie le site public
@@ -53,20 +65,25 @@ TDA - Tout Dans lAgenda/
 │   android-ressources/widget/  Apparence du widget d'écran d'accueil
 ├── .github/workflows/android.yml   GitHub fabrique l'APK tout seul à chaque modification
 ├── .github/workflows/pages.yml     GitHub publie le site public (pages fixes)
+├── .github/workflows/verification.yml   GitHub vérifie le code (ESLint + tests) à chaque envoi et chaque lundi
 ├── icone.svg         L'icône (le τ dans son galet pêche)
 ├── logo/             Le logo en grand (image d'origine et version sans fond)
 ├── GUIDE.md          Ce guide
 ├── RELAIS.md         Où on en est, et la suite
-└── CLAUDE.md         Règles du projet (pour travailler avec Claude)
+├── AGENTS.md         Règles du projet, commandes, pièges connus, procédure de vérification (pour un humain comme pour une IA)
+└── CLAUDE.md         Renvoie vers AGENTS.md (pour Claude)
 ```
 
 **Principe d'organisation :** chaque fichier JavaScript fait **une seule chose**. Ils sont chargés dans un ordre précis (en bas de `index.html`), car chacun utilise les précédents :
 
 ```
-config → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → app
+config → outils → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou
+       → ecran-commun → ecran-liste → ecran-formulaire → ecran-assistant → ecran-agenda → ecran-reglages → ecran-sauvegarde → exemples → app
 ```
 
-Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, etc. Ça évite les conflits de noms.
+Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, `TDA.ecranListe`, etc. Ça évite les conflits de noms. Un fichier « ecran-… » appelle une fonction d'un autre écran par son tiroir (`TDA.ecranAgenda.afficherAgenda()`), et prend le socle commun en haut du fichier (`const { etat, $, … } = TDA.ecran;`).
+
+**Deux familles de fichiers :** les fichiers de **calcul** (priorite, recurrence, rappels, cycle, agenda…) ne touchent jamais l'écran : on peut les tester tout seuls. Les fichiers **« ecran-… »** dessinent et réagissent aux clics ; chacun branche ses propres boutons dans sa fonction `brancher()`.
 
 ---
 
@@ -74,11 +91,11 @@ Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `T
 
 C'est le meilleur moyen de comprendre le code. Suivons un clic :
 
-1. **Le bouton existe dans la page.** Il a été fabriqué par la fonction `afficher()` de `app.js` avec deux attributs : `data-action="faire"` et `data-id="lq3k9x-a8f2c"` (l'identifiant de la tâche).
-2. **Quelqu'un « écoute ».** Au démarrage, `brancherEvenements()` a dit : « quand on clique n'importe où dans la zone `maintenant`, appelle `surClicListe` ».
+1. **Le bouton existe dans la page.** Il a été fabriqué par la fonction `afficher()` de `ecran-liste.js` avec deux attributs : `data-action="faire"` et `data-id="lq3k9x-a8f2c"` (l'identifiant de la tâche).
+2. **Quelqu'un « écoute ».** Au démarrage, `brancher()` (dans `ecran-liste.js`, appelée par `app.js`) a dit : « quand on clique n'importe où dans la zone `maintenant`, appelle `surClicListe` ».
 3. **`surClicListe` lit les attributs** : action = `faire`, id = `lq3k9x-a8f2c`. Il appelle donc `faire(id)`.
 4. **`faire(id)` modifie les données** : il retrouve la tâche et remplit `faiteLe` avec la date du moment.
-5. **`sauverEtAfficher()`** enregistre la liste (via `stockage.js`) puis appelle `afficher()`.
+5. **`sauverEtAfficher()`** (dans `ecran-commun.js`) enregistre la liste (via `stockage.js`) puis appelle `afficher()`.
 6. **`afficher()` redessine tout l'écran** à partir des données : la tâche faite disparaît de la liste et apparaît dans « Faites aujourd'hui ».
 7. Un bandeau « Bravo, une de moins ! » s'affiche, avec un bouton **Annuler** qui appelle `defaire(id)`.
 
@@ -116,7 +133,7 @@ Dans l'appli, le bouton « Pourquoi ? » d'une tâche affiche ce détail.
 
 **Autres règles de l'article reprises dans l'appli :**
 - **« Nouveau » est automatique** : une tâche créée depuis moins de 48 h (`NOUVEAU_DUREE_HEURES`).
-- **Le rappel est facultatif** (depuis le 29/11) : « Pas de rappel », « X heure(s) / X jour(s) avant l'échéance » ou « À une date précise » (`lireRappel()` et `majChampsRappel()` dans `app.js` ; le choix est gardé dans `tache.rappelAvant`). Il reste nécessaire pour une tâche qui se répète. « Pas maintenant » reprogramme le rappel à la fin du report.
+- **Le rappel est facultatif** (depuis le 29/11) : « Pas de rappel », « X heure(s) / X jour(s) avant l'échéance » ou « À une date précise » (`lireRappel()` et `majChampsRappel()` dans `ecran-formulaire.js` ; le choix est gardé dans `tache.rappelAvant`). Il reste nécessaire pour une tâche qui se répète. « Pas maintenant » reprogramme le rappel à la fin du report.
 - **La durée est affichée avec un tiers de marge** (`MARGE_DUREE`).
 - **Découper en étapes** : une zone « une étape par ligne », cochables sur la carte « Maintenant ». L'appli suggère de découper toute tâche d'une heure ou plus.
 - **Un verbe d'action** : c'est rappelé dans le formulaire.
@@ -150,7 +167,7 @@ Il y a deux mécanismes complémentaires. **Rien ne sort du téléphone : aucun 
 
 **b) Appli ouverte (`js/rappels.js`).** Toutes les 30 secondes, l'appli vérifie si un rappel est arrivé à l'heure : elle note la tâche « déjà rappelée » et affiche un bandeau dans l'appli.
 
-**Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `app.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`). Si la personne a déjà refusé, Android ne repose plus la question : le bouton ouvre alors directement la page « Notifications » de TDA dans les réglages du téléphone (outil Java `ReglagesPlugin.java`) ; au retour, l'appli revérifie toute seule.
+**Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `ecran-reglages.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`). Si la personne a déjà refusé, Android ne repose plus la question : le bouton ouvre alors directement la page « Notifications » de TDA dans les réglages du téléphone (outil Java `ReglagesPlugin.java`) ; au retour, l'appli revérifie toute seule.
 
 **Vérifier que ça marche.** Dans ⚙️, la ligne « Dernière vérification » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » programme une notification dans 10 secondes : ferme l'appli pour vérifier qu'elle arrive.
 
@@ -162,7 +179,7 @@ Il y a deux mécanismes complémentaires. **Rien ne sort du téléphone : aucun 
 
 | Modèle | Questions | Ce qui est créé |
 |---|---|---|
-| 🎂 Anniversaire | De qui, date de naissance, afficher l'âge (si l'année est connue), heure, rappel X jours avant pour le cadeau | 1 tâche par an, plus « Trouver un cadeau » X jours avant (avec ses étapes). Si l'année est connue, l'âge s'affiche dans le titre, par exemple « (37 ans) », et se met à jour chaque année (`majAge()` dans `app.js`, grâce au champ `anneeNaissance`) |
+| 🎂 Anniversaire | De qui, date de naissance, afficher l'âge (si l'année est connue), heure, rappel X jours avant pour le cadeau | 1 tâche par an, plus « Trouver un cadeau » X jours avant (avec ses étapes). Si l'année est connue, l'âge s'affiche dans le titre, par exemple « (37 ans) », et se met à jour chaque année (`majAge()` dans `ecran-liste.js`, grâce au champ `anneeNaissance`) |
 | 💊 Médicament | Nom, combien de fois par jour et à quelles heures, tous les jours, certains jours ou tous les N jours, à partir de quand, pendant combien de temps (pas d'arrêt / N jours / jusqu'au…) | 1 tâche par prise |
 | 🧾 Facture ou paiement | Quoi, prochaine échéance, mois / 3 mois / an, prévenir X jours avant | 1 tâche, avec l'échéance comme date limite |
 | 📄 Renouvellement | Quoi, date limite, tous les N mois ou ans, prévenir X jours avant | idem |
@@ -184,7 +201,7 @@ Les tâches créées ensemble (les prises d'un médicament, l'anniversaire et so
 
 L'**ancre** est la première date. Toutes les dates suivantes sont calculées à partir d'elle, et non en ajoutant un jour à la date précédente. Ainsi l'heure ne glisse pas au changement d'heure, et un anniversaire le 29 février tombe le 28 février les années non bissextiles. **fin** est la dernière date incluse ; `null` signifie « pas d'arrêt prévu ».
 
-**Quand on coche « C'est fait »** (`faireRecurrente()` dans `app.js`) : une copie est rangée dans « Faites aujourd'hui » (l'historique, qu'on peut annuler), et la tâche passe à sa prochaine date. S'il n'y a plus de date (fin du traitement), la tâche est simplement terminée.
+**Quand on coche « C'est fait »** (`faireRecurrente()` dans `ecran-liste.js`) : une copie est rangée dans « Faites aujourd'hui » (l'historique, qu'on peut annuler), et la tâche passe à sa prochaine date. S'il n'y a plus de date (fin du traitement), la tâche est simplement terminée.
 
 **Pour ne pas encombrer la liste**, une tâche récurrente n'apparaît que 30 min avant son rappel (`RECURRENCE.AFFICHER_AVANT_MINUTES`). Le reste du temps, elle attend dans « 🔁 Récurrentes à venir ». Une occurrence oubliée est rattrapée : la tâche passe à la date la plus récente (`rattraperRecurrentes()`).
 
@@ -278,7 +295,7 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 | Changer une couleur générale | `css/style.css` | Variables au début du fichier (`--principal`, `--fond`…) |
 | Changer le logo / l'icône | `logo/` | Le logo est une **image** (`logo/logo-tda-original.png` = modèle exact ; `logo/logo-tda.png` = même image sans le fond blanc). Pour le changer : remplacer cette image, puis refaire `icone.svg` (l'image y est glissée) et, pour Android, les images de `android-ressources/icones/` (5 tailles ; dans `ic_launcher_foreground.png`, le téléphone n'affiche que les 2/3 du milieu et peut rogner en rond : le galet doit tenir dans ce cercle) ; puis augmenter `VERSION` dans `js/config.js`. Le plus simple : demander à Claude |
 | **Changer le nom de l'appli** | plusieurs fichiers | 1) `js/config.js` → `NOM` ; 2) `capacitor.config.json` → `appName` (nom sous l'icône Android) ; 3) les titres des pages HTML, y compris `pages/index.html` (chercher « Tout Dans l'Agenda » avec `Ctrl + Maj + F` dans VS Code) ; 4) `android-ressources/widget/values/widget_tda.xml` si le nom y figure. Ne **jamais** changer `appId` dans `capacitor.config.json` |
-| Changer un texte affiché | `index.html` ou `js/app.js` | Chercher le texte (`Ctrl + F`) et le remplacer |
+| Changer un texte affiché | `index.html` ou le fichier `js/ecran-…` de l'écran concerné | Chercher le texte (`Ctrl + F`) et le remplacer |
 | Publier une nouvelle version | `js/config.js` | Augmenter `VERSION` (`tda-v33` → `tda-v34`). Le numéro s'affiche en bas de l'appli avec celui de l'APK (« Version 1.27 · tda-v33 ») : c'est le moyen de vérifier qu'un téléphone est à jour |
 
 ⚠️ Ne change jamais l'`id` d'une étiquette ou d'un moment déjà utilisé : les tâches existantes y font référence. Change seulement le `nom`.
@@ -296,6 +313,20 @@ Un éditeur gratuit comme **Visual Studio Code** colore le code et signale beauc
 
 ---
 
+## 10 bis. Les tests et la vérification automatique
+
+Le code est protégé par un **filet de sécurité** : on peut le réorganiser sans risquer de changer ce que fait l'appli.
+
+- **`tests/calculs.test.js`** : des cas vérifiés à la main (31 du mois, 29 février, changement d'heure, rappels 1 h / 15 min avant, ordre des priorités…) et un **instantané** de centaines de calculs (`tests/instantanes/calculs.json`). Si un résultat change, le test échoue.
+- **`tests/ecran.js`** : ouvre l'appli dans Chrome **sans écran**, à une date figée, fait un parcours type (exemple, formulaire, assistant, réglages, cycle, agenda, C'est fait, sauvegarde…) et compare le HTML de la page à chaque étape avec `tests/instantanes/ecran.json`.
+- **ESLint** (`eslint.config.js`) relit le code : erreurs probables (variable inutilisée, nom mal tapé) et avertissements (fonction trop longue ou trop compliquée).
+
+**Qui les lance ?** GitHub, tout seul, à chaque envoi et chaque lundi matin (`.github/workflows/verification.yml`). Résultat dans l'onglet **Actions** du dépôt : ✅ ou ❌ (GitHub envoie un e-mail en cas de ❌).
+
+**Un changement VOULU de l'écran ou d'un calcul** (nouvelle fonction, texte modifié) fait échouer l'instantané : c'est normal. On relance avec `MAJ_INSTANTANES=1` pour réenregistrer, et on **relit la différence** avant de l'envoyer (voir `AGENTS.md`).
+
+---
+
 ## 11. Petit glossaire
 
 - **Fonction** : un bloc de code qui porte un nom et qu'on peut appeler (`faire(id)`).
@@ -306,3 +337,6 @@ Un éditeur gratuit comme **Visual Studio Code** colore le code et signale beauc
 - **localStorage** : le petit espace de stockage du navigateur.
 - **Capacitor** : l'outil qui emballe nos fichiers HTML/CSS/JS dans une vraie appli Android (et plus tard iPhone).
 - **JSON** : le format texte utilisé pour enregistrer les données.
+- **Test automatique** : un petit programme qui vérifie qu'une fonction donne le résultat attendu.
+- **Instantané** (snapshot) : une photo des résultats, enregistrée, à laquelle on compare les suivants.
+- **Remanier** (refactoring) : réorganiser le code sans changer ce qu'il fait.

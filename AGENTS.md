@@ -1,0 +1,70 @@
+# AGENTS.md — Tout Dans l'Agenda (TDA)
+
+Mode d'emploi du dépôt pour **un humain comme pour une IA**. Court exprès : le fonctionnement détaillé est dans `GUIDE.md`, l'avancement dans `RELAIS.md`, la fabrication de l'APK dans `DEPLOIEMENT.md`.
+
+Appli de tâches pour téléphone (Android ; iPhone plus tard), conçue avec Learnhavior (3 psychologues). Le porteur du projet débute en code : il doit pouvoir **lire et modifier seul**.
+
+## Commandes
+
+| But | Commande | Où |
+|---|---|---|
+| Essayer l'appli | ouvrir `index.html` dans Chrome (double-clic) | PC |
+| Tests des calculs | `node --test tests/*.test.js` (Node 20+, rien à installer) | PC ou session Claude |
+| Instantané de l'écran | `npm install --no-save playwright && npx playwright install chromium`, puis `node tests/ecran.js` | idem |
+| Vérificateur (ESLint) | `npm install --no-save eslint@9 @eslint/js@9 globals@15 && npx eslint .` | idem |
+| Changement voulu de calcul / d'écran | relancer avec `MAJ_INSTANTANES=1` devant, puis **relire la différence** (`git diff tests/instantanes`) | idem |
+| Tout vérifier sans rien installer | GitHub → Actions → « Vérification du code » → Run workflow | GitHub |
+| Fabriquer l'APK | automatique à chaque envoi sur `main` (`android.yml`) | GitHub |
+
+Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichiers de test).
+
+## Règles qu'on ne devine pas
+
+- **Tout reste sur le téléphone** : aucun serveur, aucun compte, aucun outil de statistiques ni de rapport de plantage, aucune publicité (exemption domestique RGPD, voir `RELAIS.md`). Plus de version web de l'appli.
+- HTML/CSS/JavaScript « nus », sans framework ni compilation, emballés par Capacitor. **Scripts classiques** (pas de modules ES) : `index.html` doit s'ouvrir par double-clic. Leur **ordre** en bas de `index.html` compte.
+- Tout est rangé dans le tiroir global `TDA` (`TDA.config`, `TDA.ecranListe`…). Un nouveau fichier JS = l'ajouter dans `index.html` (et dans `tests/charger.js` si c'est un fichier de calcul).
+- Après tout changement de l'appli : augmenter `VERSION` dans `js/config.js` (affichée en bas de l'appli).
+- Le nom de l'appli est provisoire : jamais en dur dans le JS (`TDA.config.NOM`). Ne **jamais** changer `appId` (`capacitor.config.json`) ni la clé de signature.
+- Tutoiement dans l'appli (ton pro et amical) ; aucune mention de TDA/TDAH ni de pathologie visible (chantier en cours) ; jamais d'orange ni de jaune dans les nouvelles couleurs.
+- Plan en 5 points avant les gros changements ; une étape = une session ; `RELAIS.md` à jour à la fin de chaque session.
+
+## Règles d'écriture du code
+
+1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
+2. **Les données d'abord, l'écran ensuite** : on modifie `etat`, puis `sauverEtAfficher()` ; jamais de modification de l'écran « à la main ».
+3. **Le stockage passe uniquement par `js/stockage.js`** ; tout ce qui parle à Android, uniquement par `js/natif.js` (l'appli doit marcher sans lui dans un navigateur).
+4. **Tout ce qui se règle est dans `js/config.js`** (délais, seuils, textes répétés, couleurs). Les couleurs passent au CSS par une variable (`style="--c:…"`), le reste de l'apparence est dans `css/style.css`.
+5. **Pas de doublon** : un petit outil utile à plusieurs fichiers va dans `js/outils.js` (calcul) ou `js/ecran-commun.js` (écran).
+6. **Fonctions courtes** (≈ 40 lignes max, une seule chose) et **noms français explicites** (`sauverEtAfficher`, `restaurerDepuisFichier`).
+7. **Commentaires qui expliquent le pourquoi**, en français, pédagogiques.
+8. **On ne remanie pas sans filet** : tests verts avant ET après, un commit par petite étape.
+
+## Pièges connus
+
+- **Widget sur Xiaomi (MIUI)** : le lanceur ignore `targetCellWidth` et se fie à `minWidth` ; après un changement de taille, il garde l'ancienne **jusqu'au redémarrage du téléphone**.
+- **Signature de l'APK** : empreinte SHA-256 `73b12cf5…2e98ea` dans le journal de `android.yml` ; une autre empreinte = ne pas distribuer (voir `DEPLOIEMENT.md`).
+- Un envoi qui ne touche que la doc, `tests/` ou `pages/` ne refabrique pas l'APK (`paths-ignore` dans `android.yml`).
+- `tests/ecran.js` fige l'heure (30/11/2026 10 h) et le hasard : un écran qui dépend de l'heure réelle ou de `Math.random` ailleurs que dans `nouvelId` cassera l'instantané.
+- `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
+
+## Procédure de vérification régulière du bon état du code
+
+**1. Automatique — chaque envoi et chaque lundi matin** (`.github/workflows/verification.yml`)
+ESLint + tests des calculs + instantané de l'écran. En cas de ❌, GitHub envoie un e-mail : ne rien publier avant de l'avoir corrigé.
+
+**2. À la fin de chaque chantier (avant la nouvelle APK)**
+- [ ] « Vérification du code » ✅ sur le dernier envoi.
+- [ ] Instantanés réenregistrés seulement pour un changement **voulu**, différence relue.
+- [ ] `VERSION` augmentée ; nouvelle APK testée sur le Xiaomi.
+- [ ] `GUIDE.md` (carte des fichiers), `AGENTS.md`, `RELAIS.md` à jour.
+
+**3. Contrôle mensuel (≈ 15 min, le 1er lundi du mois)** — dire à Claude : « Fais le contrôle mensuel du code (AGENTS.md) ».
+- [ ] Le passage du lundi est ✅ (sinon : Actions → Run workflow, puis corriger).
+- [ ] **Avertissements ESLint** : pas plus que la référence (**4 au 30/11/2026** : complexité de `htmlChamp`, `htmlMeta`, `phaseDuJour`, `suivanteSansFin`, acceptée car ce sont des listes de cas simples couvertes par les tests). Tout nouvel avertissement : découper la fonction.
+- [ ] **Tailles** : aucun fichier JS au-delà de 500 lignes, aucune fonction au-delà de 60 (ESLint le signale).
+- [ ] **Nombres en dur et doublons** apparus depuis le mois dernier → `config.js` ou `outils.js`.
+- [ ] **Code mort** : fonctions qui ne servent plus (ESLint signale les variables inutilisées ; vérifier aussi les fonctions exportées).
+- [ ] **Docs** : la carte des fichiers de `GUIDE.md` correspond aux fichiers réels ; `RELAIS.md` à jour.
+- [ ] **Outils** : avertissements « deprecated » dans les journaux GitHub Actions (versions de Node, d'actions, de Capacitor) → noter la mise à jour dans `RELAIS.md`.
+- [ ] **Confidentialité** : aucun appel réseau ajouté dans `js/` (`fetch`, `XMLHttpRequest`, `sendBeacon`, script extérieur).
+- [ ] Résultat noté en une ligne dans `RELAIS.md` (date, ✅ ou liste des corrections).
