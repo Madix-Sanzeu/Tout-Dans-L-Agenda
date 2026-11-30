@@ -201,6 +201,7 @@ TDA.config = {
 
   /* ---------- L'onglet Agenda (voir js/agenda.js) ---------- */
   AGENDA: {
+    WIDGET_PRIORITES: 4,     // la carte « 🎯 À faire » du widget : les 4 premières tâches, dans l'ordre de priorité de l'appli
     WIDGET_JOURS: 3,         // le widget montre les 3 prochains jours (aujourd'hui compris), un jour par colonne
     WIDGET_MAX_PAR_JOUR: 10  // tâches envoyées par jour (le widget en montre 3, puis « + N autres »)
   },

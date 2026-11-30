@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Apparence du widget (voir android-ressources/java/WidgetTDA.java) :
-     en-tête (logo, nom, pastille « 👉 3 à faire ») puis 3 cartes,
-     une par jour (aujourd'hui mis en avant, demain, après-demain).
+     en-tête (logo, nom, pastille « 👉 3 à faire ») puis 4 cartes :
+     « 🎯 À faire » (ordre de priorité), aujourd'hui (mis en avant), demain, après-demain.
      Couleurs provisoires vertes : à accorder au nouveau logo. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_racine"
@@ -60,6 +60,33 @@
         android:layout_weight="1"
         android:baselineAligned="false"
         android:orientation="horizontal">
+
+        <!-- 🎯 À faire : les premières tâches dans l'ordre de priorité de l'appli -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.25"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_carte_priorites"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="🎯 À faire"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/widget_priorites"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"

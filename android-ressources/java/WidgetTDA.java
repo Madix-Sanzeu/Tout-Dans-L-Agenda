@@ -3,7 +3,8 @@ package io.github.madixsanzeu.tda;
 // =====================================================================
 // WidgetTDA — le widget d'écran d'accueil (4 cases × 3 par défaut, redimensionnable).
 // Il affiche le nom de l'appli, une pastille avec le NOMBRE de tâches à faire
-// maintenant, et l'AGENDA des 3 prochains jours : une carte par jour, une
+// maintenant, une carte « 🎯 À faire » (les premières tâches DANS L'ORDRE DE
+// PRIORITÉ de l'appli) et l'AGENDA des 3 prochains jours : une carte par jour, une
 // petite étiquette par tâche (icône + heure ; titre seulement si la personne
 // l'a choisi dans les réglages de l'appli). Le toucher ouvre l'appli.
 // Rien du suivi du cycle n'est jamais envoyé au widget.
@@ -129,15 +130,45 @@ public class WidgetTDA extends AppWidgetProvider {
         }
     }
 
+    // La carte « 🎯 À faire » : les premières tâches dans l'ordre de priorité
+    // de l'appli, numérotées (1, 2, 3…). Sans titre : le nom de la case.
+    static void remplirPriorites(Context contexte, RemoteViews vue, String json, boolean pret) {
+        vue.removeAllViews(R.id.widget_priorites);
+        if (!pret) return;
+        int nombre = 0;
+        try {
+            JSONArray liste = new JSONArray(json == null ? "[]" : json);
+            nombre = liste.length();
+            for (int i = 0; i < liste.length(); i++) {
+                JSONObject element = liste.getJSONObject(i);
+                RemoteViews puce = new RemoteViews(contexte.getPackageName(), R.layout.widget_tache);
+                puce.setTextViewText(R.id.widget_tache_heure, (i + 1) + "  " + element.optString("emoji", ""));
+                String titre = element.isNull("titre") ? element.optString("nom", "") : element.optString("titre", "");
+                puce.setTextViewText(R.id.widget_tache_titre, titre);
+                vue.addView(R.id.widget_priorites, puce);
+            }
+        } catch (Exception e) {
+            nombre = 0;
+        }
+        if (nombre == 0) {
+            RemoteViews note = new RemoteViews(contexte.getPackageName(), R.layout.widget_note);
+            note.setTextViewText(R.id.widget_note, "🎉 Rien maintenant");
+            note.setTextColor(R.id.widget_note, 0xFFFFFFFF);   // blanc : lisible sur la carte vert foncé
+            vue.addView(R.id.widget_priorites, note);
+        }
+    }
+
     static void dessiner(Context contexte, AppWidgetManager gestionnaire, int id) {
         SharedPreferences reglages = contexte.getSharedPreferences(FICHIER, Context.MODE_PRIVATE);
         int nombre = reglages.getInt("nombre", -1);
         String nom = reglages.getString("nom", "Tout Dans l'Agenda");
         String json = reglages.getString("agenda", "[]");
+        String priorites = reglages.getString("priorites", "[]");
 
         RemoteViews vue = new RemoteViews(contexte.getPackageName(), R.layout.widget_tda);
         vue.setTextViewText(R.id.widget_nom, nom);
         vue.setTextViewText(R.id.widget_texte, texte(nombre));
+        remplirPriorites(contexte, vue, priorites, nombre >= 0);
         int[] entetes = { R.id.widget_jour0, R.id.widget_jour1, R.id.widget_jour2 };
         int[] listes = { R.id.widget_liste0, R.id.widget_liste1, R.id.widget_liste2 };
         for (int jour = 0; jour < 3; jour++) {

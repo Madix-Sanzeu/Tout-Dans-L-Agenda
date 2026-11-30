@@ -184,17 +184,19 @@ TDA.natif = (function () {
      des 3 prochains jours (voir agenda.js, pourWidget) : des heures,
      et les titres seulement si la personne l'a choisi dans ⚙️.
      L'agenda part en texte JSON : [{ quand: millisecondes, titre: '…' ou null }].
+     Les priorités aussi (carte « 🎯 À faire ») : [{ emoji, nom, titre }].
      Le widget (Java) retire lui-même les heures passées. */
   let dernierEnvoi = null;
-  function majWidget(nombre, agenda = []) {
+  function majWidget(nombre, agenda = [], priorites = []) {
     const agendaTexte = JSON.stringify(agenda);
-    const envoi = nombre + '|' + agendaTexte;
+    const prioritesTexte = JSON.stringify(priorites);
+    const envoi = nombre + '|' + agendaTexte + '|' + prioritesTexte;
     if (!estNatif() || envoi === dernierEnvoi) return;   // rien de neuf : on n'embête pas Android
     dernierEnvoi = envoi;
     // Un souci de widget ne doit JAMAIS empêcher l'appli de s'afficher :
     // d'où le try/catch (erreur immédiate) ET le .catch (erreur plus tard).
     try {
-      maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM, agenda: agendaTexte })
+      maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM, agenda: agendaTexte, priorites: prioritesTexte })
         .catch(e => { dernierEnvoi = null; console.warn('Widget :', e); });
     } catch (e) {
       dernierEnvoi = null;

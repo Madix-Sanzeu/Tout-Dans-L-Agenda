@@ -251,10 +251,15 @@ TDA.app = (function () {
     }
 
     // c bis) Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches
-    //    du moment en cours + l'agenda des 3 prochains jours. Les titres
+    //    du moment en cours, les premières DANS L'ORDRE DE PRIORITÉ (carte
+    //    « 🎯 À faire ») + l'agenda des 3 prochains jours. Les titres
     //    seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
-    const nombreMaintenant = aFaire.filter(t => actifs.includes(t.moment) && !TDA.priorite.estReportee(t, maintenant)).length;
-    TDA.natif.majWidget(nombreMaintenant, TDA.agenda.pourWidget(etat.taches, Boolean(etat.reglages.widgetTitres), maintenant));
+    const pourMaintenant = TDA.priorite.trier(aFaire.filter(t => actifs.includes(t.moment)), maintenant)
+      .filter(t => !TDA.priorite.estReportee(t, maintenant));
+    const titresWidget = Boolean(etat.reglages.widgetTitres);
+    TDA.natif.majWidget(pourMaintenant.length,
+      TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant),
+      TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
 
     // c ter) Suivi du cycle (option) : la question du jour, et l'onglet Agenda
     afficherQuestionCycle();

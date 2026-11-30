@@ -80,6 +80,17 @@ TDA.agenda = (function () {
       }));
   }
 
+  /* ---------- 3 bis. Le widget : la carte « 🎯 À faire » ----------
+     Les premières tâches DANS L'ORDRE DE PRIORITÉ de l'appli ("triees" :
+     déjà triées par priorite.js). [{ emoji: '①', nom: 'Urgent et important',
+     titre: '…' ou null }]. Sans titre, le widget affiche le nom de la case. */
+  function prioritesPourWidget(triees, afficherTitres) {
+    return triees.slice(0, TDA.config.AGENDA.WIDGET_PRIORITES).map(t => {
+      const Q = TDA.config.QUADRANTS[t.quadrant] || {};
+      return { emoji: Q.emoji || '', nom: Q.nom || '', titre: afficherTitres ? t.titre.slice(0, 60) : null };
+    });
+  }
+
   /* ---------- 2. L'écran de l'onglet ---------- */
 
   // Le lundi de la semaine d'une date
@@ -248,5 +259,5 @@ TDA.agenda = (function () {
       ${cycle ? htmlCycle(cycle, vue.aujourdhui) : ''}`;
   }
 
-  return { elements, pourWidget, html };
+  return { elements, pourWidget, prioritesPourWidget, html };
 })();
