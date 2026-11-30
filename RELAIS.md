@@ -1,5 +1,6 @@
 # Relais — où en est TDA
 
+_**30/11 (17 h 50)** : ✅ **APK 1.26 validée** : widget en 4 × 3 sur le Xiaomi **après un redémarrage du téléphone** (MIUI gardait l'ancienne taille en mémoire) → à dire aux testeurs / dans l'aide._
 _**30/11 (17 h 45)** : APK 1.25 ✅ (carte « 🎯 À faire » OK) mais le widget se posait en **3 × 3 sur le Xiaomi** (le lanceur MIUI ignore `targetCellWidth` et se fie à `minWidth`) → **`minWidth` 250 → 320 dp** (**APK 1.26**). À vérifier : retirer puis reposer le widget. Si toujours 3 × 3 : l'agrandir à la main (appui long → poignées) ; MIUI peut aussi garder l'ancienne taille en mémoire jusqu'au redémarrage du téléphone._
 _**30/11 (15 h)** : widget — **carte « 🎯 À faire » ajoutée en premier** (`tda-v31`, **APK 1.25**) : les 4 premières tâches du moment **dans l'ordre de priorité de l'appli** (même ordre que « Maintenant » et la liste), numérotées 1, 2, 3… avec la case ①②③④ ; titre si l'option est cochée, sinon le nom de la case (« Urgent et important »…) ; « 🎉 Rien maintenant » si vide. Réglage `AGENDA.WIDGET_PRIORITES`. Testé (ordre identique à l'appli, Java compilé hors Android). **À vérifier sur le Xiaomi**. APK 1.24 (cartes par jour, 4 × 3) ✅ validée par Max._
 _**30/11 (14 h 50)** : **widget plus ludique** (`tda-v30`, **APK 1.24**) : **4 × 3 par défaut** (y compris Android < 12 : minWidth 250dp / minHeight 180dp) ; en-tête avec pastille « 👉 3 à faire » / « 🎉 Tout est calme » ; **une carte par jour** (aujourd'hui encadrée de vert) ; chaque tâche = une étiquette vert pastel avec icône du type (📅 échéance, 🔔 rappel, 🔁 récurrente) + heure, titre en dessous si l'option est cochée ; 3 tâches visibles par jour puis « + N autres » ; jour vide = « 🌿 Libre ! ». Couleurs vertes provisoires (sans orange ni jaune). Java compilé et essayé hors Android. **À vérifier sur le Xiaomi** (retirer puis reposer le widget)._
@@ -193,7 +194,7 @@ Voir « Partage en lecture seule — options à comparer » en haut (dont l'opti
 ## Appli Android : reste à faire
 - **Signature** : `android.yml` signe lui-même avec la clé permanente (secret `ANDROID_KEYSTORE_BASE64`, empreinte **SHA-256 `73b12cf5…2e98ea`**). Mise à jour par-dessus ✅ (tâches conservées). Le fichier `tda-android.keystore` est rangé hors GitHub par Max. Recréer le secret : DEPLOIEMENT.md.
 - Vérifier les rappels réels appli fermée sur 2 à 3 jours (tâche simple, médicament quotidien).
-- Vérifier que le widget se pose bien en 4 × 3 sur le Xiaomi (APK 1.26).
+- Widget 4 × 3 ✅ (APK 1.26, après redémarrage du téléphone).
 - Pendant les tests : Max retélécharge l'APK et prévient les testeurs ; mise à jour automatique une fois sur le Play Store.
 - Nom sous l'icône « TDA » à remplacer (sans TDA/TDAH).
 
