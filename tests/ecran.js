@@ -47,6 +47,9 @@ async function parcours(page) {
   await clic('[data-modele]'); await noter('assistant modèle 1');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   await clic('#bouton-reglages'); await noter('réglages');
+  await clic('[data-reglage="ajouter-plage"]'); await clic('#bouton-nouveau-moment'); await noter('réglages : plage et moment ajoutés');
+  await clic('#bouton-enregistrer-reglages'); await noter('réglages enregistrés');
+  await clic('#bouton-reglages');
   await clic('#bouton-activer-cycle'); await noter('activation du cycle');
   await page.fill('#champ-cycle-debut', '2026-11-20');
   await page.check('#champ-cycle-accord');

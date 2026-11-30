@@ -67,7 +67,8 @@ TDA.config = {
     // Pour que les rappels arrivent même si l'appli n'est pas rouverte,
     // on programme à l'avance sur le téléphone les prochaines dates :
     A_L_AVANCE_NOMBRE: 14,   // au plus 14 dates par tâche...
-    A_L_AVANCE_JOURS: 31     // ...dans les 31 prochains jours
+    A_L_AVANCE_JOURS: 31,    // ...dans les 31 prochains jours
+    INTERVALLE_MAX: 99       // « Tous les N jours / semaines… » : N au plus 99
   },
 
   /* ---------- L'assistant « Rappel récurrent » (voir js/modeles.js) ----------
@@ -136,6 +137,8 @@ TDA.config = {
     { id: 'mois', nom: 'Ce mois-ci' },
     { id: 'plusTard', nom: 'Plus tard' }
   ],
+  // L'heure donnée à l'échéance choisie par ces repères (20 = 20 h, « ce soir »).
+  HORIZON_HEURE: 20,
 
   /* ---------- Les moments de vie par défaut ----------
      Utilisés seulement au tout premier lancement ; ensuite l'utilisateur
@@ -155,6 +158,14 @@ TDA.config = {
       ]
     }
   ],
+
+  // Dans l'écran Réglages : la plage proposée par « + Ajouter une plage »,
+  // et celle d'un « Nouveau moment » avec ses couleurs (prises tour à tour).
+  NOUVELLE_PLAGE: { jours: [1, 2, 3, 4, 5], debut: '09:00', fin: '17:00' },
+  NOUVEAU_MOMENT: {
+    plage: { jours: [6, 0], debut: '10:00', fin: '12:00' },
+    couleurs: ['#0c8599', '#9c36b5', '#f08c00', '#5c940d', '#c2255c']
+  },
 
   // Le moment spécial "N'importe quand" : ses tâches sont toujours visibles.
   MOMENT_PARTOUT: { id: 'partout', nom: "N'importe quand", emoji: '🕒', couleur: '#868e96' },
@@ -214,6 +225,7 @@ TDA.config = {
     DUREE_REGLES_PAR_DEFAUT: 5,   // jours
     CYCLES_POUR_MOYENNE: 6,       // moyenne sur les 6 derniers cycles connus
     CYCLE_MIN: 15, CYCLE_MAX: 60, // un écart hors de ces bornes (oubli de saisie…) est ignoré dans la moyenne
+    REGLES_MIN: 1, REGLES_MAX: 15,// durée des règles acceptée (jours)
     HEURE_QUESTION: '09:00',      // heure de la notification « Petit point du jour »
     RELANCES_MAX: 3,              // « Pas encore » : on repose la question au plus 3 fois, puis silence
     ESTIMER_MOIS: 12,             // le calendrier montre l'estimation sur 12 mois au plus

@@ -48,6 +48,11 @@ TDA.app = (function () {
   const proteger = TDA.outils.proteger;
   const { MINUTE_MS, HEURE_MS, JOUR_MS } = TDA.outils;
 
+  // Ramène un nombre entre un minimum et un maximum.
+  const borner = (nombre, min, max) => Math.min(max, Math.max(min, nombre));
+  // Copie d'une plage de config.js (pour ne jamais modifier l'original).
+  const copiePlage = p => ({ ...p, jours: [...p.jours] });
+
   // Date ISO (stockée) → valeur pour un champ <input type="datetime-local">
   function versChampDate(iso) {
     if (!iso) return '';
@@ -91,7 +96,7 @@ TDA.app = (function () {
       case 'mois': d.setMonth(d.getMonth() + 1, 0); break;  // jour 0 du mois suivant = dernier jour
       default: return '';                                    // "Plus tard" = pas d'échéance
     }
-    d.setHours(20, 0, 0, 0);
+    d.setHours(TDA.config.HORIZON_HEURE, 0, 0, 0);
     return versChampDate(d.toISOString());
   }
 
@@ -400,10 +405,11 @@ TDA.app = (function () {
     evenement.preventDefault();
     const debut = $('champ-cycle-debut').value;
     if (!debut || !$('champ-cycle-accord').checked) return;
+    const C = TDA.config.CYCLE;
     etat.cycle = TDA.cycle.creer({
       dernierDebut: debut > aujourdhuiTexte() ? aujourdhuiTexte() : debut,
-      dureeCycle: Math.min(60, Math.max(15, Number($('champ-cycle-duree').value) || 28)),
-      dureeRegles: Math.min(15, Math.max(1, Number($('champ-cycle-regles').value) || 5))
+      dureeCycle: borner(Number($('champ-cycle-duree').value) || C.DUREE_CYCLE_PAR_DEFAUT, C.CYCLE_MIN, C.CYCLE_MAX),
+      dureeRegles: borner(Number($('champ-cycle-regles').value) || C.DUREE_REGLES_PAR_DEFAUT, C.REGLES_MIN, C.REGLES_MAX)
     });
     TDA.stockage.ecrireCycle(etat.cycle);
     TDA.natif.planifier(etat.taches);
@@ -858,7 +864,7 @@ TDA.app = (function () {
     const jours = unite === 'semaine'
       ? [...$('choix-jours-repetition').querySelectorAll('.actif')].map(b => Number(b.dataset.jourRepetition))
       : [];
-    const intervalle = Math.min(99, Math.max(1, Math.floor(Number($('champ-intervalle').value) || 1)));
+    const intervalle = borner(Math.floor(Number($('champ-intervalle').value) || 1), 1, TDA.config.RECURRENCE.INTERVALLE_MAX);
     const finTexte = $('champ-fin-repetition').value;   // vide = pas d'arrêt prévu
     const fin = finTexte ? TDA.recurrence.finDeJournee(new Date(finTexte + 'T12:00')).toISOString() : null;
     return { unite, intervalle, jours, ancre: rappelIso, fin };
@@ -922,7 +928,7 @@ TDA.app = (function () {
         return `<label class="champ" data-bloc="${c.id}">${titre}<input type="time" data-champ="${c.id}" value="${d || '09:00'}">${aide}</label>`;
       case 'nombre':
         return `<label class="champ" data-bloc="${c.id}">${titre}
-          <span class="ligne-nombre"><input type="number" inputmode="numeric" data-champ="${c.id}" min="${c.min || 1}" max="${c.max || 99}" value="${d || 1}"> ${c.suffixe || ''}</span>${aide}</label>`;
+          <span class="ligne-nombre"><input type="number" inputmode="numeric" data-champ="${c.id}" min="${c.min || 1}" max="${c.max || TDA.config.RECURRENCE.INTERVALLE_MAX}" value="${d || 1}"> ${c.suffixe || ''}</span>${aide}</label>`;
       case 'choix':
         return `<fieldset class="champ" data-bloc="${c.id}">${c.label ? `<legend>${c.label}</legend>` : ''}
           <div class="choix-pilules">${c.options.map(([valeur, texte]) => `
@@ -958,7 +964,7 @@ TDA.app = (function () {
       }
       case 'nombre': {
         const el = zone.querySelector(`[data-champ="${c.id}"]`);
-        return Math.min(c.max || 99, Math.max(c.min || 1, Math.floor(Number(el.value) || c.min || 1)));
+        return borner(Math.floor(Number(el.value) || c.min || 1), c.min || 1, c.max || TDA.config.RECURRENCE.INTERVALLE_MAX);
       }
       case 'jours':
         return [...zone.querySelectorAll(`[data-jours="${c.id}"] .actif`)].map(b => Number(b.dataset.jour));
@@ -1153,7 +1159,7 @@ TDA.app = (function () {
         break;
       }
       case 'supprimer-plage': moment.plages.splice(Number(plageEl.dataset.plage), 1); break;
-      case 'ajouter-plage': moment.plages.push({ jours: [1, 2, 3, 4, 5], debut: '09:00', fin: '17:00' }); break;
+      case 'ajouter-plage': moment.plages.push(copiePlage(TDA.config.NOUVELLE_PLAGE)); break;
       case 'supprimer-moment': momentsBrouillon.splice(Number(bloc.dataset.index), 1); break;
     }
     afficherEditeurMoments();
@@ -1171,11 +1177,11 @@ TDA.app = (function () {
   }
 
   function nouveauMoment() {
-    const couleurs = ['#0c8599', '#9c36b5', '#f08c00', '#5c940d', '#c2255c'];
+    const N = TDA.config.NOUVEAU_MOMENT;
     momentsBrouillon.push({
       id: 'm-' + nouvelId(), nom: 'Nouveau moment', emoji: '📌',
-      couleur: couleurs[momentsBrouillon.length % couleurs.length],
-      plages: [{ jours: [6, 0], debut: '10:00', fin: '12:00' }]
+      couleur: N.couleurs[momentsBrouillon.length % N.couleurs.length],
+      plages: [copiePlage(N.plage)]
     });
     afficherEditeurMoments();
   }

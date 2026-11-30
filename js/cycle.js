@@ -32,6 +32,8 @@ window.TDA = window.TDA || {};
 TDA.cycle = (function () {
 
   const C = () => TDA.config.CYCLE;
+  // Jusqu'où on cherche les prochaines règles estimées (en jours).
+  const HORIZON_JOURS = 400;
   const ORDRE = ['menstruelle', 'folliculaire', 'ovulatoire', 'luteale'];
 
   /* ---------- Petits outils de dates ---------- */
@@ -92,7 +94,7 @@ TDA.cycle = (function () {
 
   // Durée moyenne des règles (celles dont la fin est connue).
   function dureeRegles(c) {
-    const durees = c.regles.filter(p => p.fin).map(p => ecart(p.debut, p.fin) + 1).filter(d => d >= 1 && d <= 15);
+    const durees = c.regles.filter(p => p.fin).map(p => ecart(p.debut, p.fin) + 1).filter(d => d >= C().REGLES_MIN && d <= C().REGLES_MAX);
     return durees.length ? moyenne(durees.slice(-C().CYCLES_POUR_MOYENNE)) : c.dureeRegles;
   }
 
@@ -157,7 +159,7 @@ TDA.cycle = (function () {
         debut = p.debut;
         L = prevus.length ? ecart(p.debut, prevus[0]) : dureeCycle(c);
         if (p.fin) { P = ecart(p.debut, p.fin) + 1; confirme = true; }
-        else P = Math.max(Pm, Math.min(ecart(p.debut, aujourdhui) + 1, 15));
+        else P = Math.max(Pm, Math.min(ecart(p.debut, aujourdhui) + 1, C().REGLES_MAX));
       } else {
         // Un cycle futur : tout est estimé
         let k = 0;
@@ -182,7 +184,7 @@ TDA.cycle = (function () {
     const der = dernieres(c);
     const resultat = {};
     if (!der) return resultat;
-    const fin = (debutsPrevus(c, ajouter(aujourdhui, 400), aujourdhui)[0]) || ajouter(der.debut, dureeCycle(c));
+    const fin = (debutsPrevus(c, ajouter(aujourdhui, HORIZON_JOURS), aujourdhui)[0]) || ajouter(der.debut, dureeCycle(c));
     for (let j = der.debut; j < fin; j = ajouter(j, 1)) {
       const p = phaseDuJour(c, j, aujourdhui);
       if (p && !resultat[p.phase]) resultat[p.phase] = j;
@@ -350,7 +352,7 @@ TDA.cycle = (function () {
   function resume(c, aujourdhui = aujourdhuiTexte()) {
     if (!c || !c.regles.length) return null;
     const actuelle = phaseDuJour(c, aujourdhui, aujourdhui);
-    const prevus = debutsPrevus(c, ajouter(aujourdhui, 400), aujourdhui);
+    const prevus = debutsPrevus(c, ajouter(aujourdhui, HORIZON_JOURS), aujourdhui);
     return {
       actuelle,
       prochainesRegles: prevus[0] || null,

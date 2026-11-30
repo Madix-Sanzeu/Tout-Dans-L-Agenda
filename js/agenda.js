@@ -16,6 +16,7 @@ window.TDA = window.TDA || {};
 TDA.agenda = (function () {
 
   const JOUR_MS = TDA.outils.JOUR_MS;
+  const MAX_OCCURRENCES = 200; // dates d'une tâche récurrente montrées au plus sur la période affichée
   const NOMS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   const jourTexte = d => TDA.outils.texteDuJour(d);
   const proteger = TDA.outils.proteger;
@@ -47,7 +48,7 @@ TDA.agenda = (function () {
         const depuis = new Date(t.rappel);
         const jours = Math.ceil((fin - depuis) / JOUR_MS) + 1;
         if (jours > 0) {
-          TDA.recurrence.prochaines(t.recurrence, depuis, 200, jours)
+          TDA.recurrence.prochaines(t.recurrence, depuis, MAX_OCCURRENCES, jours)
             .forEach(d => ajouter(t, new Date(d.getTime() + ecart), 'recurrence', false));
         }
       }
