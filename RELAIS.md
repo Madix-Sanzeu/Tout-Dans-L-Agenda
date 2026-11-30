@@ -1,5 +1,6 @@
 # Relais — où en est TDA
 
+_**30/11 (14 h 50)** : **widget plus ludique** (`tda-v30`, **APK 1.24**) : **4 × 3 par défaut** (y compris Android < 12 : minWidth 250dp / minHeight 180dp) ; en-tête avec pastille « 👉 3 à faire » / « 🎉 Tout est calme » ; **une carte par jour** (aujourd'hui encadrée de vert) ; chaque tâche = une étiquette vert pastel avec icône du type (📅 échéance, 🔔 rappel, 🔁 récurrente) + heure, titre en dessous si l'option est cochée ; 3 tâches visibles par jour puis « + N autres » ; jour vide = « 🌿 Libre ! ». Couleurs vertes provisoires (sans orange ni jaune). Java compilé et essayé hors Android. **À vérifier sur le Xiaomi** (retirer puis reposer le widget)._
 _**30/11 (14 h 30)** : **widget = agenda des 3 prochains jours** (`tda-v29`, **APK 1.23**, signature `73b12cf5…`) : une colonne par jour (Aujourd'hui / Demain / « mer. 2 »), l'heure puis le titre (si l'option des noms est cochée), 4 tâches max par jour, « — » si rien ; taille conseillée **4 × 3**. Réglages `AGENDA.WIDGET_JOURS` / `WIDGET_MAX_PAR_JOUR` dans `js/config.js`. Testé : liste envoyée par l'appli (Chrome) + code Java compilé et essayé hors Android. **À vérifier sur le Xiaomi** (retirer puis reposer le widget, l'agrandir en 4 × 3 si les colonnes sont serrées). ℹ️ Cette fiche (version du projet Claude, refondue le 30/11 à 0 h 30) est désormais aussi celle du dépôt GitHub (`RELAIS.md`)._
 _**30/11 (13 h)** : ajout d'une 4ᵉ option de partage — **page web de lecture seule, sans serveur** (voir « Partage en lecture seule »). Prochaine étape sur ce sujet : **comparer les options de partage** avant de choisir._
 _**30/11 (0 h 30) — refonte de la fiche** : plus aucun serveur, plus de version web de l'appli (voir la section 🔒 juste en dessous, qui **prime** sur tout le reste). Les passages sur l'ancienne version web (PWA, push web, incidents Chrome/MIUI) ont été retirés de cette fiche : ils restent dans l'historique Git._
@@ -98,7 +99,7 @@ _Attendre les deux autres avis avant de coder les points où ils pourraient dive
 2. **Suivi du cycle** (`js/cycle.js`, désactivé par défaut) : consentement explicite, 4 phases estimées (contour pointillé = estimation), bloc « Ton cycle », boutons règles commencées / finies, « 🗓 Mes dates ». Couleurs sans orange ni jaune.
 3. **« Es-tu dans cette phase ? »** : carte « Petit point du jour 🌿 » (une par jour max), notification à 9 h au texte discret. Règles : Oui / Pas encore (3 relances max) ; fin : Oui, encore / C'est fini ; autres phases : Oui / Non / Je ne sais pas. Durées = moyenne des 6 derniers cycles.
 4. **Confidentialité** : cycle uniquement sur le téléphone (`tda.cycle`), jamais sur le widget, **exclu du fichier de sauvegarde tant qu'il n'est pas chiffré** ; « Désactiver » efface tout.
-5. **Widget = agenda** (`WidgetTDA.java`, `WidgetPlugin.java`) : nombre de tâches maintenant + agenda, **noms masqués par défaut**, option ⚙️ pour les afficher. **Depuis le 30/11 (`tda-v29`, APK 1.23) : 3 prochains jours, une colonne par jour** (4 tâches max par jour), taille conseillée 4 × 3 — à vérifier sur le Xiaomi.
+5. **Widget = agenda** (`WidgetTDA.java`, `WidgetPlugin.java`) : nombre de tâches maintenant + agenda, **noms masqués par défaut**, option ⚙️ pour les afficher. **Depuis le 30/11 : 3 prochains jours** (APK 1.23 ✅ vérifié), puis **présentation en cartes et étiquettes, 4 × 3 par défaut** (APK 1.24, à vérifier).
 - Reste à voir : la notification du cycle à 9 h. Limites : pas de relevé quotidien (énergie, humeur) ni d'export pour la séance (questions 2 et 3). Cycle à perfectionner avec les réponses aux 10 questions.
 
 ### ✅ Codé et vérifié le 29/11 (`tda-v21` → `tda-v27`, APK 1.15 → 1.21)
@@ -190,7 +191,7 @@ Voir « Partage en lecture seule — options à comparer » en haut (dont l'opti
 ## Appli Android : reste à faire
 - **Signature** : `android.yml` signe lui-même avec la clé permanente (secret `ANDROID_KEYSTORE_BASE64`, empreinte **SHA-256 `73b12cf5…2e98ea`**). Mise à jour par-dessus ✅ (tâches conservées). Le fichier `tda-android.keystore` est rangé hors GitHub par Max. Recréer le secret : DEPLOIEMENT.md.
 - Vérifier les rappels réels appli fermée sur 2 à 3 jours (tâche simple, médicament quotidien).
-- Vérifier le widget 3 jours (APK 1.23).
+- Vérifier le nouveau widget en cartes (APK 1.24).
 - Pendant les tests : Max retélécharge l'APK et prévient les testeurs ; mise à jour automatique une fois sur le Play Store.
 - Nom sous l'icône « TDA » à remplacer (sans TDA/TDAH).
 
