@@ -7,7 +7,8 @@
       rappels à programmer est calculée ici (fonction aVenir).
    2. QUAND L'APPLI EST OUVERTE, elle vérifie toutes les 30 secondes
       (réglable dans config.js) si un rappel est arrivé : elle note la
-      tâche "déjà rappelée" et affiche un petit bandeau dans l'appli.
+      tâche "déjà rappelée" et prévient (app.js affiche un petit bandeau).
+   Ce fichier ne fait que des CALCULS : il ne touche jamais l'écran.
 
    Rien ne sort du téléphone : aucun serveur.
    ===================================================================== */
@@ -16,25 +17,14 @@ window.TDA = window.TDA || {};
 
 TDA.rappels = (function () {
 
-  // Petit bandeau dans l'appli (fonction "afficherBandeau" fournie par app.js).
-  function bandeau(texte) {
-    if (TDA.app) TDA.app.afficherBandeau(texte);
-  }
-
   // 60 → "1 h", 15 → "15 min"
   function delaiLisible(minutes) {
     return minutes % 60 === 0 ? (minutes / 60) + ' h' : minutes + ' min';
   }
 
-  // Un rappel arrivé à l'heure, appli ouverte.
-  function notifier(tache) {
-    bandeau('⏰ ' + tache.titre);
-  }
-
-  // Rappel automatique AVANT l'heure (« Dans 1 h »), appli ouverte.
-  function notifierAvant(tache, minutes) {
-    bandeau('🔔 Dans ' + delaiLisible(minutes) + ' : ' + tache.titre);
-  }
+  // Les textes des rappels quand l'appli est ouverte.
+  const texteRappel = tache => '⏰ ' + tache.titre;
+  const texteAvant = (tache, minutes) => '🔔 Dans ' + delaiLisible(minutes) + ' : ' + tache.titre;
 
   // Les rappels "avant l'heure" de toutes les tâches (1 h avant, 15 min
   // avant : voir config.js). On note dans la tâche ceux déjà faits, sous la
@@ -51,7 +41,7 @@ TDA.rappels = (function () {
     return tache.rappel;
   }
 
-  function verifierAvant(tache, maintenant) {
+  function verifierAvant(tache, maintenant, prevenir) {
     const reference = heureDeReference(tache);
     if (!reference) return false;
     const heure = new Date(reference);
@@ -65,7 +55,7 @@ TDA.rappels = (function () {
       .filter(m => heure - m * TDA.outils.MINUTE_MS <= maintenant && !faits.includes(reference + '|' + m))
       .sort((a, b) => a - b);
     if (dus.length) {
-      notifierAvant(tache, dus[0]);
+      prevenir(texteAvant(tache, dus[0]));
       dus.forEach(m => faits.push(reference + '|' + m));
       modifie = true;
     }
@@ -74,16 +64,17 @@ TDA.rappels = (function () {
   }
 
   // Parcourt les tâches et déclenche les rappels arrivés à l'heure.
+  // "prevenir" est la fonction qui montre le texte (app.js : le bandeau).
   // Renvoie true si au moins une tâche a été modifiée (pour sauvegarder).
-  function verifier(taches, maintenant = new Date()) {
+  function verifier(taches, maintenant = new Date(), prevenir = () => {}) {
     let modifie = false;
     for (const tache of taches) {
       if (tache.faiteLe) continue;
       // Les rappels automatiques (1 h et 15 min avant) : même sans rappel choisi.
-      if (verifierAvant(tache, maintenant)) modifie = true;
+      if (verifierAvant(tache, maintenant, prevenir)) modifie = true;
       if (!tache.rappel || tache.rappelEnvoye) continue;
       if (new Date(tache.rappel) <= maintenant) {
-        notifier(tache);
+        prevenir(texteRappel(tache));
         tache.rappelEnvoye = true;   // pour ne pas sonner deux fois
         modifie = true;
       }

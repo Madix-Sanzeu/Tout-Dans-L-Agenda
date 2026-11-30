@@ -177,3 +177,14 @@ test('instantané : tous les calculs donnent les mêmes résultats qu’avant', 
   const attendu = JSON.parse(fs.readFileSync(fichier, 'utf8'));
   for (const partie of Object.keys(attendu)) assert.deepEqual(resultat[partie], attendu[partie], 'partie « ' + partie + ' »');
 });
+
+test('rappels appli ouverte : le texte est transmis, la tâche notée « déjà rappelée »', () => {
+  const textes = [];
+  const t = { id: 'r', titre: 'Pilule', etiquettes: [], moment: 'partout', creeLe: dans(-5), echeance: null,
+    rappel: dans(-0.1), rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
+  const u = { ...t, id: 's', titre: 'Dossier', rappel: null, echeance: dans(0.5) };
+  assert.equal(TDA.rappels.verifier([t, u], maintenant, x => textes.push(x)), true);
+  assert.deepEqual(textes, ['⏰ Pilule', '🔔 Dans 1 h : Dossier']);
+  assert.equal(t.rappelEnvoye, true);
+  assert.equal(TDA.rappels.verifier([t, u], maintenant, x => textes.push(x)), false); // rien deux fois
+});
