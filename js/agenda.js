@@ -62,7 +62,7 @@ TDA.agenda = (function () {
   }
 
   /* ---------- 3. Le widget : les 3 prochains jours ----------
-     [{ quand: nombre de millisecondes, titre: '…' ou null }] : les tâches
+     [{ quand: millisecondes, icone: '📅' | '🔔' | '🔁', titre: '…' ou null }] : les tâches
      d'aujourd'hui (à venir) et des jours suivants (AGENDA.WIDGET_JOURS),
      au plus AGENDA.WIDGET_MAX_PAR_JOUR par jour. Les titres ne sont donnés
      QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle. */
@@ -73,7 +73,11 @@ TDA.agenda = (function () {
     const parJour = elements(taches, maintenant, fin);
     return Object.keys(parJour).sort()
       .flatMap(j => parJour[j].filter(e => !e.fait).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
-      .map(e => ({ quand: e.quand.getTime(), titre: afficherTitres ? e.tache.titre.slice(0, 60) : null }));
+      .map(e => ({
+        quand: e.quand.getTime(),
+        icone: { echeance: '📅', rappel: '🔔', recurrence: '🔁' }[e.type] || '🔔',
+        titre: afficherTitres ? e.tache.titre.slice(0, 60) : null
+      }));
   }
 
   /* ---------- 2. L'écran de l'onglet ---------- */

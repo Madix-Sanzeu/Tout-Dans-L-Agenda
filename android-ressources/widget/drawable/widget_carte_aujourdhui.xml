@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La carte d'aujourd'hui : mise en avant (bordure verte) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+    <stroke android:width="2dp" android:color="#2F7D5B" />
+    <corners android:radius="14dp" />
+</shape>

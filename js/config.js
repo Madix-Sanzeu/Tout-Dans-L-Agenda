@@ -202,7 +202,7 @@ TDA.config = {
   /* ---------- L'onglet Agenda (voir js/agenda.js) ---------- */
   AGENDA: {
     WIDGET_JOURS: 3,         // le widget montre les 3 prochains jours (aujourd'hui compris), un jour par colonne
-    WIDGET_MAX_PAR_JOUR: 4   // au plus 4 tâches par jour sur le widget
+    WIDGET_MAX_PAR_JOUR: 10  // tâches envoyées par jour (le widget en montre 3, puis « + N autres »)
   },
 
   /* ---------- Le suivi du cycle (OPTION, voir js/cycle.js) ----------

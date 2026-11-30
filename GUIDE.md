@@ -237,7 +237,7 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 | Fichier | Rôle |
 |---|---|
 | `MainActivity.java` | L'écran principal : déclare nos deux outils pour que le JavaScript puisse les appeler |
-| `WidgetTDA.java` + `android-ressources/widget/` | Le widget 4 × 3 : nom de l'appli + **nombre** de tâches à faire maintenant + **agenda des 3 prochains jours** (une colonne par jour : aujourd'hui, demain, après-demain ; 4 tâches max par jour) (heures ; titres seulement si l'option « Afficher le nom des tâches sur le widget » est cochée dans ⚙️, sinon « Une tâche »). Le widget retire lui-même les heures passées (redessiné toutes les 30 min). Jamais rien du cycle. Le toucher ouvre l'appli |
+| `WidgetTDA.java` + `android-ressources/widget/` | Le widget (4 × 3 par défaut) : en-tête (logo, nom, pastille « 👉 3 à faire ») + **3 cartes, une par jour** (aujourd'hui mis en avant, demain, après-demain). Chaque tâche = une petite étiquette (`layout/widget_tache.xml`) : icône du type (📅 échéance, 🔔 rappel, 🔁 récurrente) + heure, et le titre seulement si l'option « Afficher le nom des tâches sur le widget » est cochée dans ⚙️. 3 tâches visibles par jour, puis « + N autres » ; jour vide = « 🌿 Libre ! » (`layout/widget_note.xml`). Les heures passées disparaissent seules (redessiné toutes les 30 min). Jamais rien du cycle. Le toucher ouvre l'appli |
 | `WidgetPlugin.java` | Reçoit `{ nombre, nom, agenda }` envoyé par `TDA.natif.majWidget()` (appelé à chaque `afficher()` ; agenda = texte JSON fabriqué par `TDA.agenda.pourWidget()`) |
 | `VerrouPlugin.java` | Ouvre la fenêtre d'empreinte d'Android. Refuse volontairement le code du téléphone |
 

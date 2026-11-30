@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fiche du widget pour Android : taille (4 cases × 3), redimensionnable,
+<!-- Fiche du widget pour Android : taille par défaut 4 cases de large × 3 de haut
+     (minWidth 250dp / minHeight 180dp pour les Android d'avant la version 12), redimensionnable,
      redessiné toutes les 30 min (le minimum permis par Android). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_tda"
     android:minWidth="250dp"
-    android:minHeight="110dp"
-    android:minResizeWidth="110dp"
-    android:minResizeHeight="40dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="3"

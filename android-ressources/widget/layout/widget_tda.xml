@@ -1,130 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apparence du widget (voir android-ressources/java/WidgetTDA.java).
-     Couleurs neutres provisoires : à accorder au nouveau logo vert. -->
+<!-- Apparence du widget (voir android-ressources/java/WidgetTDA.java) :
+     en-tête (logo, nom, pastille « 👉 3 à faire ») puis 3 cartes,
+     une par jour (aujourd'hui mis en avant, demain, après-demain).
+     Couleurs provisoires vertes : à accorder au nouveau logo. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_racine"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_fond"
-    android:gravity="center"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
+    <!-- En-tête -->
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@mipmap/ic_launcher_round" />
 
         <TextView
             android:id="@+id/widget_nom"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#24332B"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_texte"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="#2E1A12"
-            android:textSize="15sp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_badge"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_texte"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:textColor="#4A3A32"
-        android:textSize="14sp" />
-
-    <!-- L'agenda des 3 prochains jours : une colonne par jour
-         (aujourd'hui, demain, après-demain), une tâche par ligne -->
+    <!-- Les 3 jours -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:layout_marginTop="8dp"
+        android:layout_weight="1"
         android:baselineAligned="false"
         android:orientation="horizontal">
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            android:orientation="vertical">
+            android:background="@drawable/widget_carte_aujourdhui"
+            android:orientation="vertical"
+            android:padding="6dp">
+
             <TextView
                 android:id="@+id/widget_jour0"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="#2E1A12"
-                android:textSize="13sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="#2F7D5B"
+                android:textSize="12sp"
                 android:textStyle="bold" />
-            <TextView
-                android:id="@+id/widget_colonne0"
+
+            <!-- Les tâches du jour (ajoutées par WidgetTDA.java) -->
+            <LinearLayout
+                android:id="@+id/widget_liste0"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="10"
-                android:textColor="#2E1A12"
-                android:textSize="12sp" />
+                android:orientation="vertical" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            android:orientation="vertical">
+            android:background="@drawable/widget_carte"
+            android:orientation="vertical"
+            android:padding="6dp">
+
             <TextView
                 android:id="@+id/widget_jour1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="#2E1A12"
-                android:textSize="13sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="#3E5247"
+                android:textSize="12sp"
                 android:textStyle="bold" />
-            <TextView
-                android:id="@+id/widget_colonne1"
+
+            <!-- Les tâches du jour (ajoutées par WidgetTDA.java) -->
+            <LinearLayout
+                android:id="@+id/widget_liste1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="10"
-                android:textColor="#2E1A12"
-                android:textSize="12sp" />
+                android:orientation="vertical" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginEnd="0dp"
-            android:orientation="vertical">
+            android:background="@drawable/widget_carte"
+            android:orientation="vertical"
+            android:padding="6dp">
+
             <TextView
                 android:id="@+id/widget_jour2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="#2E1A12"
-                android:textSize="13sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="#3E5247"
+                android:textSize="12sp"
                 android:textStyle="bold" />
-            <TextView
-                android:id="@+id/widget_colonne2"
+
+            <!-- Les tâches du jour (ajoutées par WidgetTDA.java) -->
+            <LinearLayout
+                android:id="@+id/widget_liste2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="10"
-                android:textColor="#2E1A12"
-                android:textSize="12sp" />
+                android:orientation="vertical" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

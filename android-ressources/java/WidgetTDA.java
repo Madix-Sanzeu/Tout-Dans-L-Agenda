@@ -1,10 +1,11 @@
 package io.github.madixsanzeu.tda;
 
 // =====================================================================
-// WidgetTDA — le widget d'écran d'accueil (3 cases × 2, redimensionnable).
-// Il affiche le nom de l'appli, le NOMBRE de tâches à faire maintenant et
-// l'AGENDA des 3 prochains jours, un jour par colonne (heures ; titres seulement si la
-// personne l'a choisi dans les réglages de l'appli). Le toucher ouvre l'appli.
+// WidgetTDA — le widget d'écran d'accueil (4 cases × 3 par défaut, redimensionnable).
+// Il affiche le nom de l'appli, une pastille avec le NOMBRE de tâches à faire
+// maintenant, et l'AGENDA des 3 prochains jours : une carte par jour, une
+// petite étiquette par tâche (icône + heure ; titre seulement si la personne
+// l'a choisi dans les réglages de l'appli). Le toucher ouvre l'appli.
 // Rien du suivi du cycle n'est jamais envoyé au widget.
 //
 // Le nombre est écrit par l'appli (WidgetPlugin, appelé par js/natif.js)
@@ -20,7 +21,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.view.View;
 import android.widget.RemoteViews;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Calendar;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -35,39 +39,14 @@ public class WidgetTDA extends AppWidgetProvider {
         for (int id : ids) dessiner(contexte, gestionnaire, id);
     }
 
-    // Le texte selon le nombre de tâches (-1 = l'appli n'a encore rien écrit).
-    static String texte(int nombre) {
-        if (nombre < 0) return "Ouvrir l'appli pour commencer";
-        if (nombre == 0) return "Rien à faire maintenant 🎉";
-        if (nombre == 1) return "1 tâche à faire maintenant";
-        return nombre + " tâches à faire maintenant";
-    }
+    // Au plus 3 tâches visibles par jour ; au-delà, « + 2 autres ».
+    static final int VISIBLES_PAR_JOUR = 3;
 
-    // L'agenda : une colonne par jour (0 = aujourd'hui, 1 = demain, 2 = après-demain),
-    // une tâche par ligne ("14:30" puis le titre en dessous, s'il est affiché).
-    // Les heures déjà passées sont retirées ici : comme Android redessine le
-    // widget toutes les 30 min, il reste à jour même sans ouvrir l'appli.
-    static String colonne(String json, int jour) {
-        StringBuilder texte = new StringBuilder();
-        try {
-            JSONArray liste = new JSONArray(json == null ? "[]" : json);
-            long maintenant = System.currentTimeMillis();
-            Calendar debut = debutDuJour(jour);
-            Calendar fin = debutDuJour(jour + 1);
-            for (int i = 0; i < liste.length(); i++) {
-                JSONObject element = liste.getJSONObject(i);
-                long quand = element.getLong("quand");
-                if (quand < maintenant || quand < debut.getTimeInMillis() || quand >= fin.getTimeInMillis()) continue;
-                Calendar c = Calendar.getInstance();
-                c.setTimeInMillis(quand);
-                if (texte.length() > 0) texte.append("\n");
-                texte.append(String.format(Locale.FRANCE, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)));
-                if (!element.isNull("titre")) texte.append("\n").append(element.optString("titre", ""));
-            }
-        } catch (Exception e) {
-            return "";
-        }
-        return texte.length() == 0 ? "—" : texte.toString();
+    // La pastille de l'en-tête (-1 = l'appli n'a encore rien écrit).
+    static String texte(int nombre) {
+        if (nombre < 0) return "Ouvre l'appli";
+        if (nombre == 0) return "🎉 Tout est calme";
+        return "👉 " + nombre + " à faire";
     }
 
     // Minuit du jour "jour" (0 = aujourd'hui)
@@ -81,13 +60,73 @@ public class WidgetTDA extends AppWidgetProvider {
         return c;
     }
 
-    // L'en-tête d'une colonne : "Aujourd'hui", "Demain", puis "mer. 2"
+    // L'en-tête d'une carte : "Aujourd'hui", "Demain", puis "Mer. 2"
     static String entete(int jour) {
         if (jour == 0) return "Aujourd'hui";
         if (jour == 1) return "Demain";
         Calendar c = debutDuJour(jour);
-        String[] noms = { "dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam." };
+        String[] noms = { "Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam." };
         return noms[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + c.get(Calendar.DAY_OF_MONTH);
+    }
+
+    // Les tâches à venir d'un jour (0 = aujourd'hui), dans l'ordre.
+    // Les heures déjà passées sont retirées ici : comme Android redessine le
+    // widget toutes les 30 min, il reste à jour même sans ouvrir l'appli.
+    static List<JSONObject> taches(String json, int jour) {
+        List<JSONObject> resultat = new ArrayList<>();
+        try {
+            JSONArray liste = new JSONArray(json == null ? "[]" : json);
+            long maintenant = System.currentTimeMillis();
+            long debut = debutDuJour(jour).getTimeInMillis();
+            long fin = debutDuJour(jour + 1).getTimeInMillis();
+            for (int i = 0; i < liste.length(); i++) {
+                JSONObject element = liste.getJSONObject(i);
+                long quand = element.getLong("quand");
+                if (quand >= maintenant && quand >= debut && quand < fin) resultat.add(element);
+            }
+        } catch (Exception e) {
+            // Données illisibles : on affiche simplement le jour vide.
+        }
+        return resultat;
+    }
+
+    // « 🔔 14:30 » : l'icône du type de tâche (📅 échéance, 🔔 rappel, 🔁 récurrente) + l'heure
+    static String heure(JSONObject element) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(element.optLong("quand", 0));
+        String icone = element.optString("icone", "🔔");
+        return icone + " " + String.format(Locale.FRANCE, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+    }
+
+    // Remplit la carte d'un jour avec ses tâches (petites étiquettes).
+    static void remplirJour(Context contexte, RemoteViews vue, int idListe, String json, int jour, boolean pret) {
+        vue.removeAllViews(idListe);
+        if (!pret) return;
+        List<JSONObject> liste = taches(json, jour);
+        if (liste.isEmpty()) {
+            RemoteViews note = new RemoteViews(contexte.getPackageName(), R.layout.widget_note);
+            note.setTextViewText(R.id.widget_note, jour == 0 ? "🌿 Libre !" : "🌿 Rien de prévu");
+            vue.addView(idListe, note);
+            return;
+        }
+        for (int i = 0; i < Math.min(liste.size(), VISIBLES_PAR_JOUR); i++) {
+            JSONObject element = liste.get(i);
+            RemoteViews puce = new RemoteViews(contexte.getPackageName(), R.layout.widget_tache);
+            puce.setTextViewText(R.id.widget_tache_heure, heure(element));
+            if (element.isNull("titre")) {
+                // Titres masqués (réglage par défaut) : seulement l'heure
+                puce.setViewVisibility(R.id.widget_tache_titre, View.GONE);
+            } else {
+                puce.setTextViewText(R.id.widget_tache_titre, element.optString("titre", ""));
+            }
+            vue.addView(idListe, puce);
+        }
+        if (liste.size() > VISIBLES_PAR_JOUR) {
+            RemoteViews note = new RemoteViews(contexte.getPackageName(), R.layout.widget_note);
+            int reste = liste.size() - VISIBLES_PAR_JOUR;
+            note.setTextViewText(R.id.widget_note, "+ " + reste + (reste > 1 ? " autres" : " autre"));
+            vue.addView(idListe, note);
+        }
     }
 
     static void dessiner(Context contexte, AppWidgetManager gestionnaire, int id) {
@@ -100,10 +139,10 @@ public class WidgetTDA extends AppWidgetProvider {
         vue.setTextViewText(R.id.widget_nom, nom);
         vue.setTextViewText(R.id.widget_texte, texte(nombre));
         int[] entetes = { R.id.widget_jour0, R.id.widget_jour1, R.id.widget_jour2 };
-        int[] colonnes = { R.id.widget_colonne0, R.id.widget_colonne1, R.id.widget_colonne2 };
+        int[] listes = { R.id.widget_liste0, R.id.widget_liste1, R.id.widget_liste2 };
         for (int jour = 0; jour < 3; jour++) {
             vue.setTextViewText(entetes[jour], entete(jour));
-            vue.setTextViewText(colonnes[jour], nombre < 0 ? "" : colonne(json, jour));
+            remplirJour(contexte, vue, listes[jour], json, jour, nombre >= 0);
         }
 
         // Toucher le widget = ouvrir l'appli
