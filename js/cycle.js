@@ -128,6 +128,37 @@ TDA.cycle = (function () {
     return liste;
   }
 
+  /* ---------- La phase d'un jour donné (voir phaseDuJour plus bas) ---------- */
+  // Un cycle PASSÉ (règles suivantes déjà notées) : sa vraie durée est connue.
+  // Renvoie { debut, L (durée du cycle), P (durée des règles), confirme }.
+  function cyclePasse(r, i, Pm) {
+    const p = r[i];
+    return {
+      debut: p.debut,
+      L: ecart(p.debut, r[i + 1].debut),
+      P: p.fin ? ecart(p.debut, p.fin) + 1 : Math.min(Pm, ecart(p.debut, r[i + 1].debut)),
+      confirme: Boolean(p.fin)
+    };
+  }
+
+  // Le cycle EN COURS (depuis les dernières règles notées).
+  function cycleEnCours(c, p, prevus, Pm, aujourdhui) {
+    const L = prevus.length ? ecart(p.debut, prevus[0]) : dureeCycle(c);
+    if (p.fin) return { debut: p.debut, L, P: ecart(p.debut, p.fin) + 1, confirme: true };
+    const P = Math.max(Pm, Math.min(ecart(p.debut, aujourdhui) + 1, C().REGLES_MAX));
+    return { debut: p.debut, L, P, confirme: false };
+  }
+
+  // Un cycle FUTUR : tout est estimé (null au-delà de la dernière estimation).
+  function phaseFuture(c, prevus, jour, Pm) {
+    let k = 0;
+    while (k + 1 < prevus.length && prevus[k + 1] <= jour) k++;
+    const L = dureeCycle(c);
+    const o = ecart(prevus[k], jour);
+    if (o >= L) return null;
+    return { phase: phasePour(o, L, Pm), estimee: true, jour: o + 1 };
+  }
+
   /* ---------- La phase d'un jour donné ----------
      Renvoie { phase, estimee, jour } (jour = 1, 2, 3… du cycle), ou null
      (avant les premières règles notées, ou trop loin dans le futur).
@@ -143,35 +174,16 @@ TDA.cycle = (function () {
     // Le dernier début de règles noté avant (ou le jour même)
     let i = r.length - 1;
     while (i > 0 && r[i].debut > jour) i--;
-    const p = r[i];
 
-    let debut, L, P, confirme = false;
+    let cycle;
     if (i < r.length - 1) {
-      // Un cycle passé : sa vraie durée est connue
-      debut = p.debut;
-      L = ecart(p.debut, r[i + 1].debut);
-      P = p.fin ? ecart(p.debut, p.fin) + 1 : Math.min(Pm, L);
-      confirme = Boolean(p.fin);
+      cycle = cyclePasse(r, i, Pm);
     } else {
       const prevus = debutsPrevus(c, limite, aujourdhui);
-      if (!prevus.length || jour < prevus[0]) {
-        // Le cycle en cours
-        debut = p.debut;
-        L = prevus.length ? ecart(p.debut, prevus[0]) : dureeCycle(c);
-        if (p.fin) { P = ecart(p.debut, p.fin) + 1; confirme = true; }
-        else P = Math.max(Pm, Math.min(ecart(p.debut, aujourdhui) + 1, C().REGLES_MAX));
-      } else {
-        // Un cycle futur : tout est estimé
-        let k = 0;
-        while (k + 1 < prevus.length && prevus[k + 1] <= jour) k++;
-        debut = prevus[k];
-        L = dureeCycle(c);
-        P = Pm;
-        const o = ecart(debut, jour);
-        if (o >= L) return null;   // au-delà de la dernière estimation
-        return { phase: phasePour(o, L, P), estimee: true, jour: o + 1 };
-      }
+      if (prevus.length && jour >= prevus[0]) return phaseFuture(c, prevus, jour, Pm);
+      cycle = cycleEnCours(c, r[i], prevus, Pm, aujourdhui);
     }
+    const { debut, L, P, confirme } = cycle;
     const o = ecart(debut, jour);
     const phase = phasePour(o, Math.max(L, P + 1), P);
     // Jours de règles « vus » : du début à la fin notée (ou jusqu'à aujourd'hui si pas finies)
@@ -209,50 +221,53 @@ TDA.cycle = (function () {
   }
   const dejaRepondu = (c, cle) => c.reponses.some(r => r.cle === cle);
 
+  // Le détail affiché sous une question : « 🌸 Menstruelle — description ».
+  const detailPhase = phase => C().PHASES[phase].emoji + ' ' + C().PHASES[phase].nom + ' — ' + C().PHASES[phase].description;
+
+  // Question 1 : les règles suivantes ont-elles commencé ? (null si trop relancée)
+  function questionRegles(c, der) {
+    const cle = der.debut + '|regles';
+    const rr = c.relances[cle];
+    if (rr && rr.fois >= C().RELANCES_MAX) return null;
+    const prevu = c.attendues || ajouter(der.debut, dureeCycle(c));
+    return {
+      cle, type: 'regles', phase: 'menstruelle', date: rr ? rr.prochaine : prevu,
+      texte: 'Es-tu dans cette phase ?', detail: detailPhase('menstruelle'),
+      reponses: [{ id: 'oui', texte: 'Oui' }, { id: 'pasEncore', texte: 'Pas encore' }]
+    };
+  }
+
+  // Question 2 : les règles en cours sont-elles finies ? (null si déjà notées finies)
+  function questionFin(c, der) {
+    if (der.fin) return null;
+    const cle = der.debut + '|fin';
+    const rf = c.relances[cle];
+    if (rf && rf.fois >= C().RELANCES_MAX) return null;
+    return {
+      cle, type: 'fin', phase: 'menstruelle', date: rf ? rf.prochaine : ajouter(der.debut, dureeRegles(c)),
+      texte: 'Es-tu toujours dans cette phase ?', detail: detailPhase('menstruelle'),
+      reponses: [{ id: 'oui', texte: 'Oui, encore' }, { id: 'fini', texte: 'C\'est fini' }]
+    };
+  }
+
+  // Questions 3 : les autres phases du cycle en cours.
+  function questionsPhases(c, der, aujourdhui) {
+    const debuts = debutsDesPhases(c, aujourdhui);
+    return ['folliculaire', 'ovulatoire', 'luteale']
+      .filter(phase => debuts[phase] && !dejaRepondu(c, der.debut + '|' + phase))
+      .map(phase => ({
+        cle: der.debut + '|' + phase, type: 'phase', phase, date: debuts[phase],
+        texte: 'Es-tu dans cette phase ?', detail: detailPhase(phase),
+        reponses: REPONSES_PHASE
+      }));
+  }
+
   // Les questions « dues » (aujourd'hui ou plus tard), avec leur date.
   function questionsDues(c, aujourdhui) {
     const der = dernieres(c);
     if (!der) return [];
-    const P = C().PHASES;
-    const liste = [];
-
-    // 1. Les règles suivantes
-    const cleRegles = der.debut + '|regles';
-    const rr = c.relances[cleRegles];
-    if (!rr || rr.fois < C().RELANCES_MAX) {
-      const prevu = c.attendues || ajouter(der.debut, dureeCycle(c));
-      liste.push({
-        cle: cleRegles, type: 'regles', phase: 'menstruelle', date: rr ? rr.prochaine : prevu,
-        texte: 'Es-tu dans cette phase ?', detail: P.menstruelle.emoji + ' ' + P.menstruelle.nom + ' — ' + P.menstruelle.description,
-        reponses: [{ id: 'oui', texte: 'Oui' }, { id: 'pasEncore', texte: 'Pas encore' }]
-      });
-    }
-
-    // 2. La fin des règles en cours
-    if (!der.fin) {
-      const cleFin = der.debut + '|fin';
-      const rf = c.relances[cleFin];
-      if (!rf || rf.fois < C().RELANCES_MAX) {
-        liste.push({
-          cle: cleFin, type: 'fin', phase: 'menstruelle', date: rf ? rf.prochaine : ajouter(der.debut, dureeRegles(c)),
-          texte: 'Es-tu toujours dans cette phase ?', detail: P.menstruelle.emoji + ' ' + P.menstruelle.nom + ' — ' + P.menstruelle.description,
-          reponses: [{ id: 'oui', texte: 'Oui, encore' }, { id: 'fini', texte: 'C\'est fini' }]
-        });
-      }
-    }
-
-    // 3. Les autres phases du cycle en cours
-    const debuts = debutsDesPhases(c, aujourdhui);
-    for (const phase of ['folliculaire', 'ovulatoire', 'luteale']) {
-      const cle = der.debut + '|' + phase;
-      if (!debuts[phase] || dejaRepondu(c, cle)) continue;
-      liste.push({
-        cle, type: 'phase', phase, date: debuts[phase],
-        texte: 'Es-tu dans cette phase ?', detail: P[phase].emoji + ' ' + P[phase].nom + ' — ' + P[phase].description,
-        reponses: REPONSES_PHASE
-      });
-    }
-    return liste;
+    return [questionRegles(c, der), questionFin(c, der), ...questionsPhases(c, der, aujourdhui)]
+      .filter(Boolean);
   }
 
   // LA question à poser aujourd'hui (ou null).

@@ -111,21 +111,20 @@ TDA.ecranFormulaire = (function () {
       .map(texte => ({ texte, fait: Boolean(anciennes.find(a => a.texte === texte && a.fait)) }));
   }
 
-  function enregistrerFormulaire(evenement) {
-    evenement.preventDefault(); // empêche le rechargement de la page
-    const titre = $('champ-titre').value.trim();
-    if (!titre) return;
+  // Lit et vérifie les champs du formulaire.
+  // Renvoie les données de la tâche, ou null (et prévient) si quelque chose manque.
+  function lireFormulaire(titre) {
     // Le rappel : facultatif, mais il doit être cohérent.
     const lecture = lireRappel();
     if (lecture.erreur) {
       afficherBandeau(lecture.erreur);
-      return;
+      return null;
     }
     // … et nécessaire pour une tâche qui se répète (ses dates en partent).
     if (!lecture.rappel && $('champ-repetition').value) {
       afficherBandeau('Pour répéter une tâche, choisis quand te le rappeler.');
       $('champ-type-rappel').focus();
-      return;
+      return null;
     }
 
     const donnees = {
@@ -137,9 +136,17 @@ TDA.ecranFormulaire = (function () {
       rappel: lecture.rappel,
       rappelAvant: lecture.rappelAvant   // { nombre, unite } ou null (pour s'en souvenir en modifiant)
     };
-
     ajouterRepetition(donnees);
     donnees.etapes = lireEtapes();
+    return donnees;
+  }
+
+  function enregistrerFormulaire(evenement) {
+    evenement.preventDefault(); // empêche le rechargement de la page
+    const titre = $('champ-titre').value.trim();
+    if (!titre) return;
+    const donnees = lireFormulaire(titre);
+    if (!donnees) return;
 
     if (etat.tacheEnEdition) {
       const t = trouverTache(etat.tacheEnEdition);

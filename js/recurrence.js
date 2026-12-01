@@ -71,40 +71,35 @@ TDA.recurrence = (function () {
     return date;
   }
 
-  function suivanteSansFin(regle, apres) {
-    const ancre = new Date(regle.ancre);
-    const n = Math.max(1, Math.floor(regle.intervalle || 1));
-    apres = new Date(apres);
-    const jours = (regle.jours || []).filter(j => j >= 0 && j <= 6);
-
-    // ---- Toutes les N semaines, certains jours précis ----
-    if (regle.unite === 'semaine' && jours.length) {
-      // On essaie chaque jour à partir du plus tardif entre l'ancre et "apres".
-      const depart = debutJour(apres > ancre ? apres : ancre);
-      for (let i = 0; i <= 7 * n + 7; i++) {
-        const c = new Date(depart);
-        c.setDate(c.getDate() + i);
-        c.setHours(ancre.getHours(), ancre.getMinutes(), 0, 0);
-        const numeroSemaine = Math.round((debutSemaine(c) - debutSemaine(ancre)) / (7 * JOUR_MS));
-        if (c > apres && c >= ancre && jours.includes(c.getDay()) && numeroSemaine % n === 0) return c;
-      }
+  // Toutes les N semaines, certains jours précis (0 = dimanche … 6 = samedi).
+  // On essaie chaque jour à partir du plus tardif entre l'ancre et "apres".
+  // Renvoie null si rien n'est trouvé (le calcul « toutes les N semaines » prend alors le relais).
+  function suivanteJoursPrecis(ancre, n, apres, jours) {
+    const depart = debutJour(apres > ancre ? apres : ancre);
+    for (let i = 0; i <= 7 * n + 7; i++) {
+      const c = new Date(depart);
+      c.setDate(c.getDate() + i);
+      c.setHours(ancre.getHours(), ancre.getMinutes(), 0, 0);
+      const numeroSemaine = Math.round((debutSemaine(c) - debutSemaine(ancre)) / (7 * JOUR_MS));
+      if (c > apres && c >= ancre && jours.includes(c.getDay()) && numeroSemaine % n === 0) return c;
     }
+    return null;
+  }
 
-    // ---- Tous les N jours / N semaines (sans jours précis) ----
-    if (regle.unite === 'jour' || regle.unite === 'semaine') {
-      const pas = regle.unite === 'jour' ? n : 7 * n;          // en jours
-      // On saute directement près de la bonne date, puis on avance si besoin.
-      let k = Math.max(0, Math.floor(ecartJours(ancre, apres) / pas));
-      let c = ajouterJours(ancre, k * pas);
-      for (let securite = 0; c <= apres && securite < 1000; securite++) {
-        k++;
-        c = ajouterJours(ancre, k * pas);
-      }
-      return c;
+  // Tous les "pas" jours depuis l'ancre : on saute directement près de la
+  // bonne date, puis on avance si besoin.
+  function suivanteParJours(ancre, pas, apres) {
+    let k = Math.max(0, Math.floor(ecartJours(ancre, apres) / pas));
+    let c = ajouterJours(ancre, k * pas);
+    for (let securite = 0; c <= apres && securite < 1000; securite++) {
+      k++;
+      c = ajouterJours(ancre, k * pas);
     }
+    return c;
+  }
 
-    // ---- Tous les N mois / N ans ----
-    const pasMois = regle.unite === 'an' ? 12 * n : n;
+  // Tous les "pasMois" mois depuis l'ancre (même principe).
+  function suivanteParMois(ancre, pasMois, apres) {
     const ecartMois = (apres.getFullYear() - ancre.getFullYear()) * 12 + (apres.getMonth() - ancre.getMonth());
     let k = Math.max(0, Math.floor(ecartMois / pasMois));
     let c = ajouterMois(ancre, k * pasMois);
@@ -113,6 +108,21 @@ TDA.recurrence = (function () {
       c = ajouterMois(ancre, k * pasMois);
     }
     return c;
+  }
+
+  function suivanteSansFin(regle, apres) {
+    const ancre = new Date(regle.ancre);
+    const n = Math.max(1, Math.floor(regle.intervalle || 1));
+    apres = new Date(apres);
+    const jours = (regle.jours || []).filter(j => j >= 0 && j <= 6);
+
+    if (regle.unite === 'semaine' && jours.length) {
+      const c = suivanteJoursPrecis(ancre, n, apres, jours);
+      if (c) return c;
+    }
+    if (regle.unite === 'jour') return suivanteParJours(ancre, n, apres);
+    if (regle.unite === 'semaine') return suivanteParJours(ancre, 7 * n, apres);
+    return suivanteParMois(ancre, regle.unite === 'an' ? 12 * n : n, apres);
   }
 
   // Les "nombre" prochaines dates après "depuis", sans dépasser "limiteJours".

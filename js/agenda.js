@@ -200,29 +200,26 @@ TDA.agenda = (function () {
     return { debut, nbJours, titre, mois: premierDuMois };
   }
 
-  function html(taches, cycle, vue) {
-    const { debut, nbJours, titre, mois } = periode(vue);
-    if (mois) vue = Object.assign({}, vue, { mois });
-    const fin = new Date(debut);
-    fin.setDate(fin.getDate() + nbJours - 1);
-    fin.setHours(23, 59, 59, 999);
-    const parJour = elements(taches, debut, fin);
-
+  // Les jours de la période affichée : [{ jour: 'AAAA-MM-JJ', date }].
+  function joursDeLaPeriode(debut, nbJours) {
     const jours = [];
     for (let i = 0; i < nbJours; i++) {
       const d = new Date(debut);
       d.setDate(d.getDate() + i);
       jours.push({ jour: jourTexte(d), date: d });
     }
+    return jours;
+  }
 
-    let corps;
-    if (vue.mode === 'semaine') {
-      // Une ligne par jour, avec ses tâches
-      corps = `<ol class="semaine-agenda">${jours.map(({ jour, date }) => {
-        const items = parJour[jour] || [];
-        const p = phase(cycle, jour);
-        const P = p ? TDA.config.CYCLE.PHASES[p.phase] : null;
-        return `
+  // Vue SEMAINE : une ligne par jour, avec ses tâches.
+  // (Les espaces dans les gabarits `…` sont gardés tels quels : l'instantané
+  // des tests compare le HTML au caractère près.)
+  function htmlSemaine(jours, parJour, cycle, vue) {
+    return `<ol class="semaine-agenda">${jours.map(({ jour }) => {
+      const items = parJour[jour] || [];
+      const p = phase(cycle, jour);
+      const P = p ? TDA.config.CYCLE.PHASES[p.phase] : null;
+      return `
           <li class="jour-semaine ${jour === vue.aujourdhui ? 'aujourdhui' : ''}">
             <button type="button" class="entete-jour ${p ? (p.estimee ? 'phase-estimee' : 'phase-vue') : ''}"
                     ${P ? `style="--c:${P.couleur}"` : ''} data-action="agenda-jour" data-jour="${jour}">
@@ -230,10 +227,13 @@ TDA.agenda = (function () {
             </button>
             ${items.length ? `<ul class="liste-agenda">${items.map(htmlElement).join('')}</ul>` : '<p class="aide">Rien de prévu.</p>'}
           </li>`;
-      }).join('')}</ol>`;
-    } else {
-      const items = parJour[vue.jourChoisi] || [];
-      corps = `
+    }).join('')}</ol>`;
+  }
+
+  // Vue MOIS : la grille des jours, puis le détail du jour choisi.
+  function htmlMois(jours, parJour, cycle, vue) {
+    const items = parJour[vue.jourChoisi] || [];
+    return `
         <div class="grille-agenda" role="grid">
           ${NOMS_JOURS.map(n => `<span class="nom-jour" aria-hidden="true">${n}</span>`).join('')}
           ${jours.map(({ jour, date }) => htmlCase(jour, date, parJour, cycle, vue)).join('')}
@@ -244,7 +244,21 @@ TDA.agenda = (function () {
           ${items.length ? `<ul class="liste-agenda">${items.map(htmlElement).join('')}</ul>`
                          : '<p class="aide">Rien de prévu ce jour-là. Seules les tâches avec une échéance ou un rappel apparaissent dans l\'agenda.</p>'}
         </section>`;
-    }
+  }
+
+  // L'écran complet de l'onglet Agenda (barre, choix de la vue, corps, cycle).
+  function html(taches, cycle, vue) {
+    const { debut, nbJours, titre, mois } = periode(vue);
+    if (mois) vue = Object.assign({}, vue, { mois });
+    const fin = new Date(debut);
+    fin.setDate(fin.getDate() + nbJours - 1);
+    fin.setHours(23, 59, 59, 999);
+    const parJour = elements(taches, debut, fin);
+
+    const jours = joursDeLaPeriode(debut, nbJours);
+    const corps = vue.mode === 'semaine'
+      ? htmlSemaine(jours, parJour, cycle, vue)
+      : htmlMois(jours, parJour, cycle, vue);
 
     return `
       <div class="barre-agenda">

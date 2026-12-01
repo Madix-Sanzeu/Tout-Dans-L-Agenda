@@ -91,25 +91,43 @@ TDA.rappels = (function () {
   // - « C'est l'heure ! » à l'heure de l'ÉCHÉANCE (champ "aLHeure": true) ;
   // - pour une tâche RÉCURRENTE, les prochaines dates à l'avance : ainsi le
   //   rappel du médicament de demain sonne même si l'appli n'est pas rouverte.
+  // Ajoute à "liste" les rappels automatiques AVANT une heure de référence
+  // (1 h et 15 min avant : config PRE_RAPPELS_MINUTES), s'ils sont encore à venir.
+  function ajouterAvant(liste, maintenant, idBase, reference, titre) {
+    if (!reference) return;
+    for (const avant of TDA.config.PRE_RAPPELS_MINUTES) {
+      const date = new Date(new Date(reference).getTime() - avant * TDA.outils.MINUTE_MS);
+      if (date > maintenant) liste.push({ tacheId: idBase + '@' + avant, quand: date.toISOString(), titre, avant });
+    }
+  }
+
+  // Ajoute « C'est l'heure ! » à l'heure de l'ÉCHÉANCE (config RAPPEL_A_L_ECHEANCE),
+  // sauf si le rappel choisi tombe déjà pile à ce moment (sinon deux notifications).
+  const memeHeure = (a, b) => Boolean(a && b) && new Date(a).getTime() === new Date(b).getTime();
+  function ajouterALHeure(liste, maintenant, idBase, echeance, rappel, titre) {
+    if (!TDA.config.RAPPEL_A_L_ECHEANCE || !echeance || memeHeure(echeance, rappel)) return;
+    if (new Date(echeance) > maintenant) liste.push({ tacheId: idBase + '@echeance', quand: echeance, titre, aLHeure: true });
+  }
+
+  // Tâche RÉCURRENTE : les prochaines dates à l'avance, chacune avec son
+  // identifiant ("idDeLaTache~1", "~2"...). L'échéance suit le rappel avec le même écart.
+  function ajouterRecurrentes(liste, maintenant, t, titre) {
+    const R = TDA.config.RECURRENCE;
+    const ecart = t.echeance ? new Date(t.echeance) - new Date(t.rappel) : 0;
+    const depuis = new Date(Math.max(maintenant, new Date(t.rappel)));
+    TDA.recurrence.prochaines(t.recurrence, depuis, R.A_L_AVANCE_NOMBRE, R.A_L_AVANCE_JOURS)
+      .forEach((date, i) => {
+        const id = t.id + '~' + (i + 1);
+        liste.push({ tacheId: id, quand: date.toISOString(), titre });
+        const echeanceDeLaDate = new Date(date.getTime() + ecart).toISOString();
+        ajouterAvant(liste, maintenant, id, echeanceDeLaDate, titre);
+        if (t.echeance) ajouterALHeure(liste, maintenant, id, echeanceDeLaDate, date.toISOString(), titre);
+      });
+  }
+
   function aVenir(taches) {
     const maintenant = new Date();
-    const R = TDA.config.RECURRENCE;
     const liste = [];
-    // Ajoute les rappels automatiques avant une heure de référence.
-    const ajouterAvant = (idBase, reference, titre) => {
-      if (!reference) return;
-      for (const avant of TDA.config.PRE_RAPPELS_MINUTES) {
-        const date = new Date(new Date(reference).getTime() - avant * TDA.outils.MINUTE_MS);
-        if (date > maintenant) liste.push({ tacheId: idBase + '@' + avant, quand: date.toISOString(), titre, avant });
-      }
-    };
-    // Ajoute « C'est l'heure ! » à l'heure de l'ÉCHÉANCE (config RAPPEL_A_L_ECHEANCE),
-    // sauf si le rappel choisi tombe déjà pile à ce moment (sinon deux notifications).
-    const memeHeure = (a, b) => Boolean(a && b) && new Date(a).getTime() === new Date(b).getTime();
-    const ajouterALHeure = (idBase, echeance, rappel, titre) => {
-      if (!TDA.config.RAPPEL_A_L_ECHEANCE || !echeance || memeHeure(echeance, rappel)) return;
-      if (new Date(echeance) > maintenant) liste.push({ tacheId: idBase + '@echeance', quand: echeance, titre, aLHeure: true });
-    };
     for (const t of taches) {
       if (t.faiteLe) continue;
       const titre = t.titre.slice(0, 140);
@@ -117,24 +135,11 @@ TDA.rappels = (function () {
       if (t.rappel && !t.rappelEnvoye && new Date(t.rappel) > maintenant) {
         liste.push({ tacheId: t.id, quand: t.rappel, titre });
       }
-      // Les rappels automatiques (1 h et 15 min avant)
-      ajouterAvant(t.id, heureDeReference(t), titre);
+      // Les rappels automatiques (1 h et 15 min avant)…
+      ajouterAvant(liste, maintenant, t.id, heureDeReference(t), titre);
       // … et à l'heure de l'échéance
-      ajouterALHeure(t.id, t.echeance, t.rappel, titre);
-      if (t.recurrence && t.rappel) {
-        // Chaque date a son propre identifiant : "idDeLaTache~1", "~2"...
-        // L'échéance suit le rappel avec le même écart.
-        const ecart = t.echeance ? new Date(t.echeance) - new Date(t.rappel) : 0;
-        const depuis = new Date(Math.max(maintenant, new Date(t.rappel)));
-        TDA.recurrence.prochaines(t.recurrence, depuis, R.A_L_AVANCE_NOMBRE, R.A_L_AVANCE_JOURS)
-          .forEach((date, i) => {
-            const id = t.id + '~' + (i + 1);
-            liste.push({ tacheId: id, quand: date.toISOString(), titre });
-            const echeanceDeLaDate = new Date(date.getTime() + ecart).toISOString();
-            ajouterAvant(id, echeanceDeLaDate, titre);
-            if (t.echeance) ajouterALHeure(id, echeanceDeLaDate, date.toISOString(), titre);
-          });
-      }
+      ajouterALHeure(liste, maintenant, t.id, t.echeance, t.rappel, titre);
+      if (t.recurrence && t.rappel) ajouterRecurrentes(liste, maintenant, t, titre);
     }
     return liste;
   }
