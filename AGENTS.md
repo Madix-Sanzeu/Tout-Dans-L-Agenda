@@ -61,7 +61,7 @@ ESLint + tests des calculs + instantané de l'écran. En cas de ❌, GitHub envo
 
 **3. Contrôle mensuel — automatique, le 1er de chaque mois vers 10 h 45** (tâche programmée de Claude « Contrôle mensuel du code TDA », créée le 30/11/2026). Claude suit la liste ci-dessous **sans modifier le code de l'appli**, note une ligne datée dans `RELAIS.md` et envoie un résumé (✅ ou ⚠️) sur le téléphone de Max. On peut aussi le lancer à la main : « Fais le contrôle mensuel du code (AGENTS.md) ».
 - [ ] Le passage du lundi est ✅ (sinon : Actions → Run workflow, puis corriger).
-- [ ] **Avertissements ESLint** : pas plus que la référence (**4 au 30/11/2026** : complexité de `htmlChamp`, `htmlMeta`, `phaseDuJour`, `suivanteSansFin`, acceptée car ce sont des listes de cas simples couvertes par les tests). Tout nouvel avertissement : découper la fonction.
+- [ ] **Avertissements ESLint** : pas plus que la référence (**2 au 02/12/2026** : complexité de `htmlChamp` et `htmlMeta`, acceptée car ce sont des listes de cas simples couvertes par les tests ; 4 au 30/11/2026). Tout nouvel avertissement : découper la fonction.
 - [ ] **Tailles** : aucun fichier JS au-delà de 500 lignes, aucune fonction au-delà de 60 (ESLint le signale).
 - [ ] **Nombres en dur et doublons** apparus depuis le mois dernier → `config.js` ou `outils.js`.
 - [ ] **Code mort** : fonctions qui ne servent plus (ESLint signale les variables inutilisées ; vérifier aussi les fonctions exportées).
