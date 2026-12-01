@@ -68,7 +68,7 @@ TDA.ecranFormulaire = (function () {
 
     $('champ-echeance').value = t ? versChampDate(t.echeance) : '';
     $('champ-duree').value = t && t.duree ? String(t.duree) : '';
-    $('aide-decouper').hidden = !(t && t.duree >= 60);
+    $('aide-decouper').hidden = !(t && t.duree >= TDA.config.DECOUPER_DES_MINUTES);
     // Les étapes : une par ligne dans la zone de texte
     $('champ-etapes').value = t && t.etapes ? t.etapes.map(e => e.texte).join('\n') : '';
     // Les repères d'échéance (« Aujourd'hui », « Cette semaine »...)
@@ -293,7 +293,7 @@ TDA.ecranFormulaire = (function () {
       const b = e.target.closest('[data-horizon]');
       if (b) { $('champ-echeance').value = dateHorizon(b.dataset.horizon); majChampsRappel(); }
     });
-    $('champ-duree').addEventListener('change', e => { $('aide-decouper').hidden = Number(e.target.value) < 60; });
+    $('champ-duree').addEventListener('change', e => { $('aide-decouper').hidden = Number(e.target.value) < TDA.config.DECOUPER_DES_MINUTES; });
     $('champ-repetition').addEventListener('change', majChampsRepetition);
     $('champ-intervalle').addEventListener('input', majChampsRepetition);
     $('choix-jours-repetition').addEventListener('click', e => {

@@ -89,7 +89,7 @@ TDA.app = (function () {
     // Protection des données : on demande au système de ne pas les effacer
     // de lui-même, et on propose une sauvegarde si la dernière est ancienne.
     TDA.stockage.demanderPersistance();
-    setTimeout(TDA.ecranSauvegarde.proposerSauvegarde, 3000); // après 3 s, pour ne pas tout montrer d'un coup
+    setTimeout(TDA.ecranSauvegarde.proposerSauvegarde, TDA.config.PROPOSER_SAUVEGARDE_APRES_MS); // un peu après, pour ne pas tout montrer d'un coup
   }
 
   // On lance tout quand la page est prête.

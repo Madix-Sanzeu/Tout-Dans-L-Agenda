@@ -72,7 +72,7 @@ TDA.agenda = (function () {
       .map(e => ({
         quand: e.quand.getTime(),
         icone: { echeance: '📅', rappel: '🔔', recurrence: '🔁' }[e.type] || '🔔',
-        titre: afficherTitres ? e.tache.titre.slice(0, 60) : null
+        titre: afficherTitres ? e.tache.titre.slice(0, TDA.config.AGENDA.WIDGET_TITRE_MAX) : null
       }));
   }
 
@@ -83,7 +83,7 @@ TDA.agenda = (function () {
   function prioritesPourWidget(triees, afficherTitres) {
     return triees.slice(0, TDA.config.AGENDA.WIDGET_PRIORITES).map(t => {
       const Q = TDA.config.QUADRANTS[t.quadrant] || {};
-      return { emoji: Q.emoji || '', nom: Q.nom || '', titre: afficherTitres ? t.titre.slice(0, 60) : null };
+      return { emoji: Q.emoji || '', nom: Q.nom || '', titre: afficherTitres ? t.titre.slice(0, TDA.config.AGENDA.WIDGET_TITRE_MAX) : null };
     });
   }
 

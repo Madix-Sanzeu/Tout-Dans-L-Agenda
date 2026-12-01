@@ -192,12 +192,21 @@ TDA.config = {
   // Toutes les combien de millisecondes on vérifie les rappels (30 000 = 30 s).
   INTERVALLE_RAPPELS_MS: 30000,
 
+  // Combien de temps le petit bandeau de message reste affiché (5 000 = 5 s).
+  BANDEAU_DUREE_MS: 5000,
+
+  // Au-delà de cette durée (en minutes), le formulaire conseille de
+  // découper la tâche en étapes (« Plus d'une heure : pense à découper… »).
+  DECOUPER_DES_MINUTES: 60,
+
   /* ---------- La sauvegarde ----------
      Les tâches ne sont que sur le téléphone : si l'appli est désinstallée ou si
      on change de téléphone, seul un fichier de sauvegarde permet de les
      retrouver. Au-delà de ce nombre de jours sans sauvegarde, l'appli le
      propose gentiment (au plus une fois par jour). */
   SAUVEGARDE_RAPPEL_JOURS: 14,
+  // Délai avant de la proposer au démarrage (3 000 = 3 s : pour ne pas tout montrer d'un coup).
+  PROPOSER_SAUVEGARDE_APRES_MS: 3000,
 
   // Où les testeurs donnent leur avis (ici : une "issue" sur GitHub).
   LIEN_AVIS: 'https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda/issues/new',
@@ -211,7 +220,8 @@ TDA.config = {
   AGENDA: {
     WIDGET_PRIORITES: 4,     // la carte « 🎯 À faire » du widget : les 4 premières tâches, dans l'ordre de priorité de l'appli
     WIDGET_JOURS: 3,         // le widget montre les 3 prochains jours (aujourd'hui compris), un jour par colonne
-    WIDGET_MAX_PAR_JOUR: 10  // tâches envoyées par jour (le widget en montre 3, puis « + N autres »)
+    WIDGET_MAX_PAR_JOUR: 10, // tâches envoyées par jour (le widget en montre 3, puis « + N autres »)
+    WIDGET_TITRE_MAX: 60     // longueur maximale d'un titre envoyé au widget (en caractères)
   },
 
   /* ---------- Le suivi du cycle (OPTION, voir js/cycle.js) ----------

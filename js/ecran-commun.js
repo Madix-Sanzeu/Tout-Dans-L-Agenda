@@ -114,7 +114,7 @@ TDA.ecran = (function () {
     }
     bandeau.hidden = false;
     clearTimeout(minuteurBandeau);
-    minuteurBandeau = setTimeout(() => { bandeau.hidden = true; }, 5000);
+    minuteurBandeau = setTimeout(() => { bandeau.hidden = true; }, TDA.config.BANDEAU_DUREE_MS);
   }
 
   function sauverEtAfficher() {
