@@ -112,8 +112,11 @@ jobs:
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"/' android/app/build.gradle
           grep -n "biometric" android/app/build.gradle
           # Numéro de version = numéro de la fabrication (indispensable pour les mises à jour)
-          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          # Marche avec les deux écritures de Gradle : « versionCode 1 » et « versionCode = 1 ».
+          sed -i -E "s/versionCode( =)? 1$/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? \"1.0\"/versionName\1 \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
+          # Garde-fou : si le numéro n'a pas été écrit, on s'arrête (sinon Android refuserait la mise à jour).
+          grep -q "versionCode.* ${{ github.run_number }}$" android/app/build.gradle
           npx cap sync android
 
       - name: Fabriquer l'APK
