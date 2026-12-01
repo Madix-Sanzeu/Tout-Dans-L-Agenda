@@ -93,9 +93,11 @@ jobs:
           # Rappels à la minute près : USE_EXACT_ALARM (Android 13+, accordé d'office)
           # et SCHEDULE_EXACT_ALARM pour Android 12.
           sed -i 's#<application#<uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application#' "$M"
-          # Petite icône blanche des notifications
-          mkdir -p android/app/src/main/res/drawable
-          cp android-ressources/ic_stat_tda.xml android/app/src/main/res/drawable/
+          # Icônes des notifications : petite silhouette blanche du logo (barre du haut)
+          # et logo en couleur (dans la notification). Fabriquées par
+          # logo/fabriquer-icones-notification.py.
+          cp -r android-ressources/notification/* android/app/src/main/res/
+          ls android/app/src/main/res/drawable-nodpi/
           # Icône de l'appli : images toutes prêtes dans android-ressources/icones
           # (logo/logo-tda.png aux tailles d'Android, galet jamais coupé).
           cp -r android-ressources/icones/* android/app/src/main/res/

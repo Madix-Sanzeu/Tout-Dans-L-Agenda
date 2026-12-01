@@ -29,7 +29,7 @@ Il n'y a **aucun serveur** et **plus de version web** de l'appli (décision du 3
 - `capacitor.config.json` : identifiant de l'appli (`io.github.madixsanzeu.tda`, à ne jamais changer une fois l'appli distribuée) et nom affiché sous l'icône (`appName`).
 - `package.json` : les outils Capacitor utilisés par GitHub.
 - `android-ressources/icones/` : l'icône de l'appli, toute prête à chaque taille d'Android (copiée telle quelle par GitHub).
-- `android-ressources/ic_stat_tda.xml` : la petite icône blanche des notifications.
+- `android-ressources/notification/` : les icônes des notifications (petite silhouette blanche du logo pour la barre du haut, `ic_stat_tda.png` en 5 tailles ; logo en couleur dans la notification, `ic_notif_logo.png`). Fabriquées par `logo/fabriquer-icones-notification.py`.
 
 **Clé de signature.** Android n'accepte une mise à jour que si elle est signée avec la même clé que la version installée.
 - **Clé permanente en place depuis le 24/11/2026** : elle est rangée dans le secret GitHub `ANDROID_KEYSTORE_BASE64` (Settings → Secrets and variables → Actions). `android.yml` l'utilise et signe lui-même l'APK. Le journal de fabrication affiche « Signature avec la clé permanente (secret GitHub) » et l'empreinte **SHA-256 `73b12cf5…2e98ea`**. Si une fabrication affiche une autre empreinte, quelque chose ne va pas : ne pas distribuer cet APK.

@@ -30,6 +30,11 @@ TDA.natif = (function () {
   const CANAL = 'rappels';          // le "canal" Android de nos notifications
   const MAX_ANDROID = 400;          // Android limite le nombre d'alarmes par appli : on reste en dessous
   const ID_TEST = 1;                // numéro réservé à la notification de test
+  // Le logo en couleur affiché dans chaque notification (image
+  // android-ressources/notification/drawable-nodpi/ic_notif_logo.png).
+  // La petite icône blanche de la barre du haut, elle, est réglée dans
+  // capacitor.config.json (smallIcon).
+  const GRANDE_ICONE = 'ic_notif_logo';
   let minuteur = null;
 
   // Sommes-nous dans l'appli Android (et pas dans un navigateur, pour un essai) ?
@@ -112,7 +117,7 @@ TDA.natif = (function () {
       id: numero(r.tacheId),
       title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
       body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !'),
-      channelId: CANAL,
+      channelId: CANAL, largeIcon: GRANDE_ICONE,
       schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
       extra: { tacheId: r.tacheId }
     }));
@@ -123,7 +128,7 @@ TDA.natif = (function () {
       .filter(q => new Date(q.quand) > new Date())
       .forEach(q => notifications.push({
         id: numero('cycle|' + q.cle), title: C.NOTIF_TITRE, body: C.NOTIF_TEXTE,
-        channelId: CANAL, schedule: { at: new Date(q.quand), allowWhileIdle: true },
+        channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(q.quand), allowWhileIdle: true },
         extra: { cycle: true }
       }));
     if (notifications.length) await LN().schedule({ notifications });
@@ -206,7 +211,7 @@ TDA.natif = (function () {
     await LN().schedule({
       notifications: [{
         id: ID_TEST, title: '⏰ Test : les rappels fonctionnent 🎉', body: 'Même appli fermée.',
-        channelId: CANAL, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }
+        channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }
       }]
     });
   }
