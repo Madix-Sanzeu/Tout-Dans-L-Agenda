@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v37',
+  VERSION: 'tda-v38',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------

@@ -117,6 +117,25 @@ TDA.ecranReglages = (function () {
     $('etat-verif-rappels').textContent = v
       ? `${v.ok ? '✅' : '⚠️'} Dernière vérification : ${dateLisible(v.quand)}${v.message ? ' — ' + v.message : ''}`
       : 'Pas encore vérifié.';
+    afficherRappelsEnAttente();
+  }
+
+  // Ce qu'ANDROID garde réellement en attente (et pas ce que l'appli croit
+  // avoir demandé) : nombre de rappels, le prochain, et si l'heure exacte
+  // est autorisée. Utile pour comprendre un rappel qui n'arrive pas.
+  async function afficherRappelsEnAttente() {
+    const zone = $('etat-attente-rappels');
+    zone.textContent = '';
+    try {
+      const [attente, exactes] = await Promise.all([TDA.natif.rappelsEnAttente(), TDA.natif.alarmesExactes()]);
+      const prochain = attente.prochain
+        ? ` — prochain : ${dateLisible(attente.prochain.quand)} (« ${attente.prochain.titre} »)`
+        : '';
+      zone.textContent = `📋 Rappels en attente sur le téléphone : ${attente.nombre}${prochain}. `
+        + `⏰ À la minute près : ${exactes ? 'oui' : 'non'}.`;
+    } catch (e) {
+      zone.textContent = '📋 Rappels en attente : impossible de le savoir (' + (e && e.message) + ').';
+    }
   }
 
   // GARDE-FOU : vérifie que les rappels appli fermée fonctionnent toujours.

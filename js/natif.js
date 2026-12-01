@@ -191,6 +191,16 @@ TDA.natif = (function () {
     return 'ok';
   }
 
+  // Les rappels qu'Android garde en attente (pour ⚙️) : leur nombre et le
+  // plus proche. On ne compte pas la notification de test.
+  async function rappelsEnAttente() {
+    const attente = (await LN().getPending()).notifications.filter(n => n.id !== ID_TEST);
+    const quand = n => new Date(n.schedule && n.schedule.at ? n.schedule.at : 0);
+    const tries = attente.slice().sort((a, b) => quand(a) - quand(b));
+    const prochain = tries.length ? { quand: quand(tries[0]).toISOString(), titre: tries[0].title || '' } : null;
+    return { nombre: attente.length, prochain };
+  }
+
   // TEST : une notification dans 10 secondes (fermez l'appli pour vérifier).
   async function tester() {
     await LN().schedule({
@@ -249,6 +259,6 @@ TDA.natif = (function () {
     return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
   }
 
-  return { estNatif, permission, majWidget, biometrieDisponible, authentifier, planifier, planifierMaintenant, verifier, reactiver, tester,
+  return { estNatif, permission, majWidget, biometrieDisponible, authentifier, planifier, planifierMaintenant, verifier, reactiver, tester, rappelsEnAttente,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
 })();
