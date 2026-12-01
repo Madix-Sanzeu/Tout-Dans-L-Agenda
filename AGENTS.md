@@ -11,7 +11,7 @@ Appli de tâches pour téléphone (Android ; iPhone plus tard), conçue avec Lea
 | Essayer l'appli | ouvrir `index.html` dans Chrome (double-clic) | PC |
 | Tests des calculs | `node --test tests/*.test.js` (Node 20+, rien à installer) | PC ou session Claude |
 | Instantané de l'écran | `npm install --no-save playwright && npx playwright install chromium`, puis `node tests/ecran.js` | idem |
-| Vérificateur (ESLint) | `npm install --no-save eslint@9 @eslint/js@9 globals@15 && npx eslint .` | idem |
+| Vérificateur (ESLint) | `npm install --no-save eslint@10 @eslint/js@10 globals@16 && npx eslint .` | idem |
 | Changement voulu de calcul / d'écran | relancer avec `MAJ_INSTANTANES=1` devant, puis **relire la différence** (`git diff tests/instantanes`) | idem |
 | Tout vérifier sans rien installer | GitHub → Actions → « Vérification du code » → Run workflow | GitHub |
 | Fabriquer l'APK | automatique à chaque envoi sur `main` (`android.yml`) | GitHub |

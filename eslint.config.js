@@ -5,7 +5,7 @@
 // jamais utilisée, nom mal tapé, comparaison douteuse… Lancé par GitHub
 // à chaque envoi (.github/workflows/verification.yml).
 // Pour l'essayer sur un PC avec Node :
-//   npm install --no-save eslint@9 @eslint/js@9 globals@15 && npx eslint .
+//   npm install --no-save eslint@10 @eslint/js@10 globals@16 && npx eslint .
 // =====================================================================
 const js = require('@eslint/js');
 const globals = require('globals');
