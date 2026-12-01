@@ -130,11 +130,24 @@ TDA.natif = (function () {
     return { ok: true, nombre: liste.length };
   }
 
+  // Le texte d'une erreur d'Android, pour l'afficher dans ⚙️ (« Dernière
+  // vérification ») : sans lui, un rappel qui ne part pas reste un mystère.
+  // Les erreurs du plugin de notifications ont souvent un code (ex. « OS-PLUG-LNOT-0008 »).
+  function raisonErreur(e) {
+    if (!e) return '';
+    return [e.code, e.message].filter(Boolean).join(' : ');
+  }
+
   // Appelé à chaque modification des tâches : on attend 1 s pour regrouper.
+  // En cas d'échec, on le note pour ⚙️ (sinon personne ne le verrait).
   function planifier(taches) {
     if (!estNatif()) return;          // essai dans un navigateur : rien à programmer
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => planifierMaintenant(taches).catch(e => console.warn('Rappels natifs :', e)), 1000);
+    minuteur = setTimeout(() => planifierMaintenant(taches).catch(e => {
+      console.warn('Rappels natifs :', e);
+      TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: false,
+        message: 'Problème pendant la programmation (' + raisonErreur(e) + ')' });
+    }), 1000);
   }
 
   // Au démarrage et au retour dans l'appli : les rappels peuvent-ils sonner ?
@@ -145,16 +158,17 @@ TDA.natif = (function () {
   // Le résultat est noté pour être affiché dans ⚙️.
   async function verifier(taches) {
     if (!estNatif()) return 'inactif';
-    let resultat = 'erreur';
+    let resultat = 'erreur', raison = '';
     try {
       await preparerCanal();
       const r = await planifierMaintenant(taches);
       resultat = r.ok ? 'ok' : 'coupe';
     } catch (e) {
       console.warn('Vérification des rappels :', e);
+      raison = raisonErreur(e);
     }
     const messages = { ok: 'Rappels programmés sur le téléphone', coupe: 'Notifications refusées par le téléphone',
-                       erreur: 'Problème pendant la programmation' };
+                       erreur: 'Problème pendant la programmation' + (raison ? ' (' + raison + ')' : '') };
     TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: resultat === 'ok', message: messages[resultat] });
     return resultat;
   }
