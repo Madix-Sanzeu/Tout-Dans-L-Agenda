@@ -111,7 +111,7 @@ TDA.natif = (function () {
     const notifications = liste.map(r => ({
       id: numero(r.tacheId),
       title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
-      body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : 'C\'est le moment !',
+      body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !'),
       channelId: CANAL,
       schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
       extra: { tacheId: r.tacheId }

@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v38',
+  VERSION: 'tda-v39',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
@@ -175,6 +175,9 @@ TDA.config = {
   // (ou avant son rappel si elle n'a pas d'échéance). Le rappel choisi dans
   // le formulaire, lui, est facultatif et s'ajoute à ceux-ci.
   PRE_RAPPELS_MINUTES: [60, 15],
+  // Et une notification « ⏰ C'est l'heure ! » À L'HEURE de l'échéance
+  // (demande de Max, 01/12). false = seulement les rappels « avant ».
+  RAPPEL_A_L_ECHEANCE: true,
 
   // "Pas maintenant" : les choix proposés pour repousser une tâche
   // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.

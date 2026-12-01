@@ -50,8 +50,20 @@ test("récurrence quotidienne : garde l'heure locale au changement d'heure", () 
 test('rappels automatiques 1 h et 15 min avant l’échéance', () => {
   const t = { id: 'a', titre: 'Test', etiquettes: [], moment: 'partout', creeLe: dans(-1),
     echeance: dans(3), rappel: null, rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
-  const avant = json(TDA.rappels.aVenir([t])).map(r => r.avant);
+  const avant = json(TDA.rappels.aVenir([t])).filter(r => r.avant).map(r => r.avant);
   assert.deepEqual(avant, json(TDA.config.PRE_RAPPELS_MINUTES));
+});
+
+test('« C’est l’heure ! » à l’heure de l’échéance, même pour une tâche toute proche', () => {
+  // Échéance dans 3 min (≈ 0,05 h) : les rappels « avant » sont déjà passés,
+  // il reste seulement celui de l'heure même.
+  const t = { id: 'b', titre: 'Test', etiquettes: [], moment: 'partout', creeLe: dans(-1),
+    echeance: dans(0.05), rappel: null, rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
+  const liste = json(TDA.rappels.aVenir([t]));
+  assert.deepEqual(liste.map(r => [r.quand, Boolean(r.aLHeure)]), [[t.echeance, true]]);
+  // Pas de doublon si le rappel choisi tombe pile à l'échéance
+  const t2 = { ...t, id: 'c', rappel: t.echeance };
+  assert.equal(json(TDA.rappels.aVenir([t2])).length, 1);
 });
 
 test('ordre des priorités : ① urgent et important avant ② important avant ③ urgent', () => {

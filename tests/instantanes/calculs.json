@@ -11292,6 +11292,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t10@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 10",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t11",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 11"
@@ -11309,6 +11315,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t11@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 11",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t12@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 12",
@@ -11319,6 +11331,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 12",
     "avant": 15
+   },
+   {
+    "tacheId": "t12@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 12",
+    "aLHeure": true
    },
    {
     "tacheId": "t13",
@@ -11338,6 +11356,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t13@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 13",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t14",
     "quand": "2026-11-30T13:00:00.000Z",
     "titre": "Tâche 14 <b>&\"</b>"
@@ -11353,6 +11377,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 14 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t14@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 14 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t15",
@@ -11372,6 +11402,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t15@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 15",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t16@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 16",
@@ -11382,6 +11418,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 16",
     "avant": 15
+   },
+   {
+    "tacheId": "t16@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 16",
+    "aLHeure": true
    },
    {
     "tacheId": "t17",
@@ -11401,6 +11443,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t17@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 17",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t18@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 18",
@@ -11411,6 +11459,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 18",
     "avant": 15
+   },
+   {
+    "tacheId": "t18@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 18",
+    "aLHeure": true
    },
    {
     "tacheId": "t19",
@@ -11430,6 +11484,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t19@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 19",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t20@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 20",
@@ -11440,6 +11500,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 20",
     "avant": 15
+   },
+   {
+    "tacheId": "t20@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 20",
+    "aLHeure": true
    },
    {
     "tacheId": "t21",
@@ -11459,6 +11525,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t21@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 21 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t22",
     "quand": "2026-11-30T21:00:00.000Z",
     "titre": "Tâche 22"
@@ -11476,6 +11548,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t22@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 22",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t24@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 24",
@@ -11486,6 +11564,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 24",
     "avant": 15
+   },
+   {
+    "tacheId": "t24@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 24",
+    "aLHeure": true
    },
    {
     "tacheId": "t25",
@@ -11505,6 +11589,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t25@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 25",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t26",
     "quand": "2026-12-01T01:00:00.000Z",
     "titre": "Tâche 26"
@@ -11522,6 +11612,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t26@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 26",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t27@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 27",
@@ -11534,6 +11630,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t27@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 27",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t28@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 28 <b>&\"</b>",
@@ -11544,6 +11646,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 28 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t28@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 28 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t29",
@@ -11563,6 +11671,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t29@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 29",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t30",
     "quand": "2026-12-01T05:00:00.000Z",
     "titre": "Tâche 30"
@@ -11578,6 +11692,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 30",
     "avant": 15
+   },
+   {
+    "tacheId": "t30@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 30",
+    "aLHeure": true
    },
    {
     "tacheId": "t31",
@@ -11597,6 +11717,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t31@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 31",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t32@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 32",
@@ -11607,6 +11733,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 32",
     "avant": 15
+   },
+   {
+    "tacheId": "t32@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 32",
+    "aLHeure": true
    },
    {
     "tacheId": "t33",
@@ -11626,6 +11758,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t33@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 33",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t34",
     "quand": "2026-12-01T09:00:00.000Z",
     "titre": "Tâche 34"
@@ -11641,6 +11779,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 34",
     "avant": 15
+   },
+   {
+    "tacheId": "t34@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 34",
+    "aLHeure": true
    },
    {
     "tacheId": "t35",
@@ -11660,6 +11804,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t35@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 35 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t36@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 36",
@@ -11670,6 +11820,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 36",
     "avant": 15
+   },
+   {
+    "tacheId": "t36@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 36",
+    "aLHeure": true
    },
    {
     "tacheId": "t37",
@@ -11689,6 +11845,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t37@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 37",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t38",
     "quand": "2026-12-01T13:00:00.000Z",
     "titre": "Tâche 38"
@@ -11706,6 +11868,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t38@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 38",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t39",
     "quand": "2026-12-01T14:00:00.000Z",
     "titre": "Tâche 39"
@@ -11721,6 +11889,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 39",
     "avant": 15
+   },
+   {
+    "tacheId": "t39@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 39",
+    "aLHeure": true
    },
    {
     "tacheId": "t41",
@@ -11796,6 +11970,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t50@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 50",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t51@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 51",
@@ -11806,6 +11986,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 51",
     "avant": 15
+   },
+   {
+    "tacheId": "t51@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 51",
+    "aLHeure": true
    },
    {
     "tacheId": "t52@60",
@@ -11820,6 +12006,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t52@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 52",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t53@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 53",
@@ -11830,6 +12022,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 53",
     "avant": 15
+   },
+   {
+    "tacheId": "t53@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 53",
+    "aLHeure": true
    },
    {
     "tacheId": "t54@60",
@@ -11844,6 +12042,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t54@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 54",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t55@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 55",
@@ -11854,6 +12058,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 55",
     "avant": 15
+   },
+   {
+    "tacheId": "t55@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 55",
+    "aLHeure": true
    },
    {
     "tacheId": "t56@60",
@@ -11868,6 +12078,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t56@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 56 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t57@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 57",
@@ -11878,6 +12094,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 57",
     "avant": 15
+   },
+   {
+    "tacheId": "t57@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 57",
+    "aLHeure": true
    },
    {
     "tacheId": "t58@60",
@@ -11892,6 +12114,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t58@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 58",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t59@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 59",
@@ -11904,6 +12132,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t59@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 59",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t60@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 60",
@@ -11914,6 +12148,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 60",
     "avant": 15
+   },
+   {
+    "tacheId": "t60@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 60",
+    "aLHeure": true
    },
    {
     "tacheId": "t61",
@@ -11933,6 +12173,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t61@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 61",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t62",
     "quand": "2026-11-30T11:00:00.000Z",
     "titre": "Tâche 62"
@@ -11950,6 +12196,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t62@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 62",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t63@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 63 <b>&\"</b>",
@@ -11962,6 +12214,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t63@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 63 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t64@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 64",
@@ -11972,6 +12230,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 64",
     "avant": 15
+   },
+   {
+    "tacheId": "t64@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 64",
+    "aLHeure": true
    },
    {
     "tacheId": "t65",
@@ -11991,6 +12255,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t65@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 65",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t66",
     "quand": "2026-11-30T15:00:00.000Z",
     "titre": "Tâche 66"
@@ -12006,6 +12276,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 66",
     "avant": 15
+   },
+   {
+    "tacheId": "t66@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 66",
+    "aLHeure": true
    },
    {
     "tacheId": "t67",
@@ -12025,6 +12301,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t67@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 67",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t68@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 68",
@@ -12035,6 +12317,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 68",
     "avant": 15
+   },
+   {
+    "tacheId": "t68@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 68",
+    "aLHeure": true
    },
    {
     "tacheId": "t70",
@@ -12054,6 +12342,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t70@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 70 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t71",
     "quand": "2026-11-30T20:00:00.000Z",
     "titre": "Tâche 71"
@@ -12071,6 +12365,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t71@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 71",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t72@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 72",
@@ -12081,6 +12381,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 72",
     "avant": 15
+   },
+   {
+    "tacheId": "t72@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 72",
+    "aLHeure": true
    },
    {
     "tacheId": "t73",
@@ -12100,6 +12406,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t73@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 73",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t74",
     "quand": "2026-11-30T23:00:00.000Z",
     "titre": "Tâche 74"
@@ -12115,6 +12427,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 74",
     "avant": 15
+   },
+   {
+    "tacheId": "t74@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 74",
+    "aLHeure": true
    },
    {
     "tacheId": "t75",
@@ -12134,6 +12452,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t75@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 75",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t76@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 76",
@@ -12144,6 +12468,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 76",
     "avant": 15
+   },
+   {
+    "tacheId": "t76@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 76",
+    "aLHeure": true
    },
    {
     "tacheId": "t77",
@@ -12163,6 +12493,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t77@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 77 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t78",
     "quand": "2026-12-01T03:00:00.000Z",
     "titre": "Tâche 78"
@@ -12180,6 +12516,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t78@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 78",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t79",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 79"
@@ -12195,6 +12537,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 79",
     "avant": 15
+   },
+   {
+    "tacheId": "t79@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 79",
+    "aLHeure": true
    },
    {
     "tacheId": "t81@60",
@@ -12275,6 +12623,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t90@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 90",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t91",
     "quand": "2026-12-01T16:00:00.000Z",
     "titre": "Tâche 91 <b>&\"</b>"
@@ -12290,6 +12644,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 91 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t91@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 91 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t93",
@@ -12309,6 +12669,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t93@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 93",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t94",
     "quand": "2026-12-01T19:00:00.000Z",
     "titre": "Tâche 94"
@@ -12324,6 +12690,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 94",
     "avant": 15
+   },
+   {
+    "tacheId": "t94@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 94",
+    "aLHeure": true
    },
    {
     "tacheId": "t95",
@@ -12343,6 +12715,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t95@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 95",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t96@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 96",
@@ -12353,6 +12731,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 96",
     "avant": 15
+   },
+   {
+    "tacheId": "t96@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 96",
+    "aLHeure": true
    },
    {
     "tacheId": "t97",
@@ -12372,6 +12756,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t97@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 97",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t98",
     "quand": "2026-12-01T23:00:00.000Z",
     "titre": "Tâche 98 <b>&\"</b>"
@@ -12389,6 +12779,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t98@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 98 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t99@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 99",
@@ -12399,6 +12795,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 99",
     "avant": 15
+   },
+   {
+    "tacheId": "t99@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 99",
+    "aLHeure": true
    },
    {
     "tacheId": "t100@60",
@@ -12413,6 +12815,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t100@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 100",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t101@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 101",
@@ -12423,6 +12831,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 101",
     "avant": 15
+   },
+   {
+    "tacheId": "t101@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 101",
+    "aLHeure": true
    },
    {
     "tacheId": "t102@60",
@@ -12437,6 +12851,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t102@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 102",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t103@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 103",
@@ -12447,6 +12867,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 103",
     "avant": 15
+   },
+   {
+    "tacheId": "t103@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 103",
+    "aLHeure": true
    },
    {
     "tacheId": "t104@60",
@@ -12461,6 +12887,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t104@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 104",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t105@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 105 <b>&\"</b>",
@@ -12471,6 +12903,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 105 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t105@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 105 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t106@60",
@@ -12485,6 +12923,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t106@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 106",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t107@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 107",
@@ -12495,6 +12939,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 107",
     "avant": 15
+   },
+   {
+    "tacheId": "t107@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 107",
+    "aLHeure": true
    },
    {
     "tacheId": "t108@60",
@@ -12509,6 +12959,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t108@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 108",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t109@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 109",
@@ -12521,6 +12977,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t109@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 109",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t110@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 110",
@@ -12531,6 +12993,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 110",
     "avant": 15
+   },
+   {
+    "tacheId": "t110@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 110",
+    "aLHeure": true
    },
    {
     "tacheId": "t111",
@@ -12550,6 +13018,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t111@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 111",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t112@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 112 <b>&\"</b>",
@@ -12560,6 +13034,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 112 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t112@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 112 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t113",
@@ -12579,6 +13059,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t113@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 113",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t114",
     "quand": "2026-11-30T13:00:00.000Z",
     "titre": "Tâche 114"
@@ -12596,6 +13082,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t114@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 114",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t116@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 116",
@@ -12608,6 +13100,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t116@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 116",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t117@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 117",
@@ -12618,6 +13116,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 117",
     "avant": 15
+   },
+   {
+    "tacheId": "t117@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 117",
+    "aLHeure": true
    },
    {
     "tacheId": "t118",
@@ -12637,6 +13141,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t118@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 118",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t119",
     "quand": "2026-11-30T18:00:00.000Z",
     "titre": "Tâche 119 <b>&\"</b>"
@@ -12652,6 +13162,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 119 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t119@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 119 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t121",
@@ -12737,6 +13253,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t130@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 130",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t131",
     "quand": "2026-12-01T06:00:00.000Z",
     "titre": "Tâche 131"
@@ -12754,6 +13276,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t131@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 131",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t132@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 132",
@@ -12764,6 +13292,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 132",
     "avant": 15
+   },
+   {
+    "tacheId": "t132@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 132",
+    "aLHeure": true
    },
    {
     "tacheId": "t133",
@@ -12783,6 +13317,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t133@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 133 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t134",
     "quand": "2026-12-01T09:00:00.000Z",
     "titre": "Tâche 134"
@@ -12800,6 +13340,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t134@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 134",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t135@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 135",
@@ -12812,6 +13358,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t135@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 135",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t136@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 136",
@@ -12822,6 +13374,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 136",
     "avant": 15
+   },
+   {
+    "tacheId": "t136@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 136",
+    "aLHeure": true
    },
    {
     "tacheId": "t137",
@@ -12841,6 +13399,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t137@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 137",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t139",
     "quand": "2026-12-01T14:00:00.000Z",
     "titre": "Tâche 139"
@@ -12858,6 +13422,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t139@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 139",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t140@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 140 <b>&\"</b>",
@@ -12868,6 +13438,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 140 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t140@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 140 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t141",
@@ -12887,6 +13463,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t141@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 141",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t142",
     "quand": "2026-12-01T17:00:00.000Z",
     "titre": "Tâche 142"
@@ -12902,6 +13484,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 142",
     "avant": 15
+   },
+   {
+    "tacheId": "t142@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 142",
+    "aLHeure": true
    },
    {
     "tacheId": "t143",
@@ -12921,6 +13509,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t143@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 143",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t144@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 144",
@@ -12931,6 +13525,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 144",
     "avant": 15
+   },
+   {
+    "tacheId": "t144@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 144",
+    "aLHeure": true
    },
    {
     "tacheId": "t145",
@@ -12950,6 +13550,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t145@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 145",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t146",
     "quand": "2026-12-01T21:00:00.000Z",
     "titre": "Tâche 146"
@@ -12965,6 +13571,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 146",
     "avant": 15
+   },
+   {
+    "tacheId": "t146@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 146",
+    "aLHeure": true
    },
    {
     "tacheId": "t147",
@@ -12984,6 +13596,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t147@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 147 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t148@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 148",
@@ -12994,6 +13612,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 148",
     "avant": 15
+   },
+   {
+    "tacheId": "t148@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 148",
+    "aLHeure": true
    },
    {
     "tacheId": "t149",
@@ -13013,6 +13637,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t149@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 149",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t150@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 150",
@@ -13023,6 +13653,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 150",
     "avant": 15
+   },
+   {
+    "tacheId": "t150@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 150",
+    "aLHeure": true
    },
    {
     "tacheId": "t151@60",
@@ -13037,6 +13673,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t151@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 151",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t152@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 152",
@@ -13047,6 +13689,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 152",
     "avant": 15
+   },
+   {
+    "tacheId": "t152@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 152",
+    "aLHeure": true
    },
    {
     "tacheId": "t153@60",
@@ -13061,6 +13709,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t153@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 153",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t154@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 154 <b>&\"</b>",
@@ -13071,6 +13725,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 154 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t154@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 154 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t155@60",
@@ -13085,6 +13745,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t155@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 155",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t156@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 156",
@@ -13095,6 +13761,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 156",
     "avant": 15
+   },
+   {
+    "tacheId": "t156@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 156",
+    "aLHeure": true
    },
    {
     "tacheId": "t157@60",
@@ -13109,6 +13781,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t157@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 157",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t158@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 158",
@@ -13121,6 +13799,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t158@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 158",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t159@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 159",
@@ -13131,6 +13815,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 159",
     "avant": 15
+   },
+   {
+    "tacheId": "t159@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 159",
+    "aLHeure": true
    },
    {
     "tacheId": "t162@60",
@@ -13199,6 +13889,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t170@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 170",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t171@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 171",
@@ -13211,6 +13907,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t171@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 171",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t172@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 172",
@@ -13221,6 +13923,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 172",
     "avant": 15
+   },
+   {
+    "tacheId": "t172@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 172",
+    "aLHeure": true
    },
    {
     "tacheId": "t173",
@@ -13240,6 +13948,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t173@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 173",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t174",
     "quand": "2026-11-30T23:00:00.000Z",
     "titre": "Tâche 174"
@@ -13255,6 +13969,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 174",
     "avant": 15
+   },
+   {
+    "tacheId": "t174@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 174",
+    "aLHeure": true
    },
    {
     "tacheId": "t175",
@@ -13274,6 +13994,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t175@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 175 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t176@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 176",
@@ -13284,6 +14010,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 176",
     "avant": 15
+   },
+   {
+    "tacheId": "t176@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 176",
+    "aLHeure": true
    },
    {
     "tacheId": "t177",
@@ -13303,6 +14035,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t177@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 177",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t178",
     "quand": "2026-12-01T03:00:00.000Z",
     "titre": "Tâche 178"
@@ -13318,6 +14056,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 178",
     "avant": 15
+   },
+   {
+    "tacheId": "t178@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 178",
+    "aLHeure": true
    },
    {
     "tacheId": "t179",
@@ -13337,6 +14081,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t179@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 179",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t180@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 180",
@@ -13347,6 +14097,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 180",
     "avant": 15
+   },
+   {
+    "tacheId": "t180@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 180",
+    "aLHeure": true
    },
    {
     "tacheId": "t181",
@@ -13366,6 +14122,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t181@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 181",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t182",
     "quand": "2026-12-01T07:00:00.000Z",
     "titre": "Tâche 182 <b>&\"</b>"
@@ -13381,6 +14143,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 182 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t182@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 182 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t183",
@@ -13400,6 +14168,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t183@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 183",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t185",
     "quand": "2026-12-01T10:00:00.000Z",
     "titre": "Tâche 185"
@@ -13415,6 +14189,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 185",
     "avant": 15
+   },
+   {
+    "tacheId": "t185@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 185",
+    "aLHeure": true
    },
    {
     "tacheId": "t186",
@@ -13434,6 +14214,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t186@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 186",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t187",
     "quand": "2026-12-01T12:00:00.000Z",
     "titre": "Tâche 187"
@@ -13451,6 +14237,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t187@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 187",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t188@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 188",
@@ -13463,6 +14255,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t188@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 188",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t189@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 189 <b>&\"</b>",
@@ -13473,6 +14271,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 189 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t189@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 189 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t190",
@@ -13492,6 +14296,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t190@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 190",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t191",
     "quand": "2026-12-01T16:00:00.000Z",
     "titre": "Tâche 191"
@@ -13509,6 +14319,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t191@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 191",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t192@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 192",
@@ -13519,6 +14335,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 192",
     "avant": 15
+   },
+   {
+    "tacheId": "t192@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 192",
+    "aLHeure": true
    },
    {
     "tacheId": "t193",
@@ -13538,6 +14360,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t193@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 193",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t194",
     "quand": "2026-12-01T19:00:00.000Z",
     "titre": "Tâche 194"
@@ -13553,6 +14381,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 194",
     "avant": 15
+   },
+   {
+    "tacheId": "t194@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 194",
+    "aLHeure": true
    },
    {
     "tacheId": "t195",
@@ -13572,6 +14406,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t195@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 195",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t196@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 196 <b>&\"</b>",
@@ -13582,6 +14422,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 196 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t196@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 196 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t197",
@@ -13601,6 +14447,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t197@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 197",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t198@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 198",
@@ -13611,6 +14463,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 198",
     "avant": 15
+   },
+   {
+    "tacheId": "t198@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 198",
+    "aLHeure": true
    },
    {
     "tacheId": "t199",
@@ -13630,6 +14488,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t199@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 199",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t210@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 210 <b>&\"</b>",
@@ -13640,6 +14504,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 210 <b>&\"</b>",
     "avant": 15
+   },
+   {
+    "tacheId": "t210@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 210 <b>&\"</b>",
+    "aLHeure": true
    },
    {
     "tacheId": "t211",
@@ -13659,6 +14529,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t211@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 211",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t212@60",
     "quand": "2026-11-30T10:00:00.000Z",
     "titre": "Tâche 212",
@@ -13669,6 +14545,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 212",
     "avant": 15
+   },
+   {
+    "tacheId": "t212@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 212",
+    "aLHeure": true
    },
    {
     "tacheId": "t213",
@@ -13688,6 +14570,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t213@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 213",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t214",
     "quand": "2026-11-30T13:00:00.000Z",
     "titre": "Tâche 214"
@@ -13703,6 +14591,12 @@
     "quand": "2026-11-30T10:45:00.000Z",
     "titre": "Tâche 214",
     "avant": 15
+   },
+   {
+    "tacheId": "t214@echeance",
+    "quand": "2026-11-30T11:00:00.000Z",
+    "titre": "Tâche 214",
+    "aLHeure": true
    },
    {
     "tacheId": "t215",
@@ -13722,6 +14616,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t215@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 215",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t216@60",
     "quand": "2026-12-01T04:00:00.000Z",
     "titre": "Tâche 216",
@@ -13732,6 +14632,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 216",
     "avant": 15
+   },
+   {
+    "tacheId": "t216@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 216",
+    "aLHeure": true
    },
    {
     "tacheId": "t217",
@@ -13751,6 +14657,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t217@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 217 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t218",
     "quand": "2026-11-30T17:00:00.000Z",
     "titre": "Tâche 218"
@@ -13766,6 +14678,12 @@
     "quand": "2026-12-01T04:45:00.000Z",
     "titre": "Tâche 218",
     "avant": 15
+   },
+   {
+    "tacheId": "t218@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 218",
+    "aLHeure": true
    },
    {
     "tacheId": "t219",
@@ -13785,6 +14703,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t219@echeance",
+    "quand": "2026-12-01T05:00:00.000Z",
+    "titre": "Tâche 219",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t220@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 220",
@@ -13795,6 +14719,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 220",
     "avant": 15
+   },
+   {
+    "tacheId": "t220@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 220",
+    "aLHeure": true
    },
    {
     "tacheId": "t221",
@@ -13814,6 +14744,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t221@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 221",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t222",
     "quand": "2026-11-30T21:00:00.000Z",
     "titre": "Tâche 222"
@@ -13829,6 +14765,12 @@
     "quand": "2026-12-02T20:45:00.000Z",
     "titre": "Tâche 222",
     "avant": 15
+   },
+   {
+    "tacheId": "t222@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 222",
+    "aLHeure": true
    },
    {
     "tacheId": "t223",
@@ -13848,6 +14790,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t223@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 223",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t224@60",
     "quand": "2026-12-02T20:00:00.000Z",
     "titre": "Tâche 224 <b>&\"</b>",
@@ -13860,6 +14808,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t224@echeance",
+    "quand": "2026-12-02T21:00:00.000Z",
+    "titre": "Tâche 224 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t225@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 225",
@@ -13870,6 +14824,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 225",
     "avant": 15
+   },
+   {
+    "tacheId": "t225@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 225",
+    "aLHeure": true
    },
    {
     "tacheId": "t226",
@@ -13889,6 +14849,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t226@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 226",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t227",
     "quand": "2026-12-01T02:00:00.000Z",
     "titre": "Tâche 227"
@@ -13906,6 +14872,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t227@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 227",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t228@60",
     "quand": "2026-12-04T08:00:00.000Z",
     "titre": "Tâche 228",
@@ -13916,6 +14888,12 @@
     "quand": "2026-12-04T08:45:00.000Z",
     "titre": "Tâche 228",
     "avant": 15
+   },
+   {
+    "tacheId": "t228@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 228",
+    "aLHeure": true
    },
    {
     "tacheId": "t229",
@@ -13935,6 +14913,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t229@echeance",
+    "quand": "2026-12-04T09:00:00.000Z",
+    "titre": "Tâche 229",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t231",
     "quand": "2026-12-01T06:00:00.000Z",
     "titre": "Tâche 231 <b>&\"</b>"
@@ -13952,6 +14936,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t231@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 231 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t232@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 232",
@@ -13962,6 +14952,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 232",
     "avant": 15
+   },
+   {
+    "tacheId": "t232@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 232",
+    "aLHeure": true
    },
    {
     "tacheId": "t233",
@@ -13981,6 +14977,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t233@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 233",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t234@60",
     "quand": "2026-12-08T08:00:00.000Z",
     "titre": "Tâche 234",
@@ -13991,6 +14993,12 @@
     "quand": "2026-12-08T08:45:00.000Z",
     "titre": "Tâche 234",
     "avant": 15
+   },
+   {
+    "tacheId": "t234@echeance",
+    "quand": "2026-12-08T09:00:00.000Z",
+    "titre": "Tâche 234",
+    "aLHeure": true
    },
    {
     "tacheId": "t235",
@@ -14010,6 +15018,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t235@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 235",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t236@60",
     "quand": "2027-01-09T08:00:00.000Z",
     "titre": "Tâche 236",
@@ -14020,6 +15034,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 236",
     "avant": 15
+   },
+   {
+    "tacheId": "t236@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 236",
+    "aLHeure": true
    },
    {
     "tacheId": "t237",
@@ -14039,6 +15059,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t237@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 237",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t238",
     "quand": "2026-12-01T13:00:00.000Z",
     "titre": "Tâche 238 <b>&\"</b>"
@@ -14056,6 +15082,12 @@
     "avant": 15
    },
    {
+    "tacheId": "t238@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 238 <b>&\"</b>",
+    "aLHeure": true
+   },
+   {
     "tacheId": "t239",
     "quand": "2026-12-01T14:00:00.000Z",
     "titre": "Tâche 239"
@@ -14071,6 +15103,12 @@
     "quand": "2027-01-09T08:45:00.000Z",
     "titre": "Tâche 239",
     "avant": 15
+   },
+   {
+    "tacheId": "t239@echeance",
+    "quand": "2027-01-09T09:00:00.000Z",
+    "titre": "Tâche 239",
+    "aLHeure": true
    }
   ],
   "reference": [

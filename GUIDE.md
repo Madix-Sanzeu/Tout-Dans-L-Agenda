@@ -218,7 +218,7 @@ Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans 
 `natif.js` programme la liste calculée par `TDA.rappels.aVenir()`. À chaque modification, il annule tout et reprogramme, dans la limite de 400 rappels qu'impose Android.
 
 ### Les rappels « avant l'heure »
-Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `TDA.rappels.aVenir()` les ajoute avec un champ `avant`. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`), puis « ⏰ C'est l'heure ! » à l'heure même de l'échéance (`RAPPEL_A_L_ECHEANCE`, depuis tda-v39 ; champ `aLHeure`, pas de doublon si le rappel choisi tombe pile à l'échéance). Un rappel « avant » déjà passé à la création de la tâche saute (choix de Max, 01/12). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `TDA.rappels.aVenir()` les ajoute avec un champ `avant`. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
 
 
 ---

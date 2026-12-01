@@ -88,6 +88,7 @@ TDA.rappels = (function () {
   // - les rappels AUTOMATIQUES « Dans 1 h » et « Dans 15 min »
   //   (config PRE_RAPPELS_MINUTES), avec un champ "avant" (en minutes),
   //   calculés avant l'ÉCHÉANCE, sinon avant le RAPPEL (heureDeReference) ;
+  // - « C'est l'heure ! » à l'heure de l'ÉCHÉANCE (champ "aLHeure": true) ;
   // - pour une tâche RÉCURRENTE, les prochaines dates à l'avance : ainsi le
   //   rappel du médicament de demain sonne même si l'appli n'est pas rouverte.
   function aVenir(taches) {
@@ -102,6 +103,13 @@ TDA.rappels = (function () {
         if (date > maintenant) liste.push({ tacheId: idBase + '@' + avant, quand: date.toISOString(), titre, avant });
       }
     };
+    // Ajoute « C'est l'heure ! » à l'heure de l'ÉCHÉANCE (config RAPPEL_A_L_ECHEANCE),
+    // sauf si le rappel choisi tombe déjà pile à ce moment (sinon deux notifications).
+    const memeHeure = (a, b) => Boolean(a && b) && new Date(a).getTime() === new Date(b).getTime();
+    const ajouterALHeure = (idBase, echeance, rappel, titre) => {
+      if (!TDA.config.RAPPEL_A_L_ECHEANCE || !echeance || memeHeure(echeance, rappel)) return;
+      if (new Date(echeance) > maintenant) liste.push({ tacheId: idBase + '@echeance', quand: echeance, titre, aLHeure: true });
+    };
     for (const t of taches) {
       if (t.faiteLe) continue;
       const titre = t.titre.slice(0, 140);
@@ -111,6 +119,8 @@ TDA.rappels = (function () {
       }
       // Les rappels automatiques (1 h et 15 min avant)
       ajouterAvant(t.id, heureDeReference(t), titre);
+      // … et à l'heure de l'échéance
+      ajouterALHeure(t.id, t.echeance, t.rappel, titre);
       if (t.recurrence && t.rappel) {
         // Chaque date a son propre identifiant : "idDeLaTache~1", "~2"...
         // L'échéance suit le rappel avec le même écart.
@@ -120,7 +130,9 @@ TDA.rappels = (function () {
           .forEach((date, i) => {
             const id = t.id + '~' + (i + 1);
             liste.push({ tacheId: id, quand: date.toISOString(), titre });
-            ajouterAvant(id, new Date(date.getTime() + ecart).toISOString(), titre);
+            const echeanceDeLaDate = new Date(date.getTime() + ecart).toISOString();
+            ajouterAvant(id, echeanceDeLaDate, titre);
+            if (t.echeance) ajouterALHeure(id, echeanceDeLaDate, date.toISOString(), titre);
           });
       }
     }
