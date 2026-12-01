@@ -213,5 +213,5 @@ TDA.ecranAssistant = (function () {
     $('formulaire-recurrent').addEventListener('submit', creerRecurrent);
   }
 
-  return { brancher, choisirModele, creerRecurrent, majQuestions, ouvrirAssistant };
+  return { brancher };
 })();

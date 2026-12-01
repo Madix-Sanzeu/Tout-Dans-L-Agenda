@@ -379,7 +379,7 @@ TDA.cycle = (function () {
   }
 
   return {
-    ORDRE, ajouter, ecart, creer, dureeCycle, dureeRegles, phaseDuJour,
+    ORDRE, ajouter, creer, dureeCycle, dureeRegles, phaseDuJour,
     questionDuJour, notificationsAVenir, repondre, commencer, finir, ajouterPeriode, supprimerPeriode, resume
   };
 })();

@@ -129,5 +129,5 @@ TDA.ecranSauvegarde = (function () {
     $('champ-importer').addEventListener('change', restaurerDepuisFichier);
   }
 
-  return { afficherEtatSauvegarde, brancher, sauvegarderDansFichier, restaurerDepuisFichier, proposerSauvegarde };
+  return { afficherEtatSauvegarde, brancher, proposerSauvegarde };
 })();

@@ -54,5 +54,5 @@ TDA.moments = (function () {
     return tous(moments).find(m => m.id === id) || TDA.config.MOMENT_PARTOUT;
   }
 
-  return { actifs, tous, trouver, plageActive };
+  return { actifs, tous, trouver };
 })();

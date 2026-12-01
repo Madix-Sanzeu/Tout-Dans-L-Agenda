@@ -210,5 +210,5 @@ TDA.ecranAgenda = (function () {
     $('bouton-fermer-dates-cycle').addEventListener('click', () => $('dialogue-dates-cycle').close());
   }
 
-  return { activerCycle, afficherAgenda, afficherQuestionCycle, afficherReglageCycle, ajouterPeriodeCycle, brancher, changerOnglet, desactiverCycle, ouvrirActivationCycle, supprimerPeriodeCycle, surClicAgenda, surClicQuestionCycle };
+  return { afficherAgenda, afficherQuestionCycle, afficherReglageCycle, brancher };
 })();

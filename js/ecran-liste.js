@@ -362,5 +362,5 @@ TDA.ecranListe = (function () {
     $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());
   }
 
-  return { afficher, brancher, rattraperRecurrentes, surClicListe };
+  return { afficher, brancher, rattraperRecurrentes };
 })();

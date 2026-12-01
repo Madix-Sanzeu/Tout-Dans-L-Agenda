@@ -311,5 +311,5 @@ TDA.ecranFormulaire = (function () {
     });
   }
 
-  return { brancher, enregistrerFormulaire, majChampsRappel, majChampsRepetition, ouvrirFormulaire, supprimerSerie, supprimerTache };
+  return { brancher, ouvrirFormulaire };
 })();

@@ -264,6 +264,6 @@ TDA.natif = (function () {
     return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
   }
 
-  return { estNatif, permission, majWidget, biometrieDisponible, authentifier, planifier, planifierMaintenant, verifier, reactiver, tester, rappelsEnAttente,
+  return { estNatif, majWidget, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
 })();

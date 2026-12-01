@@ -246,5 +246,5 @@ TDA.ecranReglages = (function () {
     });
   }
 
-  return { brancher, changerBiometrie, changerCodeVerrou, changerVerrou, enregistrerReglages, nouveauMoment, ouvrirReglages, reactiverRappels, surClicReglages, surSaisieReglages, testerRappel, verifierRappels };
+  return { brancher, changerBiometrie, verifierRappels };
 })();
