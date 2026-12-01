@@ -43,6 +43,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 
 - **Widget sur Xiaomi (MIUI)** : le lanceur ignore `targetCellWidth` et se fie à `minWidth` ; après un changement de taille, il garde l'ancienne **jusqu'au redémarrage du téléphone**.
 - **Signature de l'APK** : empreinte SHA-256 `73b12cf5…2e98ea` dans le journal de `android.yml` ; une autre empreinte = ne pas distribuer (voir `DEPLOIEMENT.md`).
+- La **publication** de l'APK peut échouer ponctuellement (« HTTP 403: Resource not accessible by integration », vu une fois le 01/12/2026, l'APK était pourtant fabriquée) : le lien de téléchargement disparaît alors jusqu'au passage suivant → Actions → « Appli Android (APK) » → Run workflow.
 - Un envoi qui ne touche que la doc, `tests/` ou `pages/` ne refabrique pas l'APK (`paths-ignore` dans `android.yml`).
 - `tests/ecran.js` fige l'heure (30/11/2026 10 h) et le hasard : un écran qui dépend de l'heure réelle ou de `Math.random` ailleurs que dans `nouvelId` cassera l'instantané.
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
