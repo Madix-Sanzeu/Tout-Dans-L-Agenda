@@ -36,7 +36,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Rassembler les pages publiques
         run: |
           mkdir -p site/css
@@ -44,7 +44,7 @@ jobs:
           cp css/style.css site/css/
           ls -R site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
       - id: deploiement
