@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v43',
+  VERSION: 'tda-v44',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
@@ -188,7 +188,8 @@ TDA.config = {
      montre la tâche en cours (bouton « ▶️ Je commence »), sinon la
      première tâche de la liste. Boutons : Je commence / C'est fait.
      Activée par défaut, désactivable dans ⚙️ ; le titre de la tâche y est
-     visible par défaut, masquable dans ⚙️ (textes « …_MASQUE »). */
+     visible par défaut, masquable dans ⚙️ avec la même case que le widget
+     (textes « …_MASQUE »). */
   EN_COURS: {
     TITRE_EN_COURS: '▶️ ',                        // suivi du titre de la tâche
     TITRE_DU_MOMENT: '🎯 ',

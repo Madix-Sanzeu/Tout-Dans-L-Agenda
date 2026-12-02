@@ -26,7 +26,7 @@ TDA.ecran = (function () {
     onglet: 'taches',     // l'onglet affiché : 'taches' ou 'agenda'
     agenda: { mode: 'mois', jourChoisi: null }, // la vue de l'onglet Agenda (voir agenda.js)
     cycle: null,          // le suivi du cycle (null = option désactivée, voir cycle.js)
-    reglages: {}          // petits réglages, ex. { widgetTitres: false }
+    reglages: {}          // petits réglages, ex. { widgetTitres: false } (absent = activé)
   };
 
   // Raccourci : $('liste') au lieu de document.getElementById('liste')

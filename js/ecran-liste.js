@@ -152,11 +152,11 @@ TDA.ecranListe = (function () {
   // Le widget d'écran d'accueil (appli Android) : le NOMBRE de tâches du
   // moment en cours, les premières DANS L'ORDRE DE PRIORITÉ (carte
   // « 🎯 À faire ») + l'agenda des 3 prochains jours. Les titres
-  // seulement si la personne l'a choisi dans ⚙️. Jamais rien du cycle.
+  // sauf si la personne les a masqués dans ⚙️. Jamais rien du cycle.
   function majWidget(aFaire, actifs, maintenant) {
     const pourMaintenant = TDA.priorite.trier(aFaire.filter(t => actifs.includes(t.moment)), maintenant)
       .filter(t => !TDA.priorite.estReportee(t, maintenant));
-    const titresWidget = Boolean(etat.reglages.widgetTitres);
+    const titresWidget = etat.reglages.widgetTitres !== false;   // visibles par défaut
     TDA.natif.majWidget(pourMaintenant.length,
       TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant),
       TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
@@ -164,13 +164,14 @@ TDA.ecranListe = (function () {
 
   // La notification fixe « tâche du moment » (appli Android) : la tâche en
   // cours, sinon la première de la liste. Option ⚙️ (activée par défaut) ;
-  // le titre est visible sauf si la personne l'a masqué dans ⚙️.
+  // le titre est visible sauf si la personne a masqué le nom des tâches
+  // dans ⚙️ (même case que pour le widget : widgetTitres).
   function majNotifEnCours(premiere) {
     const R = etat.reglages;
     if (!premiere || R.enCoursActif === false) return TDA.natif.majEnCours(null);
     TDA.natif.majEnCours({
       tacheId: premiere.id,
-      titre: R.enCoursTitre === false ? null : premiere.titre,
+      titre: R.widgetTitres === false ? null : premiere.titre,
       commencee: TDA.priorite.estEnCours(premiere)
     });
   }

@@ -241,7 +241,6 @@ TDA.ecranReglages = (function () {
     $('choix-biometrie').addEventListener('change', changerBiometrie);
     brancherInterrupteur('choix-widget-titres', 'widgetTitres');
     brancherInterrupteur('choix-en-cours-actif', 'enCoursActif');
-    brancherInterrupteur('choix-en-cours-titre', 'enCoursTitre');
   }
 
   // Un interrupteur de ⚙️ → un petit réglage (etat.reglages), appliqué tout de suite.

@@ -96,7 +96,7 @@ TDA.stockage = (function () {
     lireEssaisVerrou: () => lire('tda.verrouEssais', { erreurs: 0, attendreJusqua: 0 }),
     ecrireEssaisVerrou: (essais) => ecrire('tda.verrouEssais', essais),
 
-    // Petits réglages divers, ex. { widgetTitres: false } (voir app.js).
+    // Petits réglages divers, ex. { widgetTitres: false, enCoursActif: false } (voir ecran-reglages.js).
     lireReglages: () => lire('tda.reglages', {}),
     ecrireReglages: (reglages) => ecrire('tda.reglages', reglages),
 
