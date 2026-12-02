@@ -97,6 +97,33 @@ test('tâche en cours : passe en tête, sauf si elle est faite ou reportée', ()
   assert.deepEqual(json(TDA.priorite.enCoursEnTete(TDA.priorite.trier(deja, maintenant), deja, maintenant)).map(t => t.id), ['i', 'ui']);
 });
 
+test('programme de la tâche du moment : change au bon moment, appli fermée', () => {
+  // Lundi 30/11 10 h. Moment « Travail » : 9 h → 18 h en semaine (moments par défaut).
+  const moments = TDA.config.MOMENTS_PAR_DEFAUT;
+  const base = { creeLe: dans(-100), echeance: null, duree: 30, etapes: [], faiteLe: null, reporteJusqua: null, rappel: null };
+  const taches = [
+    { ...base, id: 'perso', titre: 'Perso', etiquettes: ['important'], moment: 'partout' },
+    { ...base, id: 'travail', titre: 'Travail', etiquettes: ['urgent', 'important'], moment: 'travail' },
+    // Reportée jusqu'à 12 h : elle revient à 12 h, en tête (① urgent et important)
+    { ...base, id: 'report', titre: 'Reportée', etiquettes: ['urgent', 'important'], moment: 'partout', reporteJusqua: dans(2), echeance: dans(5) }
+  ];
+  const p = json(TDA.programme.calculer(taches, moments, true, maintenant));
+  const quand = d => new Date(d).toTimeString().slice(0, 5) + ' ' + new Date(d).getDate();
+  const resume = p.etapes.map(e => quand(e.des) + ' ' + e.ordre.map(([id]) => id).join(','));
+  assert.equal(resume[0], '10:00 30 travail,perso');
+  assert.ok(resume.includes('12:00 30 report,travail,perso'), 'fin du report à 12 h');
+  assert.ok(resume.some(r => /^18:00 30 report,perso$/.test(r)), 'fin du travail à 18 h');
+  assert.ok(resume.includes('09:00 1 report,travail,perso'), 'retour du travail le lendemain à 9 h');
+  // Les étapes ne se répètent pas, et restent dans l'ordre du temps
+  p.etapes.slice(1).forEach((e, i) => assert.ok(e.des > p.etapes[i].des));
+  // Titres masqués (⚙️) : null, jamais le texte
+  const masque = json(TDA.programme.calculer(taches, moments, false, maintenant));
+  assert.deepEqual(Object.values(masque.titres), [null, null, null]);
+  // Tâche commencée : notée « en cours » à chaque étape
+  const commencee = taches.map(t => (t.id === 'perso' ? { ...t, commenceeLe: dans(-0.2) } : t));
+  assert.ok(json(TDA.programme.calculer(commencee, moments, true, maintenant)).etapes.every(e => e.enCours === 'perso'));
+});
+
 // ---------- 2. Instantané (beaucoup de cas) ----------
 
 function tachesVariees() {
@@ -188,6 +215,7 @@ function calculerTout() {
       .map(vue => ({ ...vue, aujourdhui: '2026-11-30' }))
       .map(vue => TDA.agenda.html(taches, cyclesVaries()[0], vue))
   };
+  R.programme = [true, false].map(v => TDA.programme.calculer(taches, moments, v, maintenant));
   R.modeles = TDA.modeles.liste.map(m => {
     const r = { moment: 'partout' };
     for (const c of m.champs || []) {

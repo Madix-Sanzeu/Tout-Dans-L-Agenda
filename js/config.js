@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v44',
+  VERSION: 'tda-v45',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
@@ -198,7 +198,27 @@ TDA.config = {
     TEXTE_EN_COURS: 'En cours : tu y es, continue 💪',
     TEXTE_DU_MOMENT: 'C\'est la tâche du moment',
     BOUTON_COMMENCER: '▶️ Je commence',
-    BOUTON_FAIT: '✅ C\'est fait'
+    BOUTON_FAIT: '✅ C\'est fait',
+    // Notification balayée : sur Android 14 et plus, on ne peut plus
+    // l'empêcher. Elle REVIENT, après le délai choisi dans ⚙️ :
+    // secondes = 0 → tout de suite ; -1 → seulement à la prochaine tâche
+    // (quand la tâche du moment change, ou qu'un nouveau rappel arrive).
+    RETOUR_APRES_BALAYAGE: [
+      { id: 'tout-de-suite', nom: 'Tout de suite', secondes: 0 },
+      { id: '10s', nom: 'Après 10 secondes', secondes: 10 },
+      { id: '30s', nom: 'Après 30 secondes', secondes: 30 },
+      { id: 'prochaine', nom: 'À la prochaine tâche', secondes: -1 }
+    ],
+    RETOUR_PAR_DEFAUT: '10s'
+  },
+
+  /* ---------- Le programme de la tâche du moment (voir js/programme.js) ----------
+     L'appli calcule d'avance, pour les prochaines heures, quelle tâche sera
+     « du moment » à chaque instant : la notification et le widget restent
+     à jour même appli fermée. Recalculé à chaque ouverture de l'appli. */
+  PROGRAMME: {
+    HEURES: 48,        // on prévoit les 48 prochaines heures
+    MAX_ETAPES: 300    // au plus 300 changements (Android garde tout en mémoire)
   },
 
   /* ---------- Le verrouillage (appli Android) ----------
