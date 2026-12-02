@@ -30,6 +30,11 @@ TDA.natif = (function () {
   const CANAL = 'rappels';          // le "canal" Android de nos notifications
   const MAX_ANDROID = 400;          // Android limite le nombre d'alarmes par appli : on reste en dessous
   const ID_TEST = 1;                // numéro réservé à la notification de test
+  const ID_EN_COURS = 2;            // numéro réservé à la notification fixe « tâche du moment »
+  const CANAL_EN_COURS = 'en-cours'; // son canal à elle (voir preparerCanaux)
+  // Les « types de boutons » des notifications (voir preparerBoutons) :
+  const BOUTONS_A_FAIRE = 'tda-a-faire';     // ▶️ Je commence + ✅ C'est fait
+  const BOUTONS_EN_COURS = 'tda-en-cours';   // ✅ C'est fait seulement
   // Le logo en couleur affiché dans chaque notification (image
   // android-ressources/notification/drawable-nodpi/ic_notif_logo.png).
   // La petite icône blanche de la barre du haut, elle, est réglée dans
@@ -67,7 +72,7 @@ TDA.natif = (function () {
   function numero(texte) {
     let h = 0;
     for (let i = 0; i < texte.length; i++) h = (h * 31 + texte.charCodeAt(i)) | 0;
-    return Math.abs(h) % 2000000000 + 2;   // jamais 1 (réservé au test)
+    return Math.abs(h) % 2000000000 + 3;   // jamais 1 ni 2 (réservés : test, tâche du moment)
   }
 
   // Les notifications sont-elles autorisées par Android ? ('granted' = oui)
@@ -76,14 +81,44 @@ TDA.natif = (function () {
     return r.display;
   }
 
-  // Le canal de notification : son, vibration, importance haute (s'affiche en haut de l'écran).
-  async function preparerCanal() {
+  // Les canaux de notification :
+  // - « Rappels » : son, vibration, importance haute (s'affiche en haut de l'écran) ;
+  // - « Tâche du moment » : la notification fixe, importance haute aussi
+  //   (pour rester en haut de la liste), sans vibration, et contenu caché
+  //   sur l'écran verrouillé (visibility 0 = « privé »). Elle ne sonne
+  //   qu'à sa première apparition : ensuite on la MET À JOUR (même numéro),
+  //   et le plugin demande à Android de ne pas re-sonner (setOnlyAlertOnce).
+  async function preparerCanaux() {
     try {
       await LN().createChannel({
         id: CANAL, name: 'Rappels', description: 'Les rappels de tes tâches',
         importance: 5, visibility: 1, vibration: true
       });
+      await LN().createChannel({
+        id: CANAL_EN_COURS, name: 'Tâche du moment', description: 'La tâche en cours, toujours sous la main',
+        importance: 4, visibility: 0, vibration: false
+      });
     } catch (e) { /* Android trop ancien : le canal par défaut suffit */ }
+  }
+
+  // Les boutons sous les notifications. Appuyer sur un bouton OUVRE l'appli,
+  // qui fait l'action (voir ecouterActions) : c'est ainsi que marche le plugin.
+  async function preparerBoutons() {
+    const T = TDA.config.EN_COURS;
+    try {
+      await LN().registerActionTypes({ types: [
+        { id: BOUTONS_A_FAIRE, actions: [{ id: 'commencer', title: T.BOUTON_COMMENCER }, { id: 'faire', title: T.BOUTON_FAIT }] },
+        { id: BOUTONS_EN_COURS, actions: [{ id: 'faire', title: T.BOUTON_FAIT }] }
+      ] });
+    } catch (e) { console.warn('Boutons des notifications :', e); }
+  }
+
+  // Canaux + boutons, une seule fois par lancement (les deux fonctions ne
+  // « ratent » jamais : elles attrapent leurs propres erreurs).
+  let preparation = null;
+  function preparer() {
+    if (!preparation) preparation = preparerCanaux().then(preparerBoutons);
+    return preparation;
   }
 
   // Les rappels "à la minute près" sont-ils autorisés ? (Android 12 et plus)
@@ -105,7 +140,8 @@ TDA.natif = (function () {
   async function planifierMaintenant(taches) {
     if ((await permission()) !== 'granted') return { ok: false, raison: 'permission' };
     const attente = await LN().getPending();
-    const aAnnuler = attente.notifications.filter(n => n.id !== ID_TEST);   // on garde la notification de test
+    // On garde la notification de test et la notification fixe « tâche du moment »
+    const aAnnuler = attente.notifications.filter(n => n.id !== ID_TEST && n.id !== ID_EN_COURS);
     if (aAnnuler.length) {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
@@ -119,6 +155,7 @@ TDA.natif = (function () {
       body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !'),
       channelId: CANAL, largeIcon: GRANDE_ICONE,
       schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
+      actionTypeId: BOUTONS_A_FAIRE,                              // ▶️ Je commence / ✅ C'est fait
       extra: { tacheId: r.tacheId }
     }));
     // Suivi du cycle (option) : les questions « Es-tu dans cette phase ? ».
@@ -165,7 +202,7 @@ TDA.natif = (function () {
     if (!estNatif()) return 'inactif';
     let resultat = 'erreur', raison = '';
     try {
-      await preparerCanal();
+      await preparer();
       const r = await planifierMaintenant(taches);
       resultat = r.ok ? 'ok' : 'coupe';
     } catch (e) {
@@ -190,7 +227,7 @@ TDA.natif = (function () {
       await maison('ReglagesTDA').ouvrirNotifications();
       return 'reglages';
     }
-    await preparerCanal();
+    await preparer();
     await planifierMaintenant(taches);
     TDA.stockage.ecrireVerifRappels({ quand: new Date().toISOString(), ok: true, message: 'Rappels réactivés' });
     return 'ok';
@@ -251,6 +288,55 @@ TDA.natif = (function () {
     }
   }
 
+  /* ---------- La notification fixe « tâche du moment » ----------
+     Toujours en haut des notifications, impossible à balayer (« ongoing ») :
+     - la tâche EN COURS (bouton « ▶️ Je commence ») → bouton ✅ C'est fait ;
+     - sinon la première tâche de la liste → boutons ▶️ Je commence / ✅ C'est fait.
+     info = { tacheId, titre (null = masqué), commencee } ; null = on la retire
+     (option coupée dans ⚙️, ou plus rien à faire maintenant).
+     Android range lui-même les notifications : la 1ʳᵉ place n'est jamais
+     garantie, mais une notification fixe et importante y est presque toujours.
+     Appli fermée, elle n'est pas mise à jour : elle se rafraîchit dès qu'on
+     rouvre l'appli (ou qu'on appuie sur un de ses boutons). */
+  let dernierEnCours = null;
+  function majEnCours(info) {
+    const cle = JSON.stringify(info);
+    if (!estNatif() || cle === dernierEnCours) return;   // rien de neuf : on n'embête pas Android
+    dernierEnCours = cle;
+    preparer()
+      .then(() => info ? LN().schedule({ notifications: [notificationEnCours(info)] })
+                       : LN().cancel({ notifications: [{ id: ID_EN_COURS }] }))
+      .catch(e => { dernierEnCours = null; console.warn('Notification « tâche du moment » :', e); });
+  }
+
+  // La notification elle-même (sans date : elle s'affiche tout de suite).
+  function notificationEnCours({ tacheId, titre, commencee }) {
+    const T = TDA.config.EN_COURS;
+    const entete = titre
+      ? (commencee ? T.TITRE_EN_COURS : T.TITRE_DU_MOMENT) + titre
+      : (commencee ? T.TITRE_EN_COURS_MASQUE : T.TITRE_DU_MOMENT_MASQUE);
+    return {
+      id: ID_EN_COURS, title: entete, body: commencee ? T.TEXTE_EN_COURS : T.TEXTE_DU_MOMENT,
+      channelId: CANAL_EN_COURS, largeIcon: GRANDE_ICONE,
+      ongoing: true, autoCancel: false,                  // ne se balaie pas, ne part pas au toucher
+      actionTypeId: commencee ? BOUTONS_EN_COURS : BOUTONS_A_FAIRE,
+      extra: { tacheId, enCours: true }
+    };
+  }
+
+  // Quand on appuie sur un bouton d'une notification (« commencer » ou
+  // « faire ») : Android ouvre l'appli, puis le plugin nous prévient.
+  // Si l'appli était fermée, le plugin garde l'appui en mémoire et nous le
+  // donne dès qu'on l'écoute (au démarrage). Un simple toucher sur la
+  // notification (actionId 'tap') ouvre juste l'appli.
+  function ecouterActions(quandAction) {
+    if (!estNatif()) return;
+    LN().addListener('localNotificationActionPerformed', e => {
+      const extra = (e.notification && e.notification.extra) || {};
+      if (extra.tacheId && e.actionId !== 'tap') quandAction(e.actionId, extra.tacheId);
+    });
+  }
+
   /* ---------- Empreinte (verrouillage, voir verrou.js) ---------- */
   // Renvoie { disponible: true/false, code } ; le code dit POURQUOI ce n'est
   // pas possible (codes d'Android, traduits dans verrou.js).
@@ -264,6 +350,6 @@ TDA.natif = (function () {
     return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
   }
 
-  return { estNatif, majWidget, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
+  return { estNatif, majWidget, majEnCours, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
 })();

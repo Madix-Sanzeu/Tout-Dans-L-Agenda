@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v42',
+  VERSION: 'tda-v43',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
@@ -182,6 +182,23 @@ TDA.config = {
   // "Pas maintenant" : les choix proposés pour repousser une tâche
   // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.
   REPORTS_MINUTES: [60, 180, 360, 1440],
+
+  /* La notification FIXE « tâche du moment / en cours » (appli Android) :
+     elle reste en haut des notifications (on ne peut pas la balayer) et
+     montre la tâche en cours (bouton « ▶️ Je commence »), sinon la
+     première tâche de la liste. Boutons : Je commence / C'est fait.
+     Activée par défaut, désactivable dans ⚙️ ; le titre de la tâche y est
+     visible par défaut, masquable dans ⚙️ (textes « …_MASQUE »). */
+  EN_COURS: {
+    TITRE_EN_COURS: '▶️ ',                        // suivi du titre de la tâche
+    TITRE_DU_MOMENT: '🎯 ',
+    TITRE_EN_COURS_MASQUE: '▶️ Une tâche en cours',
+    TITRE_DU_MOMENT_MASQUE: '🎯 Une tâche t\'attend',
+    TEXTE_EN_COURS: 'En cours : tu y es, continue 💪',
+    TEXTE_DU_MOMENT: 'C\'est la tâche du moment',
+    BOUTON_COMMENCER: '▶️ Je commence',
+    BOUTON_FAIT: '✅ C\'est fait'
+  },
 
   /* ---------- Le verrouillage (appli Android) ----------
      Option des réglages : un code propre à l'appli (et l'empreinte en raccourci) pour

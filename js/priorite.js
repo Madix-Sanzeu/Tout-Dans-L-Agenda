@@ -111,6 +111,24 @@ TDA.priorite = (function () {
     return Boolean(tache.reporteJusqua) && new Date(tache.reporteJusqua) > maintenant;
   }
 
+  // Une tâche est-elle "en cours" ? = la personne a appuyé sur
+  // « ▶️ Je commence » (champ commenceeLe), et elle n'est ni faite ni reportée.
+  function estEnCours(tache, maintenant = new Date()) {
+    return Boolean(tache.commenceeLe) && !tache.faiteLe && !estReportee(tache, maintenant);
+  }
+
+  // La liste « Maintenant » avec la tâche EN COURS tout en haut, même si elle
+  // appartient à un autre moment de vie (on l'a commencée : elle reste là).
+  // Sans tâche en cours, la liste reste dans l'ordre des priorités : la
+  // première est alors « la tâche du moment ».
+  // pretes : tâches déjà triées (trier) ; toutes : toutes les tâches.
+  function enCoursEnTete(pretes, toutes, maintenant = new Date()) {
+    const enCours = toutes.find(t => estEnCours(t, maintenant));
+    if (!enCours) return pretes;
+    const autres = pretes.filter(t => t.id !== enCours.id);
+    return [trier([enCours], maintenant)[0], ...autres];
+  }
+
   // Trie une liste de tâches. Renvoie une NOUVELLE liste où chaque tâche
   // a en plus ses champs "score", "quadrant" et "raisons".
   function trier(taches, maintenant = new Date()) {
@@ -123,5 +141,5 @@ TDA.priorite = (function () {
       );
   }
 
-  return { calculer, trier, estReportee, estNouvelle, quadrant, dureeAvecMarge };
+  return { calculer, trier, estReportee, estEnCours, enCoursEnTete, estNouvelle, quadrant, dureeAvecMarge };
 })();

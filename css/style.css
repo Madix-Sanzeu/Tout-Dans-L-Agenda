@@ -101,6 +101,12 @@ button { cursor: pointer; }
 .carte-maintenant .raisons { margin-top: 10px; }
 .boutons-maintenant { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .boutons-maintenant button { flex: 1 1 140px; min-height: 52px; border-radius: 12px; font-weight: 600; }
+/* Tâche EN COURS (« ▶️ Je commence ») : contour vert et petite étiquette.
+   Vert du bouton « C'est fait » (jamais d'orange ni de jaune). */
+.carte-maintenant.en-cours { border-color: var(--succes); box-shadow: var(--ombre), 0 0 0 2px var(--succes) inset; }
+.badge-en-cours { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px;
+                  background: #e6f4ea; color: #1e6b30; font-weight: 700; font-size: .9rem; }
+.bouton-commencer { background: #e6f4ea; color: #1e6b30; border: 2px solid var(--succes); }
 
 .carte-vide {
   text-align: center; padding: 28px 16px; border-radius: var(--rayon);

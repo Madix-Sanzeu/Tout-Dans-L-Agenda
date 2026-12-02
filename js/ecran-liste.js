@@ -4,7 +4,8 @@
    - afficher() : redessine tout l'écran à partir des données (carte
      « Maintenant », liste triée, reportées, récurrentes à venir, faites) ;
    - les actions sur une tâche : C'est fait, Annuler, Pas maintenant,
-     Reprendre, cocher une étape ;
+     Reprendre, Je commence / Pause, cocher une étape ;
+   - la notification fixe « tâche du moment » (appli Android) et ses boutons ;
    - les tâches récurrentes : passer à la date suivante, rattraper les oublis.
    Le tri est calculé dans priorite.js ; ici, seulement l'écran et les clics.
    ===================================================================== */
@@ -97,7 +98,8 @@ TDA.ecranListe = (function () {
       .sort((a, b) => a.rappel.localeCompare(b.rappel));
     const visibles = etat.voirTout ? aFaire : aFaire.filter(t => actifs.includes(t.moment));
     const triees = TDA.priorite.trier(visibles, maintenant);
-    const pretes = triees.filter(t => !TDA.priorite.estReportee(t, maintenant));
+    // La tâche en cours (« ▶️ Je commence ») passe tout en haut.
+    const pretes = TDA.priorite.enCoursEnTete(triees.filter(t => !TDA.priorite.estReportee(t, maintenant)), etat.taches, maintenant);
     const reportees = triees.filter(t => TDA.priorite.estReportee(t, maintenant));
     return { aFaire, recurrentes, visibles, pretes, reportees };
   }
@@ -117,14 +119,19 @@ TDA.ecranListe = (function () {
                 <span>${proteger(e.texte)}</span>
               </li>`).join('')}
           </ol>` : '';
+    const enCours = TDA.priorite.estEnCours(premiere);
     return `
-        <article class="carte-maintenant" style="--couleur-moment:${m.couleur}">
+        <article class="carte-maintenant${enCours ? ' en-cours' : ''}" style="--couleur-moment:${m.couleur}">
+          ${enCours ? '<p class="badge-en-cours">▶️ En cours</p>' : ''}
           <div class="meta">${htmlMeta(premiere, true)}</div>
           <h3>${proteger(premiere.titre)}</h3>
           <p class="conseil" style="--c:${Q.couleur}">${Q.emoji} ${Q.conseil}</p>
           ${htmlEtapes}
           <div class="raisons">Pourquoi maintenant : ${premiere.raisons.join(' · ') || 'c\'est la seule tâche'}</div>
           <div class="boutons-maintenant">
+            ${enCours
+              ? `<button class="bouton-secondaire" data-action="pause" data-id="${premiere.id}">⏸ Pause</button>`
+              : `<button class="bouton-commencer" data-action="commencer" data-id="${premiere.id}">▶️ Je commence</button>`}
             <button class="bouton-fait" data-action="faire" data-id="${premiere.id}">✅ C'est fait</button>
             <button class="bouton-secondaire" data-action="reporter" data-id="${premiere.id}">⏭ Pas maintenant</button>
             <button class="bouton-texte" data-action="modifier" data-id="${premiere.id}">✎ Modifier</button>
@@ -155,6 +162,19 @@ TDA.ecranListe = (function () {
       TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
   }
 
+  // La notification fixe « tâche du moment » (appli Android) : la tâche en
+  // cours, sinon la première de la liste. Option ⚙️ (activée par défaut) ;
+  // le titre est visible sauf si la personne l'a masqué dans ⚙️.
+  function majNotifEnCours(premiere) {
+    const R = etat.reglages;
+    if (!premiere || R.enCoursActif === false) return TDA.natif.majEnCours(null);
+    TDA.natif.majEnCours({
+      tacheId: premiere.id,
+      titre: R.enCoursTitre === false ? null : premiere.titre,
+      commencee: TDA.priorite.estEnCours(premiere)
+    });
+  }
+
   // Une zone repliable (reportées, récurrentes à venir, faites aujourd'hui) :
   // sa liste, son nombre, et cachée si elle est vide.
   function afficherZone(nom, taches, options) {
@@ -172,6 +192,7 @@ TDA.ecranListe = (function () {
 
     $('maintenant').innerHTML = pretes[0] ? htmlCarteMaintenant(pretes[0]) : htmlCarteVide(aFaire);
     majWidget(aFaire, actifs, maintenant);
+    majNotifEnCours(pretes[0]);
 
     // Suivi du cycle (option) : la question du jour, et l'onglet Agenda
     TDA.ecranAgenda.afficherQuestionCycle();
@@ -198,6 +219,7 @@ TDA.ecranListe = (function () {
 
   function faire(id) {
     const t = trouverTache(id);
+    t.commenceeLe = null;                                   // plus « en cours »
     if (t.recurrence) return faireRecurrente(t);
     t.faiteLe = new Date().toISOString();
     sauverEtAfficher();
@@ -226,6 +248,7 @@ TDA.ecranListe = (function () {
     copie.recurrence = null;
     copie.serieId = t.id;                                   // lien vers la tâche d'origine
     copie.faiteLe = maintenant.toISOString();
+    copie.commenceeLe = null;
     copie.avant = { titre: t.titre, rappel: t.rappel, echeance: t.echeance, rappelEnvoye: t.rappelEnvoye,
                     reporteJusqua: t.reporteJusqua, etapes: structuredClone(t.etapes || []) };
     etat.taches.push(copie);
@@ -314,6 +337,7 @@ TDA.ecranListe = (function () {
   function reporterDe(id, minutes) {
     const t = trouverTache(id);
     t.reporteJusqua = new Date(Date.now() + minutes * MINUTE_MS).toISOString();
+    t.commenceeLe = null;                                   // reportée = plus « en cours »
     // Reporter ne fait pas oublier : le rappel est reprogrammé à la fin du report.
     t.rappel = t.reporteJusqua;
     t.rappelEnvoye = false;
@@ -324,6 +348,32 @@ TDA.ecranListe = (function () {
   function reprendre(id) {
     trouverTache(id).reporteJusqua = null;
     sauverEtAfficher();
+  }
+
+  // « ▶️ Je commence » : la tâche passe EN COURS. Une seule à la fois :
+  // commencer une tâche met les autres en pause.
+  function commencer(id) {
+    etat.taches.forEach(t => { t.commenceeLe = null; });
+    const t = trouverTache(id);
+    t.commenceeLe = new Date().toISOString();
+    t.reporteJusqua = null;                                 // commencée = plus reportée
+    sauverEtAfficher();
+    afficherBandeau('C\'est parti ! 💪', 'Annuler', () => pause(id));
+  }
+
+  // « ⏸ Pause » : la tâche n'est plus en cours (elle reste à faire).
+  function pause(id) {
+    trouverTache(id).commenceeLe = null;
+    sauverEtAfficher();
+  }
+
+  // Un bouton appuyé sur une NOTIFICATION (voir natif.js, ecouterActions).
+  // La tâche a pu être supprimée ou faite entre-temps : on vérifie.
+  function surActionNotification(action, id) {
+    const t = trouverTache(id);
+    if (!t || t.faiteLe) return;
+    if (action === 'commencer') commencer(id);
+    if (action === 'faire') faire(id);
   }
 
   // Un seul "écouteur" pour tous les boutons des listes : on lit
@@ -337,6 +387,8 @@ TDA.ecranListe = (function () {
       case 'defaire':   defaire(id); break;
       case 'reporter':  reporter(id); break;
       case 'reprendre': reprendre(id); break;
+      case 'commencer': commencer(id); break;
+      case 'pause':     pause(id); break;
       case 'modifier':  TDA.ecranFormulaire.ouvrirFormulaire(id); break;
       case 'raisons':   $('raisons-' + id).hidden = !$('raisons-' + id).hidden; break;
       case 'etape':     cocherEtape(id, Number(bouton.dataset.etape)); break;
@@ -360,6 +412,7 @@ TDA.ecranListe = (function () {
       .forEach(id => $(id).addEventListener('click', surClicListe));
     $('voir-tout').addEventListener('change', e => { etat.voirTout = e.target.checked; afficher(); });
     $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());
+    TDA.natif.ecouterActions(surActionNotification);       // boutons des notifications (Android)
   }
 
   return { afficher, brancher, rattraperRecurrentes };

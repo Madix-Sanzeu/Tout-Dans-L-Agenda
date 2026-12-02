@@ -5,7 +5,8 @@
    `npm install --no-save playwright && npx playwright install chromium`).
    Le script ouvre index.html à une date FIGÉE (30/11/2026 10 h), fait un
    parcours type (exemple, « Pourquoi ? », modifier, réglages, assistant,
-   onglet Agenda, suivi du cycle, « C'est fait », « Pas maintenant ») et
+   onglet Agenda, suivi du cycle, « Je commence », « Pause », « C'est fait »,
+   « Pas maintenant ») et
    enregistre le HTML de la page après chaque étape. Il compare avec
    tests/instantanes/ecran.json : si l'affichage a changé, il le dit.
    Changement VOULU ? Relancer avec MAJ_INSTANTANES=1, relire la différence.
@@ -72,6 +73,8 @@ async function parcours(page) {
   await clic('[data-action="agenda-aujourdhui"]').catch(() => {});
   await clic('[data-vue="mois"]'); await clic('[data-action="agenda-jour"]'); await noter('agenda jour choisi');
   await clic('#onglet-taches');
+  await clic('#maintenant [data-action="commencer"]'); await noter('je commence (tâche en cours)');
+  await clic('#maintenant [data-action="pause"]'); await page.clock.runFor(5000); await noter('pause');
   await clic('#maintenant [data-action="reporter"]'); await noter('pas maintenant');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   await clic('#maintenant [data-action="faire"]'); await noter("c'est fait");

@@ -76,6 +76,27 @@ test('ordre des priorités : ① urgent et important avant ② important avant �
   assert.deepEqual(json(TDA.priorite.trier(taches, maintenant)).map(t => t.id), ['ui', 'i', 'u']);
 });
 
+test('tâche en cours : passe en tête, sauf si elle est faite ou reportée', () => {
+  const base = { moment: 'partout', creeLe: dans(-100), echeance: null, duree: 30, etapes: [], faiteLe: null, reporteJusqua: null };
+  const taches = [
+    { ...base, id: 'ui', titre: 'les deux', etiquettes: ['urgent', 'important'] },
+    { ...base, id: 'i', titre: 'important', etiquettes: ['important'] },
+    // Commencée, et d'un autre moment de vie : absente de la liste « prête »
+    { ...base, id: 'c', titre: 'commencée', etiquettes: [], moment: 'travail', commenceeLe: dans(-0.5) }
+  ];
+  const pretes = TDA.priorite.trier(taches.slice(0, 2), maintenant);
+  const ordre = (liste) => json(TDA.priorite.enCoursEnTete(pretes, liste, maintenant)).map(t => t.id);
+  assert.deepEqual(ordre(taches), ['c', 'ui', 'i']);
+  // Sans tâche en cours : l'ordre des priorités (la 1ʳᵉ = la tâche du moment)
+  assert.deepEqual(ordre(taches.slice(0, 2)), ['ui', 'i']);
+  // Faite ou reportée : plus « en cours »
+  assert.equal(TDA.priorite.estEnCours({ ...taches[2], faiteLe: dans(0) }, maintenant), false);
+  assert.equal(TDA.priorite.estEnCours({ ...taches[2], reporteJusqua: dans(1) }, maintenant), false);
+  // Commencée et déjà dans la liste : pas de doublon
+  const deja = [{ ...taches[1], commenceeLe: dans(-0.1) }, taches[0]];
+  assert.deepEqual(json(TDA.priorite.enCoursEnTete(TDA.priorite.trier(deja, maintenant), deja, maintenant)).map(t => t.id), ['i', 'ui']);
+});
+
 // ---------- 2. Instantané (beaucoup de cas) ----------
 
 function tachesVariees() {

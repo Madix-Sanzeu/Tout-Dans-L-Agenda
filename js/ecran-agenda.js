@@ -107,6 +107,10 @@ TDA.ecranAgenda = (function () {
     $('zone-cycle-actif').hidden = !etat.cycle;
     $('zone-reglage-widget').hidden = !TDA.natif.estNatif();
     $('choix-widget-titres').checked = Boolean(etat.reglages.widgetTitres);
+    // Notification « tâche du moment » : activée et titre visible PAR DÉFAUT
+    // (seul « false » les coupe, voir ecran-liste.js, majNotifEnCours).
+    $('choix-en-cours-actif').checked = etat.reglages.enCoursActif !== false;
+    $('choix-en-cours-titre').checked = etat.reglages.enCoursTitre !== false;
   }
 
   function ouvrirActivationCycle() {

@@ -43,7 +43,7 @@ TDA - Tout Dans lAgenda/
 │   ├── cycle.js      Suivi du cycle (option) : estimation des 4 phases, questions « Es-tu dans cette phase ? »
 │   ├── agenda.js     L'onglet Agenda (vue mois / semaine) et la liste du widget
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
-│   ├── natif.js      Tout ce qui parle à Android : rappels programmés, sauvegarde, widget, empreinte
+│   ├── natif.js      Tout ce qui parle à Android : rappels programmés, notification « tâche du moment », sauvegarde, widget, empreinte
 │   ├── verrou.js     Le verrouillage par code (et empreinte en option)
 │   │   — Ci-dessus : les CALCULS (sans écran). Ci-dessous : l'ÉCRAN et les clics —
 │   ├── ecran-commun.js     L'état (données en mémoire), raccourcis, bandeau, dates lisibles, sauverEtAfficher()
@@ -219,6 +219,13 @@ Comment le code sait où il tourne : `TDA.natif.estNatif()` renvoie `true` dans 
 
 ### Les rappels « avant l'heure »
 Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou avant le rappel si la tâche n'a pas d'échéance ; voir `TDA.rappels.heureDeReference()`), puis « ⏰ C'est l'heure ! » à l'heure même de l'échéance (`RAPPEL_A_L_ECHEANCE`, depuis tda-v39 ; champ `aLHeure`, pas de doublon si le rappel choisi tombe pile à l'échéance). Un rappel « avant » déjà passé à la création de la tâche saute (choix de Max, 01/12). En plus du rappel choisi (facultatif), Android reçoit deux petits rappels : « 🔔 Vitamine — Dans 1 h » puis « Dans 15 min » (`PRE_RAPPELS_MINUTES`). `TDA.rappels.aVenir()` les ajoute avec un champ `avant`. Appli ouverte, `rappels.js` les montre aussi et note ceux déjà faits dans `tache.preRappelsFaits`.
+
+### La tâche « en cours » et la notification fixe « tâche du moment » (depuis tda-v43)
+- **Tâche en cours** : bouton « ▶️ Je commence » sur la carte « Maintenant » → champ `tache.commenceeLe`. Une seule à la fois (commencer une tâche remet les autres à zéro). Elle passe en tête de « Maintenant », même si elle appartient à un autre moment de vie (`TDA.priorite.enCoursEnTete()`), avec l'étiquette « ▶️ En cours » et un bouton « ⏸ Pause ». « C'est fait », « Pas maintenant » ou « Pause » la sortent de l'état en cours (`TDA.priorite.estEnCours()`).
+- **Notification fixe** (`TDA.natif.majEnCours()`, appelée par `afficher()` dans `ecran-liste.js`) : toujours en haut des notifications et impossible à balayer (`ongoing`). Elle montre la tâche en cours, **sinon la première tâche de « Maintenant »** (la tâche du moment). Boutons : « ▶️ Je commence » + « ✅ C'est fait » (ou seulement « ✅ C'est fait » si elle est déjà commencée). Numéro réservé 2, canal à part `en-cours` (importance haute, sans vibration, contenu caché sur l'écran verrouillé). Elle n'est envoyée que si son contenu change, et Android ne re-sonne pas à chaque mise à jour.
+- **Boutons des rappels** : chaque rappel de tâche a aussi « ▶️ Je commence » / « ✅ C'est fait ». Appuyer sur un bouton ouvre l'appli (fonctionnement du plugin) ; `TDA.natif.ecouterActions()` transmet l'action à `ecran-liste.js` (`surActionNotification`). Appli fermée, le plugin garde l'appui en mémoire jusqu'au démarrage.
+- **Réglages ⚙️** (section « Widget et notifications ») : `reglages.enCoursActif` (activée par défaut) et `reglages.enCoursTitre` (titre visible par défaut). Textes dans `TDA.config.EN_COURS`.
+- **Limites** : Android range lui-même les notifications (1ʳᵉ place très probable, jamais garantie). Appli fermée, la notification n'est pas recalculée : elle se met à jour à la prochaine ouverture.
 
 
 ---

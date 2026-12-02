@@ -239,8 +239,15 @@ TDA.ecranReglages = (function () {
     $('choix-verrou').addEventListener('change', changerVerrou);
     $('bouton-changer-code').addEventListener('click', changerCodeVerrou);
     $('choix-biometrie').addEventListener('change', changerBiometrie);
-    $('choix-widget-titres').addEventListener('change', e => {
-      etat.reglages.widgetTitres = e.target.checked;   // appliqué tout de suite
+    brancherInterrupteur('choix-widget-titres', 'widgetTitres');
+    brancherInterrupteur('choix-en-cours-actif', 'enCoursActif');
+    brancherInterrupteur('choix-en-cours-titre', 'enCoursTitre');
+  }
+
+  // Un interrupteur de ⚙️ → un petit réglage (etat.reglages), appliqué tout de suite.
+  function brancherInterrupteur(idCase, nomReglage) {
+    $(idCase).addEventListener('change', e => {
+      etat.reglages[nomReglage] = e.target.checked;
       TDA.stockage.ecrireReglages(etat.reglages);
       TDA.ecranListe.afficher();
     });
