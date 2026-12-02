@@ -8,7 +8,9 @@ package io.github.madixsanzeu.tda;
 // les appeler (voir js/natif.js) :
 //   - WidgetPlugin : met à jour le widget d'écran d'accueil ;
 //   - VerrouPlugin : demande l'empreinte ;
-//   - ReglagesPlugin : ouvre les réglages de notifications de l'appli.
+//   - ReglagesPlugin : ouvre les réglages de notifications de l'appli ;
+//   - TacheDuMomentPlugin : la notification « tâche du moment » vivante,
+//     appli fermée (voir TacheDuMomentTDA et ProgrammeTDA).
 // =====================================================================
 
 import android.os.Bundle;
@@ -21,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         registerPlugin(VerrouPlugin.class);
         registerPlugin(ReglagesPlugin.class);
+        registerPlugin(TacheDuMomentPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

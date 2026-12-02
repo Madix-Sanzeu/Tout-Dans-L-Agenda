@@ -110,6 +110,11 @@ TDA.ecranAgenda = (function () {
     // moment » : activés PAR DÉFAUT (seul « false », case décochée, les coupe).
     $('choix-widget-titres').checked = etat.reglages.widgetTitres !== false;
     $('choix-en-cours-actif').checked = etat.reglages.enCoursActif !== false;
+    // Délai de retour après un balayage (liste dans config.js, 10 s par défaut)
+    const E = TDA.config.EN_COURS;
+    $('choix-retour-balayage').innerHTML = E.RETOUR_APRES_BALAYAGE
+      .map(c => `<option value="${c.id}">${c.nom}${c.id === E.RETOUR_PAR_DEFAUT ? ' (conseillé)' : ''}</option>`).join('');
+    $('choix-retour-balayage').value = etat.reglages.retourBalayage || E.RETOUR_PAR_DEFAUT;
   }
 
   function ouvrirActivationCycle() {

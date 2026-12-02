@@ -30,7 +30,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 
 ## Règles d'écriture du code
 
-1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
+1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `programme`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
 2. **Les données d'abord, l'écran ensuite** : on modifie `etat`, puis `sauverEtAfficher()` ; jamais de modification de l'écran « à la main ».
 3. **Le stockage passe uniquement par `js/stockage.js`** ; tout ce qui parle à Android, uniquement par `js/natif.js` (l'appli doit marcher sans lui dans un navigateur).
 4. **Tout ce qui se règle est dans `js/config.js`** (délais, seuils, textes répétés, couleurs). Les couleurs passent au CSS par une variable (`style="--c:…"`), le reste de l'apparence est dans `css/style.css`.
@@ -46,6 +46,9 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - La **publication** de l'APK peut échouer ponctuellement (« HTTP 403: Resource not accessible by integration », vu une fois le 01/12/2026, l'APK était pourtant fabriquée) : le lien de téléchargement disparaît alors jusqu'au passage suivant → Actions → « Appli Android (APK) » → Run workflow.
 - Un envoi qui ne touche que la doc, `tests/` ou `pages/` ne refabrique pas l'APK (`paths-ignore` dans `android.yml`).
 - `tests/ecran.js` fige l'heure (30/11/2026 10 h) et le hasard : un écran qui dépend de l'heure réelle ou de `Math.random` ailleurs que dans `nouvelId` cassera l'instantané.
+- **Android 14 et plus : une notification « fixe » (`ongoing`) se balaie quand même** (règle de Google ; elle ne reste fixe qu'écran verrouillé, et pour les appels / médias). On ne peut pas l'interdire : `TacheDuMomentTDA.java` la fait revenir (délai réglable dans ⚙️).
+- **Appli fermée, aucun JavaScript ne tourne** : tout ce qui doit changer appli fermée est calculé d'avance (`js/programme.js`) puis joué par Java (`TacheDuMomentTDA.java`, alarmes Android). Java ne doit pas recalculer les priorités : une seule logique, en JavaScript, testée.
+- Les boutons des **rappels** (plugin `@capacitor/local-notifications`) ouvrent toujours l'appli ; seuls ceux de la notification « tâche du moment » (Java) marchent sans l'ouvrir.
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
 
 ## Procédure de vérification régulière du bon état du code

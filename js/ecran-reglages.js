@@ -241,6 +241,12 @@ TDA.ecranReglages = (function () {
     $('choix-biometrie').addEventListener('change', changerBiometrie);
     brancherInterrupteur('choix-widget-titres', 'widgetTitres');
     brancherInterrupteur('choix-en-cours-actif', 'enCoursActif');
+    // Délai de retour de la notification « tâche du moment » après un balayage
+    $('choix-retour-balayage').addEventListener('change', e => {
+      etat.reglages.retourBalayage = e.target.value;
+      TDA.stockage.ecrireReglages(etat.reglages);
+      TDA.ecranListe.afficher();
+    });
   }
 
   // Un interrupteur de ⚙️ → un petit réglage (etat.reglages), appliqué tout de suite.

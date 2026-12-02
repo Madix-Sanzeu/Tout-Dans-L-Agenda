@@ -5,7 +5,8 @@
      « Maintenant », liste triée, reportées, récurrentes à venir, faites) ;
    - les actions sur une tâche : C'est fait, Annuler, Pas maintenant,
      Reprendre, Je commence / Pause, cocher une étape ;
-   - la notification fixe « tâche du moment » (appli Android) et ses boutons ;
+   - la notification « tâche du moment » (appli Android) : son programme
+     (programme.js), et ses boutons appuyés appli fermée ;
    - les tâches récurrentes : passer à la date suivante, rattraper les oublis.
    Le tri est calculé dans priorite.js ; ici, seulement l'écran et les clics.
    ===================================================================== */
@@ -162,17 +163,22 @@ TDA.ecranListe = (function () {
       TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
   }
 
-  // La notification fixe « tâche du moment » (appli Android) : la tâche en
-  // cours, sinon la première de la liste. Option ⚙️ (activée par défaut) ;
-  // le titre est visible sauf si la personne a masqué le nom des tâches
-  // dans ⚙️ (même case que pour le widget : widgetTitres).
-  function majNotifEnCours(premiere) {
+  // La notification « tâche du moment » (appli Android) : la tâche en
+  // cours, sinon la première tâche du moment de vie. On envoie à Android
+  // tout le PROGRAMME des prochaines heures (programme.js), pour qu'elle
+  // et le widget restent à jour appli fermée. Option ⚙️ (activée par
+  // défaut) ; titres visibles sauf si la personne a masqué le nom des
+  // tâches (même case que pour le widget : widgetTitres) ; délai de retour
+  // après un balayage choisi dans ⚙️ (retourBalayage).
+  function majTacheDuMoment(maintenant) {
     const R = etat.reglages;
-    if (!premiere || R.enCoursActif === false) return TDA.natif.majEnCours(null);
-    TDA.natif.majEnCours({
-      tacheId: premiere.id,
-      titre: R.widgetTitres === false ? null : premiere.titre,
-      commencee: TDA.priorite.estEnCours(premiere)
+    const E = TDA.config.EN_COURS;
+    const retour = E.RETOUR_APRES_BALAYAGE.find(c => c.id === R.retourBalayage)
+      || E.RETOUR_APRES_BALAYAGE.find(c => c.id === E.RETOUR_PAR_DEFAUT);
+    TDA.natif.majTacheDuMoment({
+      actif: R.enCoursActif !== false,
+      retourSecondes: retour.secondes,
+      programme: TDA.programme.calculer(etat.taches, etat.moments, R.widgetTitres !== false, maintenant)
     });
   }
 
@@ -193,7 +199,7 @@ TDA.ecranListe = (function () {
 
     $('maintenant').innerHTML = pretes[0] ? htmlCarteMaintenant(pretes[0]) : htmlCarteVide(aFaire);
     majWidget(aFaire, actifs, maintenant);
-    majNotifEnCours(pretes[0]);
+    if (TDA.natif.estNatif()) majTacheDuMoment(maintenant);   // calcul inutile dans un navigateur
 
     // Suivi du cycle (option) : la question du jour, et l'onglet Agenda
     TDA.ecranAgenda.afficherQuestionCycle();
@@ -219,20 +225,27 @@ TDA.ecranListe = (function () {
      ------------------------------------------------------------------ */
 
   function faire(id) {
-    const t = trouverTache(id);
-    t.commenceeLe = null;                                   // plus « en cours »
-    if (t.recurrence) return faireRecurrente(t);
-    t.faiteLe = new Date().toISOString();
+    const { message, annuler } = marquerFaite(trouverTache(id));
     sauverEtAfficher();
-    afficherBandeau('Bravo, une de moins ! 🎉', 'Annuler', () => defaire(id));
+    afficherBandeau(message, 'Annuler', annuler);
+  }
+
+  // Coche la tâche (sans enregistrer : l'appelant s'en charge).
+  // "quand" : l'heure où elle a été faite (maintenant, ou l'heure de
+  // l'appui sur la notification appli fermée).
+  // Renvoie le message du bandeau et de quoi annuler.
+  function marquerFaite(t, quand = new Date()) {
+    t.commenceeLe = null;                                   // plus « en cours »
+    if (t.recurrence) return faireRecurrente(t, quand);
+    t.faiteLe = quand.toISOString();
+    return { message: 'Bravo, une de moins ! 🎉', annuler: () => defaire(t.id) };
   }
 
   // Une tâche récurrente faite :
   // 1. on range une COPIE dans « Faites aujourd'hui » (l'historique) ;
   // 2. la tâche elle-même passe à sa prochaine date.
   // La copie garde l'état d'avant, pour pouvoir tout annuler.
-  function faireRecurrente(t) {
-    const maintenant = new Date();
+  function faireRecurrente(t, maintenant) {
     // Faite en avance (avant son rappel) → on part du rappel prévu ; sinon de maintenant.
     const depart = new Date(Math.max(maintenant, new Date(t.rappel)));
     const prochaine = TDA.recurrence.suivante(t.recurrence, depart);
@@ -240,8 +253,7 @@ TDA.ecranListe = (function () {
     // Plus de date après celle-ci (fin du traitement…) : la tâche est simplement terminée.
     if (!prochaine) {
       t.faiteLe = maintenant.toISOString();
-      sauverEtAfficher();
-      return afficherBandeau('C\'était la dernière fois : terminé ! 🎉', 'Annuler', () => defaire(t.id));
+      return { message: 'C\'était la dernière fois : terminé ! 🎉', annuler: () => defaire(t.id) };
     }
 
     const copie = structuredClone(t);
@@ -258,8 +270,7 @@ TDA.ecranListe = (function () {
     t.reporteJusqua = null;
     (t.etapes || []).forEach(e => { e.fait = false; });     // les étapes repartent à zéro
 
-    sauverEtAfficher();
-    afficherBandeau('Fait ! Prochaine fois : ' + dateLisible(t.rappel), 'Annuler', () => defaire(copie.id));
+    return { message: 'Fait ! Prochaine fois : ' + dateLisible(t.rappel), annuler: () => defaire(copie.id) };
   }
 
   // Place la tâche récurrente à une nouvelle date de rappel.
@@ -354,12 +365,16 @@ TDA.ecranListe = (function () {
   // « ▶️ Je commence » : la tâche passe EN COURS. Une seule à la fois :
   // commencer une tâche met les autres en pause.
   function commencer(id) {
-    etat.taches.forEach(t => { t.commenceeLe = null; });
-    const t = trouverTache(id);
-    t.commenceeLe = new Date().toISOString();
-    t.reporteJusqua = null;                                 // commencée = plus reportée
+    marquerCommencee(trouverTache(id));
     sauverEtAfficher();
     afficherBandeau('C\'est parti ! 💪', 'Annuler', () => pause(id));
+  }
+
+  // (sans enregistrer : l'appelant s'en charge)
+  function marquerCommencee(t, quand = new Date()) {
+    etat.taches.forEach(x => { x.commenceeLe = null; });
+    t.commenceeLe = quand.toISOString();
+    t.reporteJusqua = null;                                 // commencée = plus reportée
   }
 
   // « ⏸ Pause » : la tâche n'est plus en cours (elle reste à faire).
@@ -375,6 +390,24 @@ TDA.ecranListe = (function () {
     if (!t || t.faiteLe) return;
     if (action === 'commencer') commencer(id);
     if (action === 'faire') faire(id);
+  }
+
+  // Les boutons appuyés sur la notification « tâche du moment » APPLI
+  // FERMÉE (Java les a notés, voir natif.js) : on les applique aux tâches,
+  // dans l'ordre et à l'heure où ils ont été appuyés. Appelé au démarrage
+  // et à chaque retour dans l'appli (app.js).
+  async function appliquerActionsNotification() {
+    const actions = await TDA.natif.lireActionsNotification();
+    let faites = 0;
+    for (const a of actions) {
+      const t = trouverTache(a.id);
+      if (!t || t.faiteLe) continue;                      // supprimée ou déjà faite entre-temps
+      if (a.action === 'commencer') marquerCommencee(t, new Date(a.quand));
+      if (a.action === 'faire') { marquerFaite(t, new Date(a.quand)); faites++; }
+    }
+    if (!actions.length) return;
+    sauverEtAfficher();   // renvoie aussi le programme à jour à Android (qui oublie alors ces appuis)
+    if (faites) afficherBandeau(faites > 1 ? `${faites} tâches cochées depuis la notification 🎉` : 'Tâche cochée depuis la notification 🎉');
   }
 
   // Un seul "écouteur" pour tous les boutons des listes : on lit
@@ -416,5 +449,5 @@ TDA.ecranListe = (function () {
     TDA.natif.ecouterActions(surActionNotification);       // boutons des notifications (Android)
   }
 
-  return { afficher, brancher, rattraperRecurrentes };
+  return { afficher, brancher, rattraperRecurrentes, appliquerActionsNotification };
 })();

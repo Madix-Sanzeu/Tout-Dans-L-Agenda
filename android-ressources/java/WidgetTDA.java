@@ -12,6 +12,10 @@ package io.github.madixsanzeu.tda;
 // Le nombre est écrit par l'appli (WidgetPlugin, appelé par js/natif.js)
 // dans un petit fichier de réglages Android ("SharedPreferences"), et
 // relu ici. Android redessine aussi le widget environ toutes les 30 min.
+// Depuis tda-v45 : le NOMBRE et la carte « 🎯 À faire » viennent du
+// PROGRAMME calculé d'avance (ProgrammeTDA) quand il existe : ils changent
+// donc au bon moment même appli fermée (redessinés par TacheDuMomentTDA),
+// et les tâches cochées depuis la notification disparaissent tout de suite.
 // Apparence : res/layout/widget_tda.xml (copié depuis android-ressources/widget).
 // =====================================================================
 
@@ -25,7 +29,9 @@ import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Calendar;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -73,7 +79,7 @@ public class WidgetTDA extends AppWidgetProvider {
     // Les tâches à venir d'un jour (0 = aujourd'hui), dans l'ordre.
     // Les heures déjà passées sont retirées ici : comme Android redessine le
     // widget toutes les 30 min, il reste à jour même sans ouvrir l'appli.
-    static List<JSONObject> taches(String json, int jour) {
+    static List<JSONObject> taches(String json, int jour, Set<String> faites) {
         List<JSONObject> resultat = new ArrayList<>();
         try {
             JSONArray liste = new JSONArray(json == null ? "[]" : json);
@@ -83,7 +89,13 @@ public class WidgetTDA extends AppWidgetProvider {
             for (int i = 0; i < liste.length(); i++) {
                 JSONObject element = liste.getJSONObject(i);
                 long quand = element.getLong("quand");
-                if (quand >= maintenant && quand >= debut && quand < fin) resultat.add(element);
+                if (quand < maintenant || quand < debut || quand >= fin) continue;
+                // Cochée depuis la notification (appli fermée) : on retire sa
+                // date actuelle, mais pas les dates SUIVANTES d'une tâche
+                // récurrente (icône 🔁), qui restent à faire.
+                boolean suivante = "🔁".equals(element.optString("icone"));
+                if (!suivante && faites.contains(element.optString("id", ""))) continue;
+                resultat.add(element);
             }
         } catch (Exception e) {
             // Données illisibles : on affiche simplement le jour vide.
@@ -100,10 +112,10 @@ public class WidgetTDA extends AppWidgetProvider {
     }
 
     // Remplit la carte d'un jour avec ses tâches (petites étiquettes).
-    static void remplirJour(Context contexte, RemoteViews vue, int idListe, String json, int jour, boolean pret) {
+    static void remplirJour(Context contexte, RemoteViews vue, int idListe, String json, int jour, boolean pret, Set<String> faites) {
         vue.removeAllViews(idListe);
         if (!pret) return;
-        List<JSONObject> liste = taches(json, jour);
+        List<JSONObject> liste = taches(json, jour, faites);
         if (liste.isEmpty()) {
             RemoteViews note = new RemoteViews(contexte.getPackageName(), R.layout.widget_note);
             note.setTextViewText(R.id.widget_note, jour == 0 ? "🌿 Libre !" : "🌿 Rien de prévu");
@@ -164,6 +176,14 @@ public class WidgetTDA extends AppWidgetProvider {
         String nom = reglages.getString("nom", "Tout Dans l'Agenda");
         String json = reglages.getString("agenda", "[]");
         String priorites = reglages.getString("priorites", "[]");
+        // Le programme de la tâche du moment, s'il existe, est plus à jour.
+        ProgrammeTDA.Contenu contenu = ProgrammeTDA.contenuActuel(contexte, System.currentTimeMillis());
+        Set<String> faites = new HashSet<>();
+        if (contenu != null && nombre >= 0) {
+            nombre = contenu.nombre;
+            priorites = new JSONArray(contenu.priorites).toString();
+            faites.addAll(contenu.faites);
+        }
 
         RemoteViews vue = new RemoteViews(contexte.getPackageName(), R.layout.widget_tda);
         vue.setTextViewText(R.id.widget_nom, nom);
@@ -173,7 +193,7 @@ public class WidgetTDA extends AppWidgetProvider {
         int[] listes = { R.id.widget_liste0, R.id.widget_liste1, R.id.widget_liste2 };
         for (int jour = 0; jour < 3; jour++) {
             vue.setTextViewText(entetes[jour], entete(jour));
-            remplirJour(contexte, vue, listes[jour], json, jour, nombre >= 0);
+            remplirJour(contexte, vue, listes[jour], json, jour, nombre >= 0, faites);
         }
 
         // Toucher le widget = ouvrir l'appli

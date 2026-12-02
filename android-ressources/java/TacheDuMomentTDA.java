@@ -1,0 +1,237 @@
+package io.github.madixsanzeu.tda;
+
+// =====================================================================
+// TacheDuMomentTDA — la notification « tâche du moment », VIVANTE même
+// appli fermée.
+// ---------------------------------------------------------------------
+// C'est un « récepteur » Android (BroadcastReceiver) : un petit morceau
+// de Java qu'Android réveille, même quand l'appli est fermée, quand :
+//   - l'ALARME sonne : une nouvelle étape du programme commence (autre
+//     tâche du moment), ou c'est l'heure de faire revenir la notification
+//     après un balayage ;
+//   - la notification est BALAYÉE (Android 14 et plus ne permet plus de
+//     l'interdire) : on la fera revenir après le délai choisi dans ⚙️ ;
+//   - un BOUTON est appuyé (▶️ Je commence, ✅ C'est fait) : on le note
+//     dans la file d'attente (ProgrammeTDA) SANS ouvrir l'appli, et on
+//     met tout de suite la notification et le widget à jour ;
+//   - le téléphone REDÉMARRE ou l'appli est MISE À JOUR : Android efface
+//     alors les alarmes, il faut les reprogrammer.
+//
+// Le contenu (quelle tâche, quel titre) vient du programme calculé par
+// l'appli : voir ProgrammeTDA.java et js/programme.js.
+// =====================================================================
+
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.os.Build;
+import android.service.notification.StatusBarNotification;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public class TacheDuMomentTDA extends BroadcastReceiver {
+
+    static final int ID_NOTIFICATION = 2;          // même numéro que dans js/natif.js (réservé)
+    static final String CANAL = "en-cours";        // même canal que dans js/natif.js
+    // Les « messages » que ce récepteur sait traiter :
+    static final String ALARME = "io.github.madixsanzeu.tda.ALARME";
+    static final String BALAYEE = "io.github.madixsanzeu.tda.BALAYEE";
+    static final String COMMENCER = "io.github.madixsanzeu.tda.COMMENCER";
+    static final String FAIRE = "io.github.madixsanzeu.tda.FAIRE";
+
+    @Override
+    public void onReceive(Context contexte, Intent intent) {
+        String action = intent.getAction() == null ? "" : intent.getAction();
+        String tacheId = intent.getStringExtra("tacheId");
+        switch (action) {
+            case BALAYEE:
+                quandBalayee(contexte);
+                break;
+            case COMMENCER:
+                ProgrammeTDA.noterAction(contexte, "commencer", tacheId, intent.getStringExtra("titre"));
+                oublierBalayage(contexte);
+                break;
+            case FAIRE:
+                ProgrammeTDA.noterAction(contexte, "faire", tacheId, null);
+                retirerRappelsAffiches(contexte, tacheId);
+                oublierBalayage(contexte);
+                break;
+            default:
+                // ALARME, redémarrage du téléphone, mise à jour de l'appli
+                break;
+        }
+        toutMettreAJour(contexte);
+    }
+
+    /* ---------- Tout redessiner (notification + widget) et reprogrammer l'alarme ---------- */
+    static void toutMettreAJour(Context contexte) {
+        afficher(contexte);
+        WidgetTDA.toutRedessiner(contexte);
+        programmerAlarme(contexte);
+    }
+
+    /* ---------- La notification ---------- */
+
+    // Affiche (ou retire) la notification selon le programme et les réglages.
+    static void afficher(Context contexte) {
+        long maintenant = System.currentTimeMillis();
+        JSONObject p = ProgrammeTDA.programme(contexte);
+        ProgrammeTDA.Contenu c = ProgrammeTDA.contenuActuel(contexte, maintenant);
+        NotificationManagerCompat gestionnaire = NotificationManagerCompat.from(contexte);
+        if (p == null || c == null || !p.optBoolean("actif", true) || c.tacheId == null) {
+            gestionnaire.cancel(ID_NOTIFICATION);   // option coupée, ou plus rien à faire
+            return;
+        }
+        android.content.SharedPreferences r = ProgrammeTDA.reglages(contexte);
+        // Balayée il y a peu : on attend la fin du délai choisi dans ⚙️…
+        if (r.getLong("retourA", 0) > maintenant) return;
+        // … ou (« À la prochaine tâche ») que la tâche du moment change.
+        String balayee = r.getString("balayee", null);
+        if (balayee != null && balayee.equals(c.cle())) return;
+        boolean revient = balayee != null || r.getBoolean("aRevenir", false);
+        r.edit().remove("balayee").remove("retourA").remove("aRevenir").apply();
+        preparerCanal(contexte);
+        try {
+            gestionnaire.notify(ID_NOTIFICATION, construire(contexte, p, c, revient && !estAffichee(contexte)));
+        } catch (SecurityException e) {
+            // Notifications refusées par la personne : rien à afficher.
+        }
+    }
+
+    // La notification est-elle encore à l'écran ?
+    static boolean estAffichee(Context contexte) {
+        NotificationManager nm = (NotificationManager) contexte.getSystemService(Context.NOTIFICATION_SERVICE);
+        for (StatusBarNotification n : nm.getActiveNotifications()) {
+            if (n.getId() == ID_NOTIFICATION) return true;
+        }
+        return false;
+    }
+
+    // Fabrique la notification. "silencieuse" : elle revient après un
+    // balayage → sans son (sinon ce serait vite « rageant »).
+    static android.app.Notification construire(Context contexte, JSONObject p, ProgrammeTDA.Contenu c, boolean silencieuse) {
+        JSONObject t = p.optJSONObject("textes");
+        if (t == null) t = new JSONObject();
+        String titre = c.titre != null
+                ? (c.commencee ? t.optString("TITRE_EN_COURS", "▶️ ") : t.optString("TITRE_DU_MOMENT", "🎯 ")) + c.titre
+                : (c.commencee ? t.optString("TITRE_EN_COURS_MASQUE", "▶️ Une tâche en cours") : t.optString("TITRE_DU_MOMENT_MASQUE", "🎯 Une tâche t'attend"));
+        NotificationCompat.Builder b = new NotificationCompat.Builder(contexte, CANAL)
+                .setSmallIcon(R.drawable.ic_stat_tda)
+                .setLargeIcon(BitmapFactory.decodeResource(contexte.getResources(), R.drawable.ic_notif_logo))
+                .setContentTitle(titre)
+                .setContentText(c.commencee ? t.optString("TEXTE_EN_COURS", "") : t.optString("TEXTE_DU_MOMENT", ""))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)   // contenu caché écran verrouillé
+                .setOngoing(true)              // « fixe » (Android 14+ la laisse balayer quand même)
+                .setAutoCancel(false)
+                .setOnlyAlertOnce(true)        // une mise à jour ne re-sonne pas
+                .setSilent(silencieuse)
+                .setContentIntent(ouvrirAppli(contexte))
+                .setDeleteIntent(message(contexte, BALAYEE, null, null, 1));
+        if (!c.commencee) {
+            b.addAction(0, t.optString("BOUTON_COMMENCER", "▶️ Je commence"), message(contexte, COMMENCER, c.tacheId, c.titre, 2));
+        }
+        b.addAction(0, t.optString("BOUTON_FAIT", "✅ C'est fait"), message(contexte, FAIRE, c.tacheId, null, 3));
+        return b.build();
+    }
+
+    // Le canal « Tâche du moment » (déjà créé par l'appli ; on le recrée au
+    // cas où le téléphone redémarre avant la première ouverture). Android
+    // ne change rien s'il existe déjà.
+    static void preparerCanal(Context contexte) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationChannel canal = new NotificationChannel(CANAL, "Tâche du moment", NotificationManager.IMPORTANCE_HIGH);
+        canal.setDescription("La tâche en cours, toujours sous la main");
+        canal.enableVibration(false);
+        canal.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+        contexte.getSystemService(NotificationManager.class).createNotificationChannel(canal);
+    }
+
+    // Toucher la notification = ouvrir l'appli.
+    static PendingIntent ouvrirAppli(Context contexte) {
+        Intent ouvrir = contexte.getPackageManager().getLaunchIntentForPackage(contexte.getPackageName());
+        return PendingIntent.getActivity(contexte, 0, ouvrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // Un « message » pour ce récepteur (bouton, balayage, alarme).
+    // "numero" distingue les messages entre eux pour Android.
+    static PendingIntent message(Context contexte, String action, String tacheId, String titre, int numero) {
+        Intent intent = new Intent(contexte, TacheDuMomentTDA.class).setAction(action);
+        if (tacheId != null) intent.putExtra("tacheId", tacheId);
+        if (titre != null) intent.putExtra("titre", titre);
+        return PendingIntent.getBroadcast(contexte, numero, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /* ---------- Balayée : elle reviendra ---------- */
+
+    // Délai choisi dans ⚙️ (retourSecondes) : 0 = tout de suite,
+    // 10 / 30 = après ce nombre de secondes, -1 = à la prochaine tâche.
+    static void quandBalayee(Context contexte) {
+        JSONObject p = ProgrammeTDA.programme(contexte);
+        ProgrammeTDA.Contenu c = ProgrammeTDA.contenuActuel(contexte, System.currentTimeMillis());
+        if (p == null || c == null) return;
+        int secondes = p.optInt("retourSecondes", 10);
+        android.content.SharedPreferences.Editor e = ProgrammeTDA.reglages(contexte).edit();
+        if (secondes < 0) e.putString("balayee", c.cle());
+        else e.putLong("retourA", System.currentTimeMillis() + secondes * 1000L).putBoolean("aRevenir", true);
+        e.apply();
+    }
+
+    // Un bouton appuyé = la personne s'en occupe : on oublie le balayage.
+    static void oublierBalayage(Context contexte) {
+        ProgrammeTDA.reglages(contexte).edit().remove("balayee").remove("retourA").apply();
+    }
+
+    // « C'est fait » : on retire aussi les rappels de cette tâche déjà
+    // affichés (« Dans 15 min… »), qui n'ont plus lieu d'être. Leurs
+    // numéros sont calculés comme dans js/natif.js (fonction numero).
+    // Ceux encore PROGRAMMÉS pour plus tard ne peuvent pas être annulés
+    // d'ici : ils le seront à la prochaine ouverture de l'appli.
+    static void retirerRappelsAffiches(Context contexte, String tacheId) {
+        if (tacheId == null) return;
+        NotificationManagerCompat gestionnaire = NotificationManagerCompat.from(contexte);
+        JSONObject p = ProgrammeTDA.programme(contexte);
+        JSONArray suffixes = p == null ? null : p.optJSONArray("suffixesRappels");
+        gestionnaire.cancel(numero(tacheId));
+        for (int i = 0; suffixes != null && i < suffixes.length(); i++) {
+            gestionnaire.cancel(numero(tacheId + suffixes.optString(i)));
+        }
+    }
+
+    // Copie exacte de numero() de js/natif.js (mêmes calculs sur 32 bits).
+    static int numero(String texte) {
+        int h = 0;
+        for (int i = 0; i < texte.length(); i++) h = h * 31 + texte.charAt(i);
+        return (int) (Math.abs((long) h) % 2000000000L + 3);
+    }
+
+    /* ---------- L'alarme : la prochaine fois qu'il faut tout redessiner ---------- */
+
+    // La plus proche entre : la prochaine étape du programme, et le retour
+    // après un balayage. Une seule alarme à la fois (numéro 4).
+    static void programmerAlarme(Context contexte) {
+        long maintenant = System.currentTimeMillis();
+        long prochaine = ProgrammeTDA.prochainChangement(contexte, maintenant);
+        long retour = ProgrammeTDA.reglages(contexte).getLong("retourA", 0);
+        if (retour > maintenant && (prochaine < 0 || retour < prochaine)) prochaine = retour;
+        AlarmManager alarmes = (AlarmManager) contexte.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent reveil = message(contexte, ALARME, null, null, 4);
+        if (prochaine < 0) {
+            alarmes.cancel(reveil);
+            return;
+        }
+        // À la minute près si Android le permet (autorisation déjà demandée
+        // pour les rappels) ; sinon Android peut décaler de quelques minutes.
+        boolean exacte = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmes.canScheduleExactAlarms();
+        if (exacte) alarmes.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prochaine, reveil);
+        else alarmes.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prochaine, reveil);
+    }
+}

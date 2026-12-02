@@ -44,6 +44,7 @@ TDA.app = (function () {
       if (document.hidden) return;
       tic();
       TDA.ecranReglages.verifierRappels(); // retour dans l'appli : on revérifie les rappels
+      TDA.ecranListe.appliquerActionsNotification(); // boutons appuyés sur la notification pendant l'absence
     });
   }
 
@@ -84,6 +85,9 @@ TDA.app = (function () {
 
     brancherEvenements();
     tic();
+    // Boutons « Je commence » / « C'est fait » appuyés sur la notification
+    // « tâche du moment » pendant que l'appli était fermée (Android).
+    TDA.ecranListe.appliquerActionsNotification();
     setInterval(tic, TDA.config.INTERVALLE_RAPPELS_MS);
 
     // Protection des données : on demande au système de ne pas les effacer

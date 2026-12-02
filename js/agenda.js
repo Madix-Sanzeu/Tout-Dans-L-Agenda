@@ -58,7 +58,7 @@ TDA.agenda = (function () {
   }
 
   /* ---------- 3. Le widget : les 3 prochains jours ----------
-     [{ quand: millisecondes, icone: '📅' | '🔔' | '🔁', titre: '…' ou null }] : les tâches
+     [{ id, quand: millisecondes, icone: '📅' | '🔔' | '🔁', titre: '…' ou null }] : les tâches
      d'aujourd'hui (à venir) et des jours suivants (AGENDA.WIDGET_JOURS),
      au plus AGENDA.WIDGET_MAX_PAR_JOUR par jour. Les titres ne sont donnés
      QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle. */
@@ -70,6 +70,7 @@ TDA.agenda = (function () {
     return Object.keys(parJour).sort()
       .flatMap(j => parJour[j].filter(e => !e.fait).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
       .map(e => ({
+        id: e.tache.id,     // pour retirer du widget une tâche cochée depuis la notification
         quand: e.quand.getTime(),
         icone: { echeance: '📅', rappel: '🔔', recurrence: '🔁' }[e.type] || '🔔',
         titre: afficherTitres ? e.tache.titre.slice(0, TDA.config.AGENDA.WIDGET_TITRE_MAX) : null

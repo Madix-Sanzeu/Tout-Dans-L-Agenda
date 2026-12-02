@@ -20,7 +20,9 @@
    android-ressources/java/ (voir GUIDE.md) :
    - WidgetTDA : met à jour le widget d'écran d'accueil ;
    - VerrouTDA : demande l'empreinte (verrouillage de l'appli) ;
-   - ReglagesTDA : ouvre les réglages de notifications de l'appli.
+   - ReglagesTDA : ouvre les réglages de notifications de l'appli ;
+   - TacheDuMomentTDA : la notification « tâche du moment », vivante
+     même appli fermée (et le widget à jour).
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -30,11 +32,10 @@ TDA.natif = (function () {
   const CANAL = 'rappels';          // le "canal" Android de nos notifications
   const MAX_ANDROID = 400;          // Android limite le nombre d'alarmes par appli : on reste en dessous
   const ID_TEST = 1;                // numéro réservé à la notification de test
-  const ID_EN_COURS = 2;            // numéro réservé à la notification fixe « tâche du moment »
+  const ID_EN_COURS = 2;            // numéro réservé à la notification « tâche du moment » (affichée par Java)
   const CANAL_EN_COURS = 'en-cours'; // son canal à elle (voir preparerCanaux)
   // Les « types de boutons » des notifications (voir preparerBoutons) :
-  const BOUTONS_A_FAIRE = 'tda-a-faire';     // ▶️ Je commence + ✅ C'est fait
-  const BOUTONS_EN_COURS = 'tda-en-cours';   // ✅ C'est fait seulement
+  const BOUTONS_A_FAIRE = 'tda-a-faire';     // ▶️ Je commence + ✅ C'est fait (sous les rappels)
   // Le logo en couleur affiché dans chaque notification (image
   // android-ressources/notification/drawable-nodpi/ic_notif_logo.png).
   // La petite icône blanche de la barre du haut, elle, est réglée dans
@@ -86,8 +87,9 @@ TDA.natif = (function () {
   // - « Tâche du moment » : la notification fixe, importance haute aussi
   //   (pour rester en haut de la liste), sans vibration, et contenu caché
   //   sur l'écran verrouillé (visibility 0 = « privé »). Elle ne sonne
-  //   qu'à sa première apparition : ensuite on la MET À JOUR (même numéro),
-  //   et le plugin demande à Android de ne pas re-sonner (setOnlyAlertOnce).
+  //   qu'à sa première apparition : ensuite Java la MET À JOUR (même numéro)
+  //   sans re-sonner (setOnlyAlertOnce), et la fait revenir en silence
+  //   après un balayage (TacheDuMomentTDA.java).
   async function preparerCanaux() {
     try {
       await LN().createChannel({
@@ -101,14 +103,15 @@ TDA.natif = (function () {
     } catch (e) { /* Android trop ancien : le canal par défaut suffit */ }
   }
 
-  // Les boutons sous les notifications. Appuyer sur un bouton OUVRE l'appli,
+  // Les boutons sous les RAPPELS. Appuyer sur un de ces boutons OUVRE l'appli,
   // qui fait l'action (voir ecouterActions) : c'est ainsi que marche le plugin.
+  // (Les boutons de la notification « tâche du moment », eux, sont gérés
+  // par Java et n'ouvrent pas l'appli : voir majTacheDuMoment.)
   async function preparerBoutons() {
     const T = TDA.config.EN_COURS;
     try {
       await LN().registerActionTypes({ types: [
-        { id: BOUTONS_A_FAIRE, actions: [{ id: 'commencer', title: T.BOUTON_COMMENCER }, { id: 'faire', title: T.BOUTON_FAIT }] },
-        { id: BOUTONS_EN_COURS, actions: [{ id: 'faire', title: T.BOUTON_FAIT }] }
+        { id: BOUTONS_A_FAIRE, actions: [{ id: 'commencer', title: T.BOUTON_COMMENCER }, { id: 'faire', title: T.BOUTON_FAIT }] }
       ] });
     } catch (e) { console.warn('Boutons des notifications :', e); }
   }
@@ -156,7 +159,9 @@ TDA.natif = (function () {
       channelId: CANAL, largeIcon: GRANDE_ICONE,
       schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
       actionTypeId: BOUTONS_A_FAIRE,                              // ▶️ Je commence / ✅ C'est fait
-      extra: { tacheId: r.tacheId }
+      // L'identifiant de la TÂCHE elle-même (sans « @60 », « ~2 »… ajoutés
+      // pour distinguer ses rappels), pour que les boutons la retrouvent.
+      extra: { tacheId: r.tacheId.split(/[@~]/)[0] }
     }));
     // Suivi du cycle (option) : les questions « Es-tu dans cette phase ? ».
     // Texte DISCRET (écran verrouillé) : jamais le mot « règles » ni la phase.
@@ -288,40 +293,54 @@ TDA.natif = (function () {
     }
   }
 
-  /* ---------- La notification fixe « tâche du moment » ----------
-     Toujours en haut des notifications, impossible à balayer (« ongoing ») :
-     - la tâche EN COURS (bouton « ▶️ Je commence ») → bouton ✅ C'est fait ;
-     - sinon la première tâche de la liste → boutons ▶️ Je commence / ✅ C'est fait.
-     info = { tacheId, titre (null = masqué), commencee } ; null = on la retire
-     (option coupée dans ⚙️, ou plus rien à faire maintenant).
-     Android range lui-même les notifications : la 1ʳᵉ place n'est jamais
-     garantie, mais une notification fixe et importante y est presque toujours.
-     Appli fermée, elle n'est pas mise à jour : elle se rafraîchit dès qu'on
-     rouvre l'appli (ou qu'on appuie sur un de ses boutons). */
-  let dernierEnCours = null;
-  function majEnCours(info) {
-    const cle = JSON.stringify(info);
-    if (!estNatif() || cle === dernierEnCours) return;   // rien de neuf : on n'embête pas Android
-    dernierEnCours = cle;
+  /* ---------- La notification « tâche du moment » (et le widget), appli fermée ----------
+     Depuis tda-v45, c'est l'outil Java TacheDuMomentTDA qui l'affiche
+     (android-ressources/java) : l'appli lui envoie le PROGRAMME calculé
+     d'avance (js/programme.js), et Java affiche la bonne tâche au bon
+     moment, même appli fermée ; il la fait revenir si elle est balayée
+     (délai choisi dans ⚙️) ; ses boutons « Je commence » / « C'est fait »
+     marchent SANS ouvrir l'appli (Java les note dans une file d'attente,
+     que l'appli applique à sa prochaine ouverture : lireActionsNotification).
+     envoi = { actif, retourSecondes, programme: { etapes, titres } }. */
+  let dernierProgramme = null;
+  let actionsJusqua = 0;   // les appuis de bouton déjà appliqués aux tâches (voir lireActionsNotification)
+  function majTacheDuMoment(envoi) {
+    if (!estNatif()) return;
+    const C = TDA.config;
+    const casesInfos = {};
+    Object.keys(C.QUADRANTS).forEach(q => { casesInfos[q] = { emoji: C.QUADRANTS[q].emoji, nom: C.QUADRANTS[q].nom }; });
+    const { etapes, titres } = envoi.programme;
+    const complet = {
+      actif: envoi.actif, retourSecondes: envoi.retourSecondes, etapes, titres,
+      textes: C.EN_COURS, cases: casesInfos, priorites: C.AGENDA.WIDGET_PRIORITES,
+      // Pour que Java retire les rappels déjà affichés d'une tâche cochée :
+      // leurs numéros se terminent par ces « suffixes » (voir rappels.js)
+      suffixesRappels: C.PRE_RAPPELS_MINUTES.map(m => '@' + m).concat(['@echeance'])
+    };
+    // On ne renvoie pas un programme identique (seule l'heure de la 1ʳᵉ étape change à chaque fois)
+    const cle = JSON.stringify({ ...complet, etapes: etapes.map((e, i) => (i ? e : { ...e, des: 0 })) }) + '|' + actionsJusqua;
+    if (cle === dernierProgramme) return;
+    dernierProgramme = cle;
     preparer()
-      .then(() => info ? LN().schedule({ notifications: [notificationEnCours(info)] })
-                       : LN().cancel({ notifications: [{ id: ID_EN_COURS }] }))
-      .catch(e => { dernierEnCours = null; console.warn('Notification « tâche du moment » :', e); });
+      .then(() => maison('TacheDuMomentTDA').programmer({ programme: JSON.stringify(complet), actionsJusqua }))
+      .catch(e => { dernierProgramme = null; console.warn('Tâche du moment :', e); });
   }
 
-  // La notification elle-même (sans date : elle s'affiche tout de suite).
-  function notificationEnCours({ tacheId, titre, commencee }) {
-    const T = TDA.config.EN_COURS;
-    const entete = titre
-      ? (commencee ? T.TITRE_EN_COURS : T.TITRE_DU_MOMENT) + titre
-      : (commencee ? T.TITRE_EN_COURS_MASQUE : T.TITRE_DU_MOMENT_MASQUE);
-    return {
-      id: ID_EN_COURS, title: entete, body: commencee ? T.TEXTE_EN_COURS : T.TEXTE_DU_MOMENT,
-      channelId: CANAL_EN_COURS, largeIcon: GRANDE_ICONE,
-      ongoing: true, autoCancel: false,                  // ne se balaie pas, ne part pas au toucher
-      actionTypeId: commencee ? BOUTONS_EN_COURS : BOUTONS_A_FAIRE,
-      extra: { tacheId, enCours: true }
-    };
+  // Les boutons appuyés sur la notification « tâche du moment » appli
+  // fermée : [{ action: 'commencer' | 'faire', id, titre, quand (ms) }].
+  // L'appli les applique aux tâches ; au prochain envoi du programme, Java
+  // les retire de sa file (actionsJusqua). Renvoie [] hors de l'appli Android.
+  async function lireActionsNotification() {
+    if (!estNatif()) return [];
+    try {
+      const r = await maison('TacheDuMomentTDA').lireActions();
+      const actions = JSON.parse(r.actions || '[]').filter(a => a.quand > actionsJusqua);
+      actions.forEach(a => { actionsJusqua = Math.max(actionsJusqua, a.quand); });
+      return actions;
+    } catch (e) {
+      console.warn('Boutons de la notification :', e);
+      return [];
+    }
   }
 
   // Quand on appuie sur un bouton d'une notification (« commencer » ou
@@ -350,6 +369,6 @@ TDA.natif = (function () {
     return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
   }
 
-  return { estNatif, majWidget, majEnCours, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
+  return { estNatif, majWidget, majTacheDuMoment, lireActionsNotification, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
 })();
