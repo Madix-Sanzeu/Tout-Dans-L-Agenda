@@ -49,6 +49,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - **Android 14 et plus : une notification « fixe » (`ongoing`) se balaie quand même** (règle de Google ; elle ne reste fixe qu'écran verrouillé, et pour les appels / médias). On ne peut pas l'interdire : `TacheDuMomentTDA.java` la fait revenir (délai réglable dans ⚙️).
 - **Appli fermée, aucun JavaScript ne tourne** : tout ce qui doit changer appli fermée est calculé d'avance (`js/programme.js`) puis joué par Java (`TacheDuMomentTDA.java`, alarmes Android). Java ne doit pas recalculer les priorités : une seule logique, en JavaScript, testée.
 - Les boutons des **rappels** (plugin `@capacitor/local-notifications`) ouvrent toujours l'appli ; seuls ceux de la notification « tâche du moment » (Java) marchent sans l'ouvrir.
+- La page **⚙️ → 🛠 Développement** (`js/ecran-developpement.js`, blocs « DÉVELOPPEMENT » de `index.html`) est réservée aux tests : n'y mettre que des outils de test, et rien dont l'appli dépend (elle sera retirée, voir `DEPLOIEMENT.md`).
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
 
 ## Procédure de vérification régulière du bon état du code

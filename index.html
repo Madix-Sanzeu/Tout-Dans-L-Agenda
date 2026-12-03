@@ -240,86 +240,151 @@
     </form>
   </dialog>
 
-  <!-- ============ FENÊTRE : RÉGLAGES ============ -->
-  <dialog id="dialogue-reglages" class="dialogue">
+  <!-- ============ FENÊTRE : RÉGLAGES ============
+       Un ACCUEIL à tuiles (l'essentiel en haut, avec un petit résumé),
+       puis une PAGE par sujet (<section class="page-reglages">), ouverte
+       au toucher d'une tuile, avec « ← Réglages » pour revenir.
+       Tout s'applique et s'enregistre TOUT DE SUITE : pas de bouton
+       « Enregistrer ». Le fonctionnement est dans js/ecran-reglages.js. -->
+  <dialog id="dialogue-reglages" class="dialogue dialogue-reglages">
     <div class="formulaire">
-      <h2>Réglages</h2>
+      <div class="entete-reglages">
+        <button type="button" id="bouton-retour-reglages" class="bouton-texte bouton-retour" hidden>← Réglages</button>
+        <h2 id="titre-reglages">Réglages</h2>
+      </div>
 
-      <h3>Moments de vie</h3>
-      <p class="info">Les tâches d'un moment n'apparaissent que pendant ses plages horaires. Les tâches « N'importe quand » sont toujours visibles.</p>
-      <div id="editeur-moments"></div>
-      <button type="button" id="bouton-nouveau-moment" class="bouton-secondaire">＋ Nouveau moment</button>
+      <!-- L'accueil : une tuile par page (data-page = nom de la page) -->
+      <nav id="reglages-accueil" class="tuiles-reglages" aria-label="Réglages">
+        <button type="button" class="tuile-reglage" data-page="notifications">
+          <span class="tuile-icone" aria-hidden="true">🔔</span>
+          <span class="tuile-texte"><strong>Rappels et notifications</strong><span id="resume-notifications" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="tuile-reglage" data-page="moments">
+          <span class="tuile-icone" aria-hidden="true">🕒</span>
+          <span class="tuile-texte"><strong>Moments de vie</strong><span id="resume-moments" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="tuile-reglage" data-page="confidentialite">
+          <span class="tuile-icone" aria-hidden="true">🔒</span>
+          <span class="tuile-texte"><strong>Code et confidentialité</strong><span id="resume-confidentialite" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="tuile-reglage" data-page="sauvegarde">
+          <span class="tuile-icone" aria-hidden="true">💾</span>
+          <span class="tuile-texte"><strong>Sauvegarde</strong><span id="resume-sauvegarde" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="tuile-reglage" data-page="cycle">
+          <span class="tuile-icone" aria-hidden="true">🌙</span>
+          <span class="tuile-texte"><strong>Suivi du cycle</strong><span id="resume-cycle" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <!-- DÉVELOPPEMENT (début) — à retirer pour la version publique : voir DEPLOIEMENT.md -->
+        <button type="button" id="tuile-developpement" class="tuile-reglage tuile-developpement" data-page="developpement">
+          <span class="tuile-icone" aria-hidden="true">🛠</span>
+          <span class="tuile-texte"><strong>Développement</strong><span class="tuile-resume">Pour les tests : diagnostic, données d'essai</span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
+        <!-- DÉVELOPPEMENT (fin) -->
+      </nav>
 
-      <h3>Rappels</h3>
-      <div class="bloc-rappels">
-        <h4>🔔 Rappels même appli fermée</h4>
-        <!-- Rempli par app.js (afficherEtatRappels) -->
+      <!-- ---------- Page : rappels et notifications ---------- -->
+      <section class="page-reglages" data-page="notifications" data-titre="🔔 Rappels et notifications" hidden>
+        <!-- Rempli par ecran-reglages.js (afficherEtatRappels) -->
         <p id="etat-rappels" class="info"></p>
-        <div id="zone-rappels-natifs" hidden>
-          <!-- Résultat de la dernière vérification des rappels (rempli par app.js) -->
-          <p id="etat-verif-rappels" class="info"></p>
-          <!-- Ce qu'Android a vraiment en attente (rempli par ecran-reglages.js) -->
-          <p id="etat-attente-rappels" class="info"></p>
-          <button type="button" id="bouton-tester-rappel" class="bouton-secondaire">🔔 Envoyer une notification de test</button>
-          <p class="aide">Elle arrive dans 10 secondes : tu peux fermer l'appli pour vérifier que les rappels arrivent bien appli fermée.</p>
-          <!-- Autoriser les rappels "à la minute près" (Android 12 et plus) -->
-          <div id="zone-alarmes-exactes" hidden>
-            <p class="aide aide-forte">Pour que les rappels sonnent à la minute près (et non avec quelques minutes de retard), autorise les « alarmes et rappels » pour TDA.</p>
-            <button type="button" id="bouton-alarmes-exactes" class="bouton-secondaire">⏰ Autoriser les rappels à la minute près</button>
+        <!-- Autoriser les rappels "à la minute près" (Android 12 et plus) -->
+        <div id="zone-alarmes-exactes" hidden>
+          <p class="aide aide-forte">Pour que les rappels sonnent à la minute près (et non avec quelques minutes de retard), autorise les « alarmes et rappels » pour l'appli.</p>
+          <button type="button" id="bouton-alarmes-exactes" class="bouton-secondaire">⏰ Autoriser les rappels à la minute près</button>
+        </div>
+        <!-- Appli Android seulement : la notification « tâche du moment » et le widget -->
+        <div id="zone-reglage-widget" hidden>
+          <h3>🎯 Tâche du moment</h3>
+          <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-en-cours-actif"> <span>Garder la tâche du moment dans les notifications</span></label>
+          <p class="aide">La tâche que tu as commencée, sinon la première de ta liste, avec « Je commence » et « C'est fait » (sans ouvrir l'appli).</p>
+          <label class="champ">
+            <span>Si tu la balaies, elle revient…</span>
+            <select id="choix-retour-balayage"></select>
+          </label>
+          <h3>👀 Ce qui se voit</h3>
+          <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-widget-titres"> <span>Afficher le nom des tâches (widget et notification)</span></label>
+          <p class="aide">Décoche si d'autres personnes voient ton écran : il ne restera que les heures. Le widget montre ton agenda des 3 prochains jours.</p>
+        </div>
+      </section>
+
+      <!-- ---------- Page : moments de vie ---------- -->
+      <section class="page-reglages" data-page="moments" data-titre="🕒 Moments de vie" hidden>
+        <p class="info">Les tâches d'un moment n'apparaissent que pendant ses plages horaires. Les tâches « N'importe quand » sont toujours visibles.</p>
+        <div id="editeur-moments"></div>
+        <button type="button" id="bouton-nouveau-moment" class="bouton-secondaire">＋ Nouveau moment</button>
+      </section>
+
+      <!-- ---------- Page : code et confidentialité ---------- -->
+      <section class="page-reglages" data-page="confidentialite" data-titre="🔒 Code et confidentialité" hidden>
+        <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-verrou"> <span>🔒 Verrouiller l'appli avec un code</span></label>
+        <p class="info">Un code propre à l'appli : différent de celui du téléphone, ou le même si tu préfères. Il est demandé à chaque ouverture.</p>
+        <div id="zone-verrou-actif" hidden>
+          <button type="button" id="bouton-changer-code" class="bouton-secondaire">Changer le code</button>
+          <!-- Appli Android seulement : empreinte digitale. (Le visage n'est pas proposé :
+               la plupart des Android ne le prêtent pas aux applis. Face ID : version iPhone, plus tard.) -->
+          <div id="zone-biometrie" hidden>
+            <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-biometrie"> <span>👆 Ouvrir aussi avec mon empreinte</span></label>
+            <!-- Pourquoi l'empreinte n'est pas possible (rempli par ecran-reglages.js), sinon la mise en garde -->
+            <p id="info-biometrie" class="aide">Attention : toute empreinte enregistrée dans le téléphone pourra alors ouvrir l'appli.</p>
           </div>
         </div>
-      </div>
+        <p class="info">Tes tâches restent uniquement sur ce téléphone : aucun serveur, aucun compte.</p>
+      </section>
 
-      <h3>Confidentialité</h3>
-      <label class="interrupteur"><input type="checkbox" id="choix-verrou"> <span>🔒 Verrouiller l'appli avec un code</span></label>
-      <p class="info">Un code propre à l'appli : différent de celui du téléphone, ou le même si tu préfères. Il est demandé à chaque ouverture.</p>
-      <div id="zone-verrou-actif" hidden>
-        <button type="button" id="bouton-changer-code" class="bouton-secondaire">Changer le code</button>
-        <!-- Appli Android seulement : empreinte digitale. (Le visage n'est pas proposé :
-             la plupart des Android ne le prêtent pas aux applis. Face ID : version iPhone, plus tard.) -->
-        <div id="zone-biometrie" hidden>
-          <label class="interrupteur"><input type="checkbox" id="choix-biometrie"> <span>👆 Ouvrir aussi avec mon empreinte</span></label>
-          <!-- Pourquoi l'empreinte n'est pas possible (rempli par app.js), sinon la mise en garde -->
-          <p id="info-biometrie" class="aide">Attention : toute empreinte enregistrée dans le téléphone pourra alors ouvrir l'appli.</p>
+      <!-- ---------- Page : sauvegarde ---------- -->
+      <section class="page-reglages" data-page="sauvegarde" data-titre="💾 Sauvegarde" hidden>
+        <p id="etat-sauvegarde" class="info"></p>
+        <p class="info">Tes tâches sont uniquement sur cet appareil. Si tu désinstalles l'appli ou changes de téléphone, seul un fichier de sauvegarde permet de les retrouver. Garde-le où tu veux : Drive, e-mail à toi-même…</p>
+        <div class="raccourcis">
+          <button type="button" id="bouton-exporter">💾 Sauvegarder</button>
+          <!-- accept : .txt aussi, car certains téléphones n'acceptent de partager que ce format -->
+          <label class="bouton-fichier">📂 Restaurer<input type="file" id="champ-importer" accept=".json,.txt,application/json,text/plain" hidden></label>
         </div>
-      </div>
+      </section>
 
-      <!-- Appli Android seulement : le widget d'écran d'accueil -->
-      <div id="zone-reglage-widget" hidden>
-        <h3>Widget et notifications</h3>
-        <p class="info">Le widget de l'écran d'accueil montre ton agenda des 3 prochains jours. La notification « tâche du moment » reste en haut de tes notifications : la tâche que tu as commencée (▶️ Je commence), sinon la première de ta liste, avec les boutons « Je commence » et « C'est fait », qui marchent même sans ouvrir l'appli.</p>
-        <label class="interrupteur"><input type="checkbox" id="choix-en-cours-actif"> <span>Garder la tâche du moment dans les notifications</span></label>
-        <label class="champ">
-          <span>Si tu la balaies, elle revient…</span>
-          <select id="choix-retour-balayage"></select>
-        </label>
-        <p class="info">Décoche la case ci-dessous si d'autres personnes voient ton écran : le widget et la notification n'afficheront plus que les heures, sans le nom des tâches.</p>
-        <label class="interrupteur"><input type="checkbox" id="choix-widget-titres"> <span>Afficher le nom des tâches (widget et notification)</span></label>
-      </div>
+      <!-- ---------- Page : suivi du cycle ---------- -->
+      <section class="page-reglages" data-page="cycle" data-titre="🌙 Suivi du cycle" hidden>
+        <div id="zone-cycle-inactif">
+          <p class="info">Facultatif. Note tes dates de règles : l'appli estime les 4 phases de ton cycle dans l'agenda et te demande de temps en temps « Es-tu dans cette phase ? ».</p>
+          <button type="button" id="bouton-activer-cycle" class="bouton-secondaire">🌙 Activer le suivi du cycle</button>
+        </div>
+        <div id="zone-cycle-actif" hidden>
+          <p class="info">Activé. Tes données du cycle restent sur ce téléphone : elles ne vont sur aucun serveur, ne s'affichent jamais sur le widget et ne sont pas dans le fichier de sauvegarde.</p>
+          <button type="button" id="bouton-desactiver-cycle" class="bouton-danger">Désactiver et effacer mes données du cycle</button>
+        </div>
+      </section>
 
-      <h3>Suivi du cycle (facultatif)</h3>
-      <div id="zone-cycle-inactif">
-        <p class="info">Note tes dates de règles : l'appli estime les 4 phases de ton cycle dans l'agenda et te demande de temps en temps « Es-tu dans cette phase ? ».</p>
-        <button type="button" id="bouton-activer-cycle" class="bouton-secondaire">🌙 Activer le suivi du cycle</button>
-      </div>
-      <div id="zone-cycle-actif" hidden>
-        <p class="info">Activé. Tes données du cycle restent sur ce téléphone : elles ne vont sur aucun serveur, ne s'affichent jamais sur le widget et ne sont pas dans le fichier de sauvegarde.</p>
-        <button type="button" id="bouton-desactiver-cycle" class="bouton-danger">Désactiver et effacer mes données du cycle</button>
-      </div>
-
-      <h3>Sauvegarde</h3>
-      <p class="info">Tes tâches sont uniquement sur cet appareil. Si tu désinstalles l'appli ou changes de téléphone, seul un fichier de sauvegarde permet de les retrouver. Garde-le où tu veux : Drive, e-mail à toi-même…</p>
-      <p id="etat-sauvegarde" class="info"></p>
-      <div class="raccourcis">
-        <button type="button" id="bouton-exporter">💾 Sauvegarder</button>
-        <!-- accept : .txt aussi, car certains téléphones n'acceptent de partager que ce format -->
-        <label class="bouton-fichier">📂 Restaurer<input type="file" id="champ-importer" accept=".json,.txt,application/json,text/plain" hidden></label>
-      </div>
+      <!-- DÉVELOPPEMENT (début) — page de tests, à retirer pour la version publique : voir DEPLOIEMENT.md.
+           Rempli et branché par js/ecran-developpement.js. -->
+      <section id="page-developpement" class="page-reglages" data-page="developpement" data-titre="🛠 Développement" hidden>
+        <p class="aide aide-forte">Page réservée aux tests : elle disparaîtra de la version publique.</p>
+        <h3>🔔 Diagnostic des rappels</h3>
+        <!-- Résultat de la dernière vérification des rappels -->
+        <p id="etat-verif-rappels" class="info"></p>
+        <!-- Ce qu'Android a vraiment en attente -->
+        <p id="etat-attente-rappels" class="info"></p>
+        <button type="button" id="bouton-tester-rappel" class="bouton-secondaire">🔔 Envoyer une notification de test</button>
+        <p class="aide">Elle arrive dans 10 secondes : tu peux fermer l'appli pour vérifier que les rappels arrivent bien appli fermée.</p>
+        <h3>🧪 Données d'essai</h3>
+        <div class="raccourcis">
+          <button type="button" id="bouton-dev-tache-test">⏱ Tâche « Test » dans 2 min</button>
+          <button type="button" id="bouton-dev-exemples">👀 Charger les tâches d'exemple</button>
+        </div>
+        <h3>ℹ️ Infos techniques</h3>
+        <pre id="infos-techniques" class="infos-techniques"></pre>
+      </section>
+      <!-- DÉVELOPPEMENT (fin) -->
 
       <div class="actions-dialogue">
+        <span class="aide">Tout est enregistré dès que tu le changes.</span>
         <span class="espace"></span>
-        <button type="button" id="bouton-fermer-reglages" class="bouton-secondaire">Annuler</button>
-        <button type="button" id="bouton-enregistrer-reglages" class="bouton-principal">Enregistrer</button>
+        <button type="button" id="bouton-fermer-reglages" class="bouton-principal">Fermer</button>
       </div>
     </div>
   </dialog>
@@ -488,5 +553,7 @@
   <script src="js/ecran-sauvegarde.js"></script>
   <script src="js/exemples.js"></script>
   <script src="js/app.js"></script>
+  <!-- DÉVELOPPEMENT : page de tests des réglages, à retirer pour la version publique (DEPLOIEMENT.md) -->
+  <script src="js/ecran-developpement.js"></script>
 </body>
 </html>

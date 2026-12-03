@@ -19,7 +19,7 @@ Documentation : [AGENTS.md](AGENTS.md) (commandes, règles, vérification régul
 | `js/config.js` | ⭐ Tous les réglages |
 | `js/outils.js`, `priorite.js`, `recurrence.js`, `rappels.js`, `moments.js`, `cycle.js`, `agenda.js`, `modeles.js` | Les **calculs** (sans écran, testés) |
 | `js/stockage.js`, `js/natif.js`, `js/verrou.js` | Données sur le téléphone, liens avec Android, verrouillage |
-| `js/ecran-*.js`, `js/exemples.js` | L'**écran** : un fichier par écran (liste, formulaire, assistant, agenda, réglages, sauvegarde) |
+| `js/ecran-*.js`, `js/exemples.js` | L'**écran** : un fichier par écran (liste, formulaire, assistant, agenda, réglages, sauvegarde, développement) |
 | `js/app.js` | Le démarrage |
 | `tests/`, `eslint.config.js` | Tests automatiques et vérificateur (lancés par GitHub à chaque envoi) |
 | `android-ressources/` | Outils Android en Java (widget, empreinte…) et icônes |

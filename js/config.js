@@ -31,8 +31,15 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v46',
+  VERSION: 'tda-v47',
   VERSION_APK: '',
+
+  /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
+     true  : la tuile « Développement » est visible dans ⚙️ (diagnostic des
+             rappels, données d'essai, infos techniques).
+     false : elle est cachée (version publique). Pour la retirer
+             complètement du code : voir DEPLOIEMENT.md. */
+  DEVELOPPEMENT: true,
 
   /* ---------- Les étiquettes de priorité ----------
      Une tâche peut en avoir plusieurs à la fois (elles se cumulent).

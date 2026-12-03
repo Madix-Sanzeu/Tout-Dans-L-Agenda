@@ -17,7 +17,7 @@
    - ecran-formulaire.js : ajouter / modifier une tâche
    - ecran-assistant.js  : l'assistant « Rappel récurrent »
    - ecran-agenda.js     : l'onglet Agenda et le suivi du cycle
-   - ecran-reglages.js   : ⚙️ moments de vie, rappels, verrouillage
+   - ecran-reglages.js   : ⚙️ accueil à tuiles + une page par sujet
    - ecran-sauvegarde.js : sauvegarder / restaurer
    - exemples.js         : les tâches d'exemple
    ===================================================================== */

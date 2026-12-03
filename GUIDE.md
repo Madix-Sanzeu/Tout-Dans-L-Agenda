@@ -52,7 +52,8 @@ TDA - Tout Dans lAgenda/
 │   ├── ecran-formulaire.js Ajouter / modifier une tâche (rappel, répétition, étapes)
 │   ├── ecran-assistant.js  L'assistant « 🔁 Rappel récurrent »
 │   ├── ecran-agenda.js     L'onglet Agenda et le suivi du cycle (écran)
-│   ├── ecran-reglages.js   ⚙️ Moments de vie, état des rappels, verrouillage, widget
+│   ├── ecran-reglages.js   ⚙️ Accueil à tuiles + une page par sujet (notifications, moments, code, sauvegarde, cycle)
+│   ├── ecran-developpement.js 🛠 Page « Développement » de ⚙️ (tests ; à retirer pour la version publique)
 │   ├── ecran-sauvegarde.js Sauvegarder / restaurer (fichier)
 │   ├── exemples.js         Les tâches d'exemple (« 👀 Voir un exemple »)
 │   └── app.js        Le chef d'orchestre : démarrage, branchement des écrans, vérification régulière (tic)
@@ -79,7 +80,7 @@ TDA - Tout Dans lAgenda/
 
 ```
 config → outils → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou
-       → ecran-commun → ecran-liste → ecran-formulaire → ecran-assistant → ecran-agenda → ecran-reglages → ecran-sauvegarde → exemples → app
+       → ecran-commun → ecran-liste → ecran-formulaire → ecran-assistant → ecran-agenda → ecran-reglages → ecran-sauvegarde → exemples → app → ecran-developpement
 ```
 
 Tous rangent leurs fonctions dans un même « tiroir » global nommé `TDA` : `TDA.config`, `TDA.stockage`, `TDA.priorite`, `TDA.ecranListe`, etc. Ça évite les conflits de noms. Un fichier « ecran-… » appelle une fonction d'un autre écran par son tiroir (`TDA.ecranAgenda.afficherAgenda()`), et prend le socle commun en haut du fichier (`const { etat, $, … } = TDA.ecran;`).
@@ -154,7 +155,7 @@ Un moment de vie (Travail, Perso…) possède une ou plusieurs **plages** : des 
 
 L'écran principal n'affiche que les tâches des moments **actifs maintenant**, plus celles « N'importe quand ». C'est ce qui sépare le travail de la vie perso : le soir, les tâches pro disparaissent. La case **« Tous les moments »** permet de tout voir quand même.
 
-Les utilisateurs modifient leurs moments dans ⚙️ Réglages. Les valeurs de `config.js` ne servent qu'au tout premier lancement.
+Les utilisateurs modifient leurs moments dans ⚙️ Réglages → 🕒 Moments de vie (enregistré tout de suite ; supprimer un moment demande confirmation). Les valeurs de `config.js` ne servent qu'au tout premier lancement.
 
 Les plages qui passent minuit (ex. 22:00 → 02:00) sont gérées.
 
@@ -170,7 +171,7 @@ Il y a deux mécanismes complémentaires. **Rien ne sort du téléphone : aucun 
 
 **Garde-fou.** Si Android refuse les notifications (première ouverture, ou autorisation retirée), l'appli le détecte au démarrage et au retour dans l'appli (`verifierRappels()` dans `ecran-reglages.js`, qui s'appuie sur `TDA.natif.verifier()`). Elle affiche alors un bandeau rouge « ⚠️ Tes rappels sont coupés » avec un bouton qui redemande l'autorisation (`TDA.natif.reactiver()`). Si la personne a déjà refusé, Android ne repose plus la question : le bouton ouvre alors directement la page « Notifications » de TDA dans les réglages du téléphone (outil Java `ReglagesPlugin.java`) ; au retour, l'appli revérifie toute seule.
 
-**Vérifier que ça marche.** Dans ⚙️, la ligne « Dernière vérification » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » programme une notification dans 10 secondes : ferme l'appli pour vérifier qu'elle arrive.
+**Vérifier que ça marche.** Dans ⚙️ → 🛠 Développement (page de tests), la ligne « Dernière vérification » indique si tout va bien. Le bouton « 🔔 Envoyer une notification de test » programme une notification dans 10 secondes : ferme l'appli pour vérifier qu'elle arrive.
 
 ---
 
@@ -228,7 +229,7 @@ Toujours mis, sans rien choisir : 1 h puis 15 min avant l'**échéance** (ou ava
 - **Balayée = elle revient** : depuis Android 14, une notification « fixe » (`ongoing`) peut quand même être balayée (règle de Google). Java en est prévenu et la réaffiche, **en silence**, après le délai choisi dans ⚙️ : tout de suite / après 10 s (par défaut) / après 30 s / à la prochaine tâche (`EN_COURS.RETOUR_APRES_BALAYAGE`, `reglages.retourBalayage`). En veille profonde, Android peut retarder ce retour.
 - **Boutons sans ouvrir l'appli** : « ▶️ Je commence » / « ✅ C'est fait » de cette notification sont reçus par Java, qui les note dans une **file d'attente** (`ProgrammeTDA.java`) et met tout de suite à jour la notification (« ▶️ En cours » ou tâche suivante) et le widget. À la prochaine ouverture (ou au retour dans l'appli), `TDA.ecranListe.appliquerActionsNotification()` applique ces appuis aux tâches, à l'heure où ils ont eu lieu, puis le programme suivant dit à Java de les oublier (`actionsJusqua`). Java ne touche jamais aux tâches elles-mêmes.
 - **Boutons des rappels** : chaque rappel de tâche a aussi « ▶️ Je commence » / « ✅ C'est fait ». Ceux-là passent par le plugin de notifications et **ouvrent l'appli** ; `TDA.natif.ecouterActions()` transmet l'action à `ecran-liste.js` (`surActionNotification`).
-- **Réglages ⚙️** (section « Widget et notifications ») : `reglages.enCoursActif` (activée par défaut) ; le nom des tâches suit **la même case que le widget**, `reglages.widgetTitres` (visible par défaut ; seul `false` le masque) ; `reglages.retourBalayage`. Textes dans `TDA.config.EN_COURS`. Numéro réservé 2, canal `en-cours` (importance haute, sans vibration, contenu caché sur l'écran verrouillé).
+- **Réglages ⚙️** (page « 🔔 Rappels et notifications ») : `reglages.enCoursActif` (activée par défaut) ; le nom des tâches suit **la même case que le widget**, `reglages.widgetTitres` (visible par défaut ; seul `false` le masque) ; `reglages.retourBalayage`. Textes dans `TDA.config.EN_COURS`. Numéro réservé 2, canal `en-cours` (importance haute, sans vibration, contenu caché sur l'écran verrouillé).
 - **Limites** : Android range lui-même les notifications (1ʳᵉ place très probable, jamais garantie). La notification suit « Maintenant » **sans** la case « Tous les moments ». Une tâche cochée appli fermée : ses rappels déjà affichés sont retirés, mais ceux programmés pour plus tard peuvent encore sonner jusqu'à la prochaine ouverture ; une tâche **récurrente** cochée ainsi disparaît de la notification jusqu'à la prochaine ouverture (c'est l'appli qui calcule sa date suivante). Au-delà de 48 h sans ouvrir l'appli, la dernière étape reste affichée.
 
 
@@ -355,3 +356,12 @@ Le code est protégé par un **filet de sécurité** : on peut le réorganiser s
 - **Test automatique** : un petit programme qui vérifie qu'une fonction donne le résultat attendu.
 - **Instantané** (snapshot) : une photo des résultats, enregistrée, à laquelle on compare les suivants.
 - **Remanier** (refactoring) : réorganiser le code sans changer ce qu'il fait.
+
+
+## Le menu ⚙️ Réglages (depuis tda-v47)
+
+- **Accueil à tuiles**, l'essentiel en haut : 🔔 Rappels et notifications · 🕒 Moments de vie · 🔒 Code et confidentialité · 💾 Sauvegarde · 🌙 Suivi du cycle · 🛠 Développement (pointillés, tests seulement). Chaque tuile montre un **résumé** (ex. « 🔒 Code activé · empreinte », « ⚠️ Aucune sauvegarde »), recalculé à chaque retour à l'accueil (`afficherResumes()` dans `ecran-reglages.js`).
+- Toucher une tuile ouvre sa **page** (`<section class="page-reglages" data-page="…" data-titre="…">` dans `index.html`) ; « ← Réglages » ou la touche retour du téléphone ramène à l'accueil. Chaque page a sa fonction d'affichage dans `PAGES` (`ecran-reglages.js`) ; un autre fichier peut ajouter la sienne avec `TDA.ecranReglages.ajouterPage(nom, afficher)`.
+- **Tout s'applique tout de suite** : plus de bouton « Enregistrer / Annuler », seulement « Fermer ». Les champs texte et heure des moments sont enregistrés quand on quitte le champ (évènement `change`).
+- **Ajouter un réglage** : le mettre dans la page qui lui correspond ; s'il est important, le faire apparaître dans le résumé de la tuile.
+- **Page 🛠 Développement** (`js/ecran-developpement.js`) : diagnostic des rappels (dernière vérification, rappels en attente sur Android, notification de test), données d'essai (tâche « Test » à échéance dans 2 min, tâches d'exemple), infos techniques (version, réglages, début du programme de la notification « tâche du moment »). Cachée par `TDA.config.DEVELOPPEMENT = false` ; retrait complet : voir `DEPLOIEMENT.md`.

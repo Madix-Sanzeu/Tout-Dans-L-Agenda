@@ -41,6 +41,10 @@ Il n'y a **aucun serveur** et **plus de version web** de l'appli (décision du 3
 
 **Distribution.** L'APK s'installe sans store (« sideloading »). En France, c'est libre pour l'instant. Google prévoit d'exiger, d'ici 2027, que les applis installées hors store viennent d'un développeur vérifié (compte gratuit « distribution limitée » pour les usages personnels).
 
+**Avant la version publique : retirer la page « 🛠 Développement » des réglages.** Elle sert aux tests (diagnostic des rappels, données d'essai). Deux façons :
+- *Rapide* : `DEVELOPPEMENT: false` dans `js/config.js` (la tuile et la page sont retirées au démarrage ; le code reste dans l'APK).
+- *Complète* (conseillée pour les stores) : supprimer `js/ecran-developpement.js` ; dans `index.html`, supprimer sa ligne `<script>` (avec le commentaire « DÉVELOPPEMENT » au-dessus) et les **deux blocs** entre `<!-- DÉVELOPPEMENT (début)` et `<!-- DÉVELOPPEMENT (fin) -->` (la tuile, puis la page) ; supprimer le bloc `DEVELOPPEMENT` de `js/config.js` ; dans `tests/ecran.js`, retirer les 2 étapes « développement » puis réenregistrer l'instantané (`MAJ_INSTANTANES=1`). Rien d'autre ne dépend de cette page (essayé le 03/12/2026 : aucune erreur).
+
 ---
 
 ## 2. Le site public (GitHub Pages)

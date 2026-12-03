@@ -57,15 +57,21 @@ async function parcours(page) {
   if (await page.isVisible('#bouton-confirmation-oui')) { await clic('#bouton-confirmation-oui'); await noter('tâche supprimée'); }
   await noter('fenêtres ouvertes avant réglages');
   while (await page.$('dialog[open]')) { await page.keyboard.press('Escape'); await page.clock.runFor(50); }
-  await clic('#bouton-reglages'); await noter('réglages');
+  await clic('#bouton-reglages'); await noter('réglages (accueil à tuiles)');
+  await clic('[data-page="moments"]'); await noter('réglages : moments de vie');
   await clic('[data-reglage="ajouter-plage"]'); await clic('#bouton-nouveau-moment'); await noter('réglages : plage et moment ajoutés');
-  await clic('#bouton-enregistrer-reglages'); await noter('réglages enregistrés');
-  await clic('#bouton-reglages');
+  await clic('#bouton-retour-reglages'); await noter('réglages : retour à l\'accueil');
+  await clic('[data-page="notifications"]'); await noter('réglages : rappels et notifications');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50); await noter('réglages : touche retour → accueil');
+  await clic('[data-page="developpement"]'); await noter('réglages : développement');
+  await clic('#bouton-dev-tache-test'); await noter('développement : tâche test ajoutée');
+  await clic('#bouton-fermer-reglages'); await noter('réglages fermés');
+  await clic('#bouton-reglages'); await clic('[data-page="cycle"]');
   await clic('#bouton-activer-cycle'); await noter('activation du cycle');
   await page.fill('#champ-cycle-debut', '2026-11-20');
   await page.check('#champ-cycle-accord');
   await clic('#formulaire-cycle button[type="submit"]'); await noter('cycle activé');
-  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#bouton-fermer-reglages');
   await clic('#onglet-agenda'); await noter('agenda mois');
   await clic('[data-vue="semaine"], [data-mode="semaine"]'); await noter('agenda semaine');
   await clic('[data-action="agenda-suivant"]'); await noter('agenda semaine suivante');
@@ -79,7 +85,7 @@ async function parcours(page) {
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   await clic('#maintenant [data-action="faire"]'); await noter("c'est fait");
   await page.clock.runFor(5000); await noter('après 5 s');
-  await clic('#bouton-reglages'); await clic('#bouton-exporter'); await noter('sauvegarde');
+  await clic('#bouton-reglages'); await clic('[data-page="sauvegarde"]'); await clic('#bouton-exporter'); await noter('sauvegarde');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   return etapes;
 }

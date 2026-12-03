@@ -26,8 +26,8 @@ TDA.ecranSauvegarde = (function () {
     return Math.floor((Date.now() - new Date(iso).getTime()) / JOUR_MS);
   }
 
-  // Le petit texte "Dernière sauvegarde : …" dans les réglages.
-  function afficherEtatSauvegarde() {
+  // Le petit texte "Dernière sauvegarde : …" (page Sauvegarde et tuile des réglages).
+  function texteEtatSauvegarde() {
     const jours = joursDepuis(TDA.stockage.lireDerniereSauvegarde());
     let message;
     if (jours === null) message = '⚠️ Aucune sauvegarde pour l\'instant.';
@@ -35,7 +35,11 @@ TDA.ecranSauvegarde = (function () {
     else if (jours === 1) message = '✅ Dernière sauvegarde : hier.';
     else message = (jours > TDA.config.SAUVEGARDE_RAPPEL_JOURS ? '⚠️' : '✅')
       + ' Dernière sauvegarde : il y a ' + jours + ' jours.';
-    $('etat-sauvegarde').textContent = message;
+    return message;
+  }
+
+  function afficherEtatSauvegarde() {
+    $('etat-sauvegarde').textContent = texteEtatSauvegarde();
   }
 
   // Bouton "Sauvegarder" : on ouvre le menu "Partager" d'Android, la
@@ -129,5 +133,5 @@ TDA.ecranSauvegarde = (function () {
     $('champ-importer').addEventListener('change', restaurerDepuisFichier);
   }
 
-  return { afficherEtatSauvegarde, brancher, proposerSauvegarde };
+  return { afficherEtatSauvegarde, brancher, proposerSauvegarde, texteEtatSauvegarde };
 })();

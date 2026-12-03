@@ -1,8 +1,10 @@
 /* =====================================================================
    ecran-reglages.js — L'ÉCRAN DES RÉGLAGES (⚙️)
    ---------------------------------------------------------------------
-   Les moments de vie (éditeur), l'état des rappels (garde-fou, notification
-   de test), le verrouillage (le fonctionnement est dans verrou.js).
+   Un accueil à tuiles (avec un résumé de chaque sujet), puis une page par
+   sujet : rappels et notifications, moments de vie, code (le fonctionnement
+   est dans verrou.js), sauvegarde, cycle. Tout s'applique tout de suite.
+   Aussi : le garde-fou des rappels (bandeau « Tes rappels sont coupés »).
    ===================================================================== */
 
 window.TDA = window.TDA || {};
@@ -10,22 +12,90 @@ window.TDA = window.TDA || {};
 TDA.ecranReglages = (function () {
 
   // Le socle commun (état, raccourcis, petits outils d'affichage) : voir ecran-commun.js
-  const { $, NOMS_JOURS, ORDRE_JOURS, afficherBandeau, copiePlage, dateLisible, etat, nouvelId, proteger, sauverEtAfficher } = TDA.ecran;
+  const { $, NOMS_JOURS, ORDRE_JOURS, afficherBandeau, copiePlage, demanderConfirmation, etat, nouvelId, pluriel, proteger, sauverEtAfficher } = TDA.ecran;
 
-  let momentsBrouillon = []; // copie modifiable pendant l'édition des réglages
+  /* ---------- La navigation : accueil à tuiles → une page par sujet ----------
+     Chaque page (<section class="page-reglages" data-page="…"> dans
+     index.html) a sa fonction d'affichage, appelée à son ouverture.
+     D'autres fichiers peuvent ajouter leur page (ajouterPage), comme la
+     page « Développement » (ecran-developpement.js), retirable d'un bloc. */
+  const PAGES = {
+    notifications: () => { afficherEtatRappels(); afficherReglageNotifications(); },
+    moments: () => afficherEditeurMoments(),
+    confidentialite: () => afficherReglageVerrou(),
+    sauvegarde: () => TDA.ecranSauvegarde.afficherEtatSauvegarde(),
+    cycle: () => TDA.ecranAgenda.afficherReglageCycle()
+  };
+
+  function ajouterPage(nom, afficher) {
+    PAGES[nom] = afficher;
+  }
 
   function ouvrirReglages() {
-    momentsBrouillon = structuredClone(etat.moments);
-    afficherEditeurMoments();
-    afficherEtatRappels();
-    TDA.ecranSauvegarde.afficherEtatSauvegarde();
-    afficherReglageVerrou();
-    TDA.ecranAgenda.afficherReglageCycle();
+    retourAccueil();
     $('dialogue-reglages').showModal();
   }
 
+  function pageOuverte() {
+    const section = document.querySelector('.page-reglages:not([hidden])');
+    return section ? section.dataset.page : null;
+  }
+
+  function ouvrirPage(nom) {
+    const section = document.querySelector(`.page-reglages[data-page="${nom}"]`);
+    if (!section) return;
+    $('reglages-accueil').hidden = true;
+    section.hidden = false;
+    $('titre-reglages').textContent = section.dataset.titre;
+    $('bouton-retour-reglages').hidden = false;
+    if (PAGES[nom]) PAGES[nom]();
+    $('dialogue-reglages').scrollTop = 0;
+  }
+
+  function retourAccueil() {
+    document.querySelectorAll('.page-reglages').forEach(section => { section.hidden = true; });
+    $('reglages-accueil').hidden = false;
+    $('titre-reglages').textContent = 'Réglages';
+    $('bouton-retour-reglages').hidden = true;
+    afficherResumes();
+    $('dialogue-reglages').scrollTop = 0;
+  }
+
+  // Touche « retour » du téléphone (ou Échap) : depuis une page, on revient
+  // à l'accueil des réglages au lieu de tout fermer.
+  function surRetourTelephone(evenement) {
+    if (!pageOuverte()) return;
+    evenement.preventDefault();
+    retourAccueil();
+  }
+
+  /* ---------- Les résumés des tuiles : l'essentiel d'un coup d'œil ---------- */
+  function afficherResumes() {
+    const R = etat.reglages;
+    const natif = TDA.natif.estNatif();
+    $('resume-notifications').textContent = natif
+      ? `Tâche du moment : ${R.enCoursActif !== false ? 'affichée' : 'coupée'} · noms ${R.widgetTitres !== false ? 'visibles' : 'masqués'}`
+      : 'Les rappels sonnent dans l\'appli Android';
+    if (natif) {
+      TDA.natif.alarmesExactes().then(ok => {
+        if (!ok) $('resume-notifications').textContent = '⚠️ Rappels pas à la minute près : à autoriser';
+      });
+    }
+    $('resume-moments').textContent = etat.moments.length
+      ? etat.moments.map(m => `${m.emoji} ${m.nom}`).join(' · ')
+      : 'Aucun : tout est « N\'importe quand »';
+    $('resume-confidentialite').textContent = TDA.verrou.estActif()
+      ? '🔒 Code activé' + (TDA.verrou.biometrieActive() ? ' · empreinte' : '')
+      : 'Pas de code à l\'ouverture';
+    $('resume-sauvegarde').textContent = TDA.ecranSauvegarde.texteEtatSauvegarde();
+    $('resume-cycle').textContent = etat.cycle ? 'Activé' : 'Désactivé (facultatif)';
+  }
+
+  /* ---------- Page « Moments de vie » ----------
+     On modifie directement etat.moments ; chaque changement est enregistré
+     tout de suite (enregistrerMoments). */
   function afficherEditeurMoments() {
-    $('editeur-moments').innerHTML = momentsBrouillon.map((m, i) => `
+    $('editeur-moments').innerHTML = etat.moments.map((m, i) => `
       <div class="moment-edition" data-index="${i}">
         <div class="moment-entete">
           <input value="${proteger(m.emoji)}" data-champ="emoji" aria-label="Emoji" maxlength="4">
@@ -45,12 +115,24 @@ TDA.ecranReglages = (function () {
       </div>`).join('');
   }
 
+  // Enregistre les moments et redessine la liste. Les tâches d'un moment
+  // supprimé passent en « N'importe quand ».
+  function enregistrerMoments() {
+    const idsRestants = etat.moments.map(m => m.id);
+    for (const t of etat.taches) {
+      if (t.moment !== 'partout' && !idsRestants.includes(t.moment)) t.moment = 'partout';
+    }
+    TDA.stockage.ecrireMoments(etat.moments);
+    sauverEtAfficher();
+  }
+
   // Clics dans l'éditeur de moments (délégation, comme pour la liste)
-  function surClicReglages(evenement) {
+  async function surClicReglages(evenement) {
     const bouton = evenement.target.closest('[data-reglage]');
     if (!bouton) return;
     const bloc = bouton.closest('.moment-edition');
-    const moment = momentsBrouillon[Number(bloc.dataset.index)];
+    const index = Number(bloc.dataset.index);
+    const moment = etat.moments[index];
     const plageEl = bouton.closest('.plage');
     const plage = plageEl ? moment.plages[Number(plageEl.dataset.plage)] : null;
 
@@ -62,80 +144,74 @@ TDA.ecranReglages = (function () {
       }
       case 'supprimer-plage': moment.plages.splice(Number(plageEl.dataset.plage), 1); break;
       case 'ajouter-plage': moment.plages.push(copiePlage(TDA.config.NOUVELLE_PLAGE)); break;
-      case 'supprimer-moment': momentsBrouillon.splice(Number(bloc.dataset.index), 1); break;
+      case 'supprimer-moment':
+        if (!(await confirmerSuppressionMoment(moment))) return;
+        etat.moments.splice(index, 1);
+        break;
     }
+    enregistrerMoments();
     afficherEditeurMoments();
   }
 
-  // Saisie dans les champs texte / heure de l'éditeur
+  // Plus de bouton « Annuler » : on confirme avant de supprimer un moment.
+  function confirmerSuppressionMoment(moment) {
+    const nombre = etat.taches.filter(t => !t.faiteLe && t.moment === moment.id).length;
+    const suite = nombre === 1 ? ' Sa tâche à faire passera en « N\'importe quand ».'
+      : nombre ? ` Ses ${pluriel(nombre, 'tâche')} à faire passeront en « N'importe quand ».` : '';
+    return demanderConfirmation('Supprimer ce moment ?', `« ${moment.emoji} ${moment.nom} » sera supprimé.${suite}`, 'Supprimer');
+  }
+
+  // Champs texte / heure de l'éditeur : enregistrés quand on quitte le champ
+  // (évènement « change »), pour ne pas tout recalculer à chaque lettre.
   function surSaisieReglages(evenement) {
     const champ = evenement.target.dataset.champ;
     if (!champ) return;
     const bloc = evenement.target.closest('.moment-edition');
-    const moment = momentsBrouillon[Number(bloc.dataset.index)];
+    const moment = etat.moments[Number(bloc.dataset.index)];
     const plageEl = evenement.target.closest('.plage');
     if (plageEl) moment.plages[Number(plageEl.dataset.plage)][champ] = evenement.target.value;
     else moment[champ] = evenement.target.value;
+    enregistrerMoments();
   }
 
   function nouveauMoment() {
     const N = TDA.config.NOUVEAU_MOMENT;
-    momentsBrouillon.push({
+    etat.moments.push({
       id: 'm-' + nouvelId(), nom: 'Nouveau moment', emoji: '📌',
-      couleur: N.couleurs[momentsBrouillon.length % N.couleurs.length],
+      couleur: N.couleurs[etat.moments.length % N.couleurs.length],
       plages: [copiePlage(N.plage)]
     });
+    enregistrerMoments();
     afficherEditeurMoments();
   }
 
-  function enregistrerReglages() {
-    // Les tâches d'un moment supprimé passent en "N'importe quand".
-    const idsRestants = momentsBrouillon.map(m => m.id);
-    for (const t of etat.taches) {
-      if (t.moment !== 'partout' && !idsRestants.includes(t.moment)) t.moment = 'partout';
-    }
-    etat.moments = momentsBrouillon;
-    TDA.stockage.ecrireMoments(etat.moments);
-    $('dialogue-reglages').close();
-    sauverEtAfficher();
-    afficherBandeau('Réglages enregistrés.');
+  /* ---------- Page « Rappels et notifications » ---------- */
+
+  // Notification « tâche du moment » et widget (appli Android seulement).
+  // Activés PAR DÉFAUT (seul « false », case décochée, les coupe).
+  function afficherReglageNotifications() {
+    $('zone-reglage-widget').hidden = !TDA.natif.estNatif();
+    $('choix-widget-titres').checked = etat.reglages.widgetTitres !== false;
+    $('choix-en-cours-actif').checked = etat.reglages.enCoursActif !== false;
+    // Délai de retour après un balayage (liste dans config.js, 10 s par défaut)
+    const E = TDA.config.EN_COURS;
+    $('choix-retour-balayage').innerHTML = E.RETOUR_APRES_BALAYAGE
+      .map(c => `<option value="${c.id}">${c.nom}${c.id === E.RETOUR_PAR_DEFAUT ? ' (conseillé)' : ''}</option>`).join('');
+    $('choix-retour-balayage').value = etat.reglages.retourBalayage || E.RETOUR_PAR_DEFAUT;
+    $('choix-retour-balayage').disabled = etat.reglages.enCoursActif === false;
   }
 
-  // Le bloc "Rappels" des réglages : état de la dernière vérification,
-  // bouton de test, et (Android 12 et plus) les rappels à la minute près.
+  // L'état des rappels : un message clair, et (Android 12 et plus) le
+  // bouton pour autoriser les rappels à la minute près. Le diagnostic
+  // détaillé (test, rappels en attente) est dans la page « Développement ».
   function afficherEtatRappels() {
     const natif = TDA.natif.estNatif();
     $('etat-rappels').textContent = natif
-      ? '📱 Les rappels sont programmés directement sur le téléphone, sans Internet ni serveur. Ils sonnent même appli fermée.'
+      ? '✅ Les rappels sont programmés directement sur le téléphone, sans Internet ni serveur. Ils sonnent même appli fermée.'
       : 'ℹ️ Essai dans un navigateur : les rappels ne sonnent que dans l\'appli Android.';
-    $('zone-rappels-natifs').hidden = !natif;
     $('zone-alarmes-exactes').hidden = true;
     if (!natif) return;
     TDA.natif.alarmesExactes().then(ok => { $('zone-alarmes-exactes').hidden = ok; });
-    // La dernière vérification : OK (✅) ou le problème rencontré (⚠️)
-    const v = TDA.stockage.lireVerifRappels();
-    $('etat-verif-rappels').textContent = v
-      ? `${v.ok ? '✅' : '⚠️'} Dernière vérification : ${dateLisible(v.quand)}${v.message ? ' — ' + v.message : ''}`
-      : 'Pas encore vérifié.';
-    afficherRappelsEnAttente();
-  }
-
-  // Ce qu'ANDROID garde réellement en attente (et pas ce que l'appli croit
-  // avoir demandé) : nombre de rappels, le prochain, et si l'heure exacte
-  // est autorisée. Utile pour comprendre un rappel qui n'arrive pas.
-  async function afficherRappelsEnAttente() {
-    const zone = $('etat-attente-rappels');
-    zone.textContent = '';
-    try {
-      const [attente, exactes] = await Promise.all([TDA.natif.rappelsEnAttente(), TDA.natif.alarmesExactes()]);
-      const prochain = attente.prochain
-        ? ` — prochain : ${dateLisible(attente.prochain.quand)} (« ${attente.prochain.titre} »)`
-        : '';
-      zone.textContent = `📋 Rappels en attente sur le téléphone : ${attente.nombre}${prochain}. `
-        + `⏰ À la minute près : ${exactes ? 'oui' : 'non'}.`;
-    } catch (e) {
-      zone.textContent = '📋 Rappels en attente : impossible de le savoir (' + (e && e.message) + ').';
-    }
   }
 
   // GARDE-FOU : vérifie que les rappels appli fermée fonctionnent toujours.
@@ -165,20 +241,6 @@ TDA.ecranReglages = (function () {
       afficherBandeau(e.message);
     }
     bouton.disabled = false;
-  }
-
-  // "Envoyer une notification de test" : Android l'affiche dans 10 secondes.
-  async function testerRappel() {
-    const bouton = $('bouton-tester-rappel');
-    bouton.disabled = true;
-    try {
-      await TDA.natif.tester();
-      afficherBandeau('Notification de test programmée : elle arrive dans 10 secondes. Tu peux fermer l\'appli.');
-    } catch (e) {
-      afficherBandeau('Test impossible : ' + e.message);
-    }
-    bouton.disabled = false;
-    afficherEtatRappels();
   }
 
   /* ---------- Le verrouillage par code (et empreinte) ----------
@@ -226,12 +288,16 @@ TDA.ecranReglages = (function () {
   // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
   function brancher() {
     $('bouton-reglages').addEventListener('click', ouvrirReglages);
-    $('editeur-moments').addEventListener('click', surClicReglages);
-    $('editeur-moments').addEventListener('input', surSaisieReglages);
-    $('bouton-nouveau-moment').addEventListener('click', nouveauMoment);
-    $('bouton-enregistrer-reglages').addEventListener('click', enregistrerReglages);
+    $('reglages-accueil').addEventListener('click', e => {
+      const tuile = e.target.closest('[data-page]');
+      if (tuile) ouvrirPage(tuile.dataset.page);
+    });
+    $('bouton-retour-reglages').addEventListener('click', retourAccueil);
+    $('dialogue-reglages').addEventListener('cancel', surRetourTelephone);
     $('bouton-fermer-reglages').addEventListener('click', () => $('dialogue-reglages').close());
-    $('bouton-tester-rappel').addEventListener('click', testerRappel);
+    $('editeur-moments').addEventListener('click', surClicReglages);
+    $('editeur-moments').addEventListener('change', surSaisieReglages);
+    $('bouton-nouveau-moment').addEventListener('click', nouveauMoment);
     $('bouton-reactiver-rappels').addEventListener('click', reactiverRappels);
     $('bouton-alarmes-exactes').addEventListener('click', async () => {
       await TDA.natif.ouvrirReglageAlarmesExactes();   // ouvre le réglage Android
@@ -255,8 +321,9 @@ TDA.ecranReglages = (function () {
       etat.reglages[nomReglage] = e.target.checked;
       TDA.stockage.ecrireReglages(etat.reglages);
       TDA.ecranListe.afficher();
+      afficherReglageNotifications();
     });
   }
 
-  return { brancher, changerBiometrie, verifierRappels };
+  return { ajouterPage, brancher, changerBiometrie, verifierRappels };
 })();
