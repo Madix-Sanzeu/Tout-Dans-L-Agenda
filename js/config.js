@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v45',
+  VERSION: 'tda-v46',
   VERSION_APK: '',
 
   /* ---------- Les étiquettes de priorité ----------
@@ -42,7 +42,7 @@ TDA.config = {
      - emoji   : petit repère visuel.
      - couleur : code couleur hexadécimal. */
   ETIQUETTES: [
-    { id: 'urgent',    nom: 'Urgent',    emoji: '🔥', couleur: '#d9480f' },
+    { id: 'urgent',    nom: 'Urgent',    emoji: '🔥', couleur: '#d6336c' },
     { id: 'important', nom: 'Important', emoji: '⭐', couleur: '#7048e8' },
     { id: 'agreable',  nom: 'Agréable',  emoji: '🌿', couleur: '#2b8a3e' }
   ],
@@ -96,7 +96,7 @@ TDA.config = {
   QUADRANTS: {
     1: { points: 400, emoji: '①', nom: 'Urgent et important', conseil: 'À faire maintenant.', couleur: '#c92a2a' },
     2: { points: 300, emoji: '②', nom: 'Important', conseil: 'À faire avant les urgences simples.', couleur: '#7048e8' },
-    3: { points: 200, emoji: '③', nom: 'Urgent', conseil: 'Déléguer si possible, sinon programmer.', couleur: '#e8590c' },
+    3: { points: 200, emoji: '③', nom: 'Urgent', conseil: 'Déléguer si possible, sinon programmer.', couleur: '#d6336c' },
     4: { points: 100, emoji: '④', nom: 'Ni urgent ni important', conseil: 'À éliminer, ou à reporter.', couleur: '#868e96' }
   },
 
@@ -151,7 +151,7 @@ TDA.config = {
       plages: [{ jours: [1, 2, 3, 4, 5], debut: '09:00', fin: '18:00' }]
     },
     {
-      id: 'perso', nom: 'Perso', emoji: '🏡', couleur: '#e8590c',
+      id: 'perso', nom: 'Perso', emoji: '🏡', couleur: '#9c36b5',
       plages: [
         { jours: [1, 2, 3, 4, 5], debut: '18:00', fin: '22:00' },
         { jours: [0, 6], debut: '09:00', fin: '22:00' }
@@ -164,7 +164,7 @@ TDA.config = {
   NOUVELLE_PLAGE: { jours: [1, 2, 3, 4, 5], debut: '09:00', fin: '17:00' },
   NOUVEAU_MOMENT: {
     plage: { jours: [6, 0], debut: '10:00', fin: '12:00' },
-    couleurs: ['#0c8599', '#9c36b5', '#f08c00', '#5c940d', '#c2255c']
+    couleurs: ['#0c8599', '#9c36b5', '#3b5bdb', '#5c940d', '#c2255c']
   },
 
   // Le moment spécial "N'importe quand" : ses tâches sont toujours visibles.

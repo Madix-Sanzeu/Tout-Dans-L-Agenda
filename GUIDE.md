@@ -67,7 +67,7 @@ TDA - Tout Dans lAgenda/
 ├── .github/workflows/android.yml   GitHub fabrique l'APK tout seul à chaque modification
 ├── .github/workflows/pages.yml     GitHub publie le site public (pages fixes)
 ├── .github/workflows/verification.yml   GitHub vérifie le code (ESLint + tests) à chaque envoi et chaque lundi
-├── icone.svg         L'icône (le τ dans son galet pêche)
+├── icone.svg         L'icône (le τ dans son galet vert)
 ├── logo/             Le logo en grand (image d'origine et version sans fond)
 ├── GUIDE.md          Ce guide
 ├── RELAIS.md         Où on en est, et la suite
@@ -308,7 +308,7 @@ Les dates sont en heure universelle (le `Z` final) ; l'affichage les convertit e
 | Changer le délai avant de reverrouiller | `js/config.js` | `VERROU_APRES_MINUTES` |
 | Afficher le bouton de don | `js/config.js` | Mettre l'adresse dans `LIEN_DON` |
 | Changer une couleur générale | `css/style.css` | Variables au début du fichier (`--principal`, `--fond`…) |
-| Changer le logo / l'icône | `logo/` | Le logo est une **image** (`logo/logo-tda-original.png` = modèle exact ; `logo/logo-tda.png` = même image sans le fond blanc). Pour le changer : remplacer cette image, puis refaire `icone.svg` (l'image y est glissée) et, pour Android, les images de `android-ressources/icones/` (5 tailles ; dans `ic_launcher_foreground.png`, le téléphone n'affiche que les 2/3 du milieu et peut rogner en rond : le galet doit tenir dans ce cercle) et les icônes des notifications (`python3 logo/fabriquer-icones-notification.py`) ; puis augmenter `VERSION` dans `js/config.js`. Le plus simple : demander à Claude |
+| Changer le logo / l'icône | `logo/` | Le logo est une **image** fournie par Max, **à ne jamais retoucher** (`logo/logo-tda-original.png` = modèle exact, fond transparent ; `logo/logo-tda.png` = la même, recadrée dans un carré de 1024 px). Pour le changer : remplacer `logo-tda-original.png`, puis lancer `python3 logo/fabriquer-icones-appli.py` (refait `logo-tda.png`, `icone.svg` et les 5 tailles Android de `android-ressources/icones/`, galet entier dans le disque visible) et `python3 logo/fabriquer-icones-notification.py` (icônes des notifications) ; puis augmenter `VERSION` dans `js/config.js`. Le plus simple : demander à Claude |
 | **Changer le nom de l'appli** | plusieurs fichiers | 1) `js/config.js` → `NOM` ; 2) `capacitor.config.json` → `appName` (nom sous l'icône Android) ; 3) les titres des pages HTML, y compris `pages/index.html` (chercher « Tout Dans l'Agenda » avec `Ctrl + Maj + F` dans VS Code) ; 4) `android-ressources/widget/values/widget_tda.xml` si le nom y figure. Ne **jamais** changer `appId` dans `capacitor.config.json` |
 | Changer un texte affiché | `index.html` ou le fichier `js/ecran-…` de l'écran concerné | Chercher le texte (`Ctrl + F`) et le remplacer |
 | Publier une nouvelle version | `js/config.js` | Augmenter `VERSION` (`tda-v33` → `tda-v34`). Le numéro s'affiche en bas de l'appli avec celui de l'APK (« Version 1.27 · tda-v33 ») : c'est le moyen de vérifier qu'un téléphone est à jour |

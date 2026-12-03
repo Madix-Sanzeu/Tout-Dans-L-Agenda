@@ -11,36 +11,50 @@
    - une seule tâche mise en avant ("Maintenant") pour éviter la surcharge ;
    - des couleurs calmes, des contrastes nets, de gros boutons ;
    - peu d'animations (et aucune si l'appareil demande "réduire les animations").
+
+   Style « gelée » (inspiré du logo vert, ambiance détendue et apaisante) :
+   - vert pastel, jamais d'orange ni de jaune ;
+   - formes bien arrondies, comme le galet ;
+   - un léger reflet en haut des boutons et des cartes (--reflet-gelee),
+     une ombre verte très douce : l'aspect « bonbon translucide » du logo,
+     sans rien de clinquant.
    ===================================================================== */
 
 :root {
-  /* Palette « pêche » du logo (τ dans son galet), dans l'esprit de Psy'Havior / Learn'Havior.
+  /* Palette « vert gelée » du logo (τ dans son galet vert), dans l'esprit de Learn'Havior.
      Contrastes vérifiés : au moins 4,5 pour 1 entre chaque texte et son fond (lisibilité). */
-  --fond: #fdf6f2;            /* blanc chaud, très légèrement pêche */
+  --fond: #f2f9ee;            /* vert d'eau très pâle (l'intérieur du galet) */
   --carte: #ffffff;
-  --texte: #2e1a12;           /* brun très foncé (comme le contour du τ) */
-  --texte-doux: #6e5a50;
-  --bordure: #f0dfd5;
-  --principal: #a24d24;       /* brun-orangé (proche du contour du galet) */
-  --principal-clair: #fde4d6; /* pêche clair (comme l'intérieur du galet) */
-  --succes: #2b8a3e;
+  --texte: #173318;           /* vert presque noir */
+  --texte-doux: #4a6349;
+  --bordure: #d5ebcc;
+  --principal: #2e7a14;       /* vert du contour du τ, assombri pour la lisibilité */
+  --principal-clair: #e1f4d8; /* vert tendre (le galet) */
+  --principal-vif: #4caf1f;   /* vert lumineux du τ : décor seulement, jamais pour du texte */
+  --succes: #24793a;
   --danger: #c92a2a;
-  --ombre: 0 1px 2px rgba(101,38,10,.05), 0 4px 16px rgba(101,38,10,.07);
-  --rayon: 16px;
+  --ombre: 0 1px 2px rgba(30,90,10,.06), 0 6px 18px rgba(46,122,20,.10);
+  /* Le reflet « gelée » : un voile blanc en haut qui s'efface vers le milieu. */
+  --reflet-gelee: linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,0) 52%);
+  --bord-gelee: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 5px rgba(20,70,5,.10);
+  --rayon: 20px;
   font-size: 17px;
 }
 
 /* Mode sombre automatique si le téléphone est réglé en sombre */
 @media (prefers-color-scheme: dark) {
   :root {
-    --fond: #1c1512;
-    --carte: #271d18;
-    --texte: #f6ece6;
-    --texte-doux: #c4b2a8;
-    --bordure: #3d2e27;
-    --principal: #f0a07c;     /* pêche (comme l'intérieur du τ) */
-    --principal-clair: #3d2a20;
-    --ombre: none;
+    --fond: #101b11;
+    --carte: #18261a;
+    --texte: #e4f3df;
+    --texte-doux: #a9bfa5;
+    --bordure: #2a4128;
+    --principal: #8fd86a;     /* vert tendre et lumineux (le τ) */
+    --principal-clair: #203a1b;
+    --principal-vif: #6cc43f;
+    --ombre: 0 4px 16px rgba(0,0,0,.25);
+    --reflet-gelee: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 48%, rgba(255,255,255,0) 52%);
+    --bord-gelee: inset 0 1px 0 rgba(255,255,255,.12);
   }
 }
 
@@ -51,7 +65,12 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--fond);
+  /* Deux grandes taches de vert très pâle, fixes, comme de la lumière à travers la gelée. */
+  background:
+    radial-gradient(60vmax 45vmax at 0% 0%, color-mix(in srgb, var(--principal-vif) 10%, transparent), transparent 70%),
+    radial-gradient(55vmax 40vmax at 100% 100%, color-mix(in srgb, var(--principal-vif) 8%, transparent), transparent 70%),
+    var(--fond);
+  background-attachment: fixed;
   color: var(--texte);
   line-height: 1.45;
 }
@@ -65,7 +84,9 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 18px;
   padding-top: max(12px, env(safe-area-inset-top));
-  background: var(--fond);
+  /* Légèrement translucide : le contenu se devine en dessous quand on fait défiler. */
+  background: color-mix(in srgb, var(--fond) 88%, transparent);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--bordure);
 }
 .marque { display: flex; align-items: center; gap: 10px; }
@@ -74,7 +95,8 @@ button { cursor: pointer; }
 
 .bouton-icone {
   width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid var(--bordure); background: var(--carte); font-size: 1.2rem;
+  border: 1px solid var(--bordure); background: var(--reflet-gelee), var(--carte); font-size: 1.2rem;
+  box-shadow: var(--bord-gelee), var(--ombre);
 }
 
 /* ---------- Contenu ---------- */
@@ -90,9 +112,9 @@ button { cursor: pointer; }
 
 /* ---------- La grande carte "Maintenant" ---------- */
 .carte-maintenant {
-  background: var(--carte);
+  background: var(--reflet-gelee), linear-gradient(160deg, var(--carte) 55%, var(--principal-clair));
   border-radius: calc(var(--rayon) + 4px);
-  box-shadow: var(--ombre);
+  box-shadow: var(--bord-gelee), var(--ombre);
   border: 1px solid var(--bordure);
   border-left: 6px solid var(--couleur-moment, var(--principal));
   padding: 20px;
@@ -100,13 +122,13 @@ button { cursor: pointer; }
 .carte-maintenant h3 { font-size: 1.45rem; margin: 6px 0 10px; line-height: 1.25; word-break: break-word; }
 .carte-maintenant .raisons { margin-top: 10px; }
 .boutons-maintenant { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
-.boutons-maintenant button { flex: 1 1 140px; min-height: 52px; border-radius: 12px; font-weight: 600; }
 /* Tâche EN COURS (« ▶️ Je commence ») : contour vert et petite étiquette.
    Vert du bouton « C'est fait » (jamais d'orange ni de jaune). */
-.carte-maintenant.en-cours { border-color: var(--succes); box-shadow: var(--ombre), 0 0 0 2px var(--succes) inset; }
+.carte-maintenant.en-cours { border-color: var(--succes); box-shadow: var(--bord-gelee), var(--ombre), 0 0 0 2px var(--succes) inset; }
 .badge-en-cours { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px;
-                  background: #e6f4ea; color: #1e6b30; font-weight: 700; font-size: .9rem; }
-.bouton-commencer { background: #e6f4ea; color: #1e6b30; border: 2px solid var(--succes); }
+                  background: var(--reflet-gelee), var(--principal-clair); color: var(--succes); font-weight: 700; font-size: .9rem; }
+.bouton-commencer { background: var(--reflet-gelee), var(--principal-clair); color: var(--succes); border: 2px solid var(--succes); }
+.boutons-maintenant button { flex: 1 1 140px; min-height: 52px; border-radius: 999px; font-weight: 600; }
 
 .carte-vide {
   text-align: center; padding: 28px 16px; border-radius: var(--rayon);
@@ -114,16 +136,32 @@ button { cursor: pointer; }
 }
 .carte-vide strong { display: block; color: var(--texte); font-size: 1.1rem; margin-bottom: 4px; }
 
-/* ---------- Boutons ---------- */
-.bouton-principal { background: var(--principal); color: var(--carte); border: none; padding: 12px 20px; border-radius: 12px; font-weight: 600; }
-.bouton-secondaire { background: var(--principal-clair); color: var(--principal); border: none; padding: 12px 18px; border-radius: 12px; font-weight: 600; }
-.bouton-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 12px 16px; border-radius: 12px; }
-.bouton-fait { background: var(--succes); color: #fff; border: none; }
+/* ---------- Boutons (en « gelée » : pilules arrondies, reflet en haut) ---------- */
+.bouton-principal {
+  background: var(--reflet-gelee), var(--principal); color: var(--carte); border: none;
+  padding: 12px 20px; border-radius: 999px; font-weight: 600;
+  box-shadow: var(--bord-gelee), 0 3px 10px color-mix(in srgb, var(--principal) 30%, transparent);
+}
+.bouton-secondaire {
+  background: var(--reflet-gelee), var(--principal-clair); color: var(--principal); border: none;
+  padding: 12px 18px; border-radius: 999px; font-weight: 600; box-shadow: var(--bord-gelee);
+}
+.bouton-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 12px 16px; border-radius: 999px; }
+.bouton-fait {
+  background: var(--reflet-gelee), var(--succes); color: #fff; border: none;
+  box-shadow: var(--bord-gelee), 0 3px 10px color-mix(in srgb, var(--succes) 30%, transparent);
+}
+/* Un bouton appuyé s'enfonce un peu, comme une gelée (sauf si on a demandé moins d'animations). */
+@media (prefers-reduced-motion: no-preference) {
+  .bouton-principal, .bouton-secondaire, .bouton-fait, .bouton-ajouter, .bouton-icone { transition: transform .12s ease; }
+  .bouton-principal:active, .bouton-secondaire:active, .bouton-fait:active, .bouton-ajouter:active, .bouton-icone:active { transform: scale(.97); }
+}
 
 .bouton-ajouter {
   width: 100%; margin-top: 16px; min-height: 56px;
-  border: 2px dashed var(--principal); border-radius: var(--rayon);
-  background: var(--principal-clair); color: var(--principal);
+  border: 2px solid color-mix(in srgb, var(--principal-vif) 45%, transparent); border-radius: var(--rayon);
+  background: var(--reflet-gelee), var(--principal-clair); color: var(--principal);
+  box-shadow: var(--bord-gelee), var(--ombre);
   font-size: 1.05rem; font-weight: 700;
 }
 
@@ -131,13 +169,15 @@ button { cursor: pointer; }
 .liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .tache {
   display: flex; align-items: flex-start; gap: 12px;
-  background: var(--carte); border: 1px solid var(--bordure);
+  background: var(--reflet-gelee), var(--carte); border: 1px solid var(--bordure);
   border-left: 4px solid var(--couleur-moment, var(--bordure));
-  border-radius: 12px; padding: 12px;
+  border-radius: 16px; padding: 12px; box-shadow: var(--bord-gelee), var(--ombre);
 }
 .case {
   flex: none; width: 30px; height: 30px; margin-top: 1px; border-radius: 50%;
-  border: 2px solid var(--texte-doux); background: transparent; font-size: .9rem;
+  border: 2px solid color-mix(in srgb, var(--principal) 60%, var(--texte-doux));
+  background: var(--reflet-gelee), var(--principal-clair); font-size: .9rem;
+  box-shadow: var(--bord-gelee);
 }
 .case:hover { border-color: var(--succes); color: var(--succes); }
 .tache-corps { flex: 1; min-width: 0; }
@@ -168,16 +208,16 @@ button { cursor: pointer; }
 
 /* ---------- Pied de page ---------- */
 .pied { margin-top: 40px; text-align: center; color: var(--texte-doux); font-size: .8rem; }
-.bouton-don { display: inline-block; margin-bottom: 8px; padding: 10px 18px; border-radius: 999px; background: #fff4d6; color: #7a5300; text-decoration: none; font-weight: 600; }
+.bouton-don { display: inline-block; margin-bottom: 8px; padding: 10px 18px; border-radius: 999px; background: var(--reflet-gelee), var(--principal-clair); color: var(--principal); text-decoration: none; font-weight: 600; box-shadow: var(--bord-gelee); }
 
 /* ---------- Fenêtres (dialogues) ---------- */
 .dialogue {
   width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
-  border: none; border-radius: 20px; padding: 22px;
+  border: none; border-radius: 26px; padding: 22px;
   background: var(--carte); color: var(--texte);
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  box-shadow: 0 20px 60px rgba(10,40,5,.25);
 }
-.dialogue::backdrop { background: rgba(18, 22, 31, .45); }
+.dialogue::backdrop { background: rgba(12, 32, 10, .40); backdrop-filter: blur(3px); }
 .dialogue h2 { margin: 0 0 14px; font-size: 1.25rem; }
 .dialogue h3 { margin: 22px 0 6px; font-size: 1rem; }
 
@@ -185,7 +225,7 @@ button { cursor: pointer; }
 .champ > span, .champ > legend, .champ > label { font-size: .85rem; font-weight: 600; color: var(--texte-doux); padding: 0; margin-bottom: 6px; }
 .champ input, .champ select, .moment-edition input {
   width: 100%; min-height: 46px; padding: 10px 12px;
-  border: 1px solid var(--bordure); border-radius: 10px; background: var(--fond);
+  border: 1px solid var(--bordure); border-radius: 14px; background: var(--fond);
 }
 .deux-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
@@ -228,7 +268,7 @@ button { cursor: pointer; }
 .etapes li.faite span { text-decoration: line-through; color: var(--texte-doux); }
 .case-petite { width: 26px; height: 26px; margin: 0; }
 .aide, .champ > .aide { font-size: .8rem; color: var(--texte-doux); font-weight: 400; margin: 4px 0 0; }
-.aide-forte, .champ > .aide-forte { color: #b35c00; font-weight: 600; }
+.aide-forte, .champ > .aide-forte { color: var(--principal); font-weight: 700; }
 .champ textarea {
   width: 100%; padding: 10px 12px; border: 1px solid var(--bordure); border-radius: 10px;
   background: var(--fond); font: inherit; color: inherit; resize: vertical;
@@ -258,7 +298,7 @@ button { cursor: pointer; }
   position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   background: var(--texte); color: var(--fond);
-  padding: 12px 18px; border-radius: 12px; z-index: 20;
+  padding: 12px 18px; border-radius: 18px; z-index: 20; box-shadow: var(--ombre);
   display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px);
 }
 .bandeau button { background: none; border: none; color: inherit; text-decoration: underline; font-weight: 700; }
@@ -340,7 +380,7 @@ button { cursor: pointer; }
 .formulaire-code { display: flex; gap: 8px; }
 .formulaire-code input, #dialogue-code input {
   min-height: 50px; padding: 10px 14px; font-size: 1.3rem; letter-spacing: .3em; text-align: center;
-  border: 1px solid var(--bordure); border-radius: 12px; background: var(--carte);
+  border: 1px solid var(--bordure); border-radius: 16px; background: var(--carte);
 }
 .formulaire-code input { width: 9em; }
 .message-code { min-height: 1.3em; color: var(--danger); font-weight: 600; }
@@ -361,7 +401,7 @@ button { cursor: pointer; }
   flex: 1; padding: 10px; border: 1px solid var(--bordure); border-bottom: none;
   border-radius: 12px 12px 0 0; background: transparent; color: var(--texte-doux); font-weight: 600;
 }
-.onglet.actif { background: var(--carte); color: var(--principal); box-shadow: inset 0 -3px 0 var(--principal); }
+.onglet.actif { background: var(--reflet-gelee), var(--carte); color: var(--principal); box-shadow: inset 0 -3px 0 var(--principal-vif); }
 
 /* =====================================================================
    L'AGENDA (js/agenda.js)
@@ -372,19 +412,21 @@ button { cursor: pointer; }
 .choix-vue button {
   flex: 1; padding: 8px; border-radius: 999px; border: 1px solid var(--bordure); background: var(--carte);
 }
-.choix-vue button.actif { background: var(--principal-clair); border-color: var(--principal); color: var(--principal); font-weight: 600; }
+.choix-vue button.actif { background: var(--reflet-gelee), var(--principal-clair); border-color: var(--principal); color: var(--principal); font-weight: 600; }
 
 .grille-agenda { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .nom-jour { text-align: center; font-size: .75rem; color: var(--texte-doux); padding-bottom: 2px; }
 .jour-agenda {
   aspect-ratio: 1 / 1.05; min-height: 42px; padding: 4px 2px;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  border: 2px solid transparent; border-radius: 10px; background: var(--carte);
+  border: 2px solid transparent; border-radius: 14px; background: var(--reflet-gelee), var(--carte);
+  box-shadow: var(--bord-gelee);
 }
 .jour-agenda .numero { font-size: .95rem; }
 .jour-agenda .points { font-size: .8rem; line-height: 1; color: var(--principal); min-height: .8rem; letter-spacing: 1px; }
 .jour-agenda.hors-mois { opacity: .45; }
-.jour-agenda.aujourdhui .numero { font-weight: 800; text-decoration: underline; }
+.jour-agenda.aujourdhui { background: var(--reflet-gelee), var(--principal-clair); }
+.jour-agenda.aujourdhui .numero { font-weight: 800; color: var(--principal); }
 .jour-agenda.choisi { border-color: var(--principal); }
 /* Les phases du cycle : fond teinté (couleur de la phase) ; contour pointillé = estimation */
 .jour-agenda.phase-vue, .jour-agenda.phase-estimee,
@@ -398,7 +440,8 @@ button { cursor: pointer; }
 .liste-agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .element-agenda {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-  background: var(--carte); border: 1px solid var(--bordure); border-radius: 12px;
+  background: var(--reflet-gelee), var(--carte); border: 1px solid var(--bordure); border-radius: 16px;
+  box-shadow: var(--bord-gelee);
 }
 .element-agenda .heure { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; }
 .element-agenda .titre { flex: 1; }
@@ -416,7 +459,7 @@ button { cursor: pointer; }
    ===================================================================== */
 .carte-cycle, .carte-question {
   margin-top: 18px; padding: 14px 16px; border-radius: var(--rayon);
-  background: var(--carte); box-shadow: var(--ombre); border-left: 5px solid var(--c, var(--principal));
+  background: var(--reflet-gelee), var(--carte); box-shadow: var(--bord-gelee), var(--ombre); border-left: 5px solid var(--c, var(--principal));
 }
 .carte-cycle h3 { margin: 0 0 6px; font-size: 1rem; }
 .carte-cycle p { margin: 4px 0; }

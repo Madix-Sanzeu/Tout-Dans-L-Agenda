@@ -11,11 +11,13 @@
 # 2. ic_notif_logo.png : la GRANDE icône, le logo en couleur, affichée
 #    dans la notification elle-même (voir natif.js, largeIcon).
 #
-# Comment : les traits foncés du logo forment deux morceaux, le contour du
-# galet (le plus grand) et le contour du τ. On « remplit » chacun pour
-# obtenir leurs formes pleines, puis galet moins τ = la silhouette.
+# Comment : le galet = tout ce qui est opaque dans le logo, « rempli ».
+# Les parties d'un vert franc forment deux grands morceaux : l'anneau du
+# galet et le τ. Une fois remplis, le τ est le plus petit des deux.
+# Silhouette = galet moins τ (avec une petite marge autour du τ).
 #
-# À relancer si le logo change (Python 3 + Pillow, numpy, scipy) :
+# À relancer si le logo change (Python 3 + Pillow, numpy, scipy), APRÈS
+# logo/fabriquer-icones-appli.py :
 #   python3 logo/fabriquer-icones-notification.py
 # puis augmenter VERSION dans js/config.js.
 # =====================================================================
@@ -34,19 +36,20 @@ TAILLES = {'mdpi': 24, 'hdpi': 36, 'xhdpi': 48, 'xxhdpi': 72, 'xxxhdpi': 96}
 TAILLE_GRANDE = 256      # grande icône (Android la réduit lui-même)
 MARGE_TAU = 14           # épaisseur (en pixels du logo) gardée autour du τ découpé
 MARGE_CADRE = 20         # petite marge autour du galet
+ECART_VERT = 60          # « vert franc » : composante verte au moins 60 au-dessus de la rouge
 
 logo = Image.open(LOGO).convert('RGBA')
 pixels = np.array(logo).astype(int)
 rouge, vert, bleu, opacite = (pixels[..., i] for i in range(4))
-clarte = 0.3 * rouge + 0.59 * vert + 0.11 * bleu
 
-# Les traits foncés, puis leurs morceaux séparés, du plus grand au plus petit.
-fonce = (clarte < 125) & (opacite > 128)
-morceaux, nombre = ndimage.label(fonce)
-tailles = ndimage.sum(fonce, morceaux, range(1, nombre + 1))
-ordre = np.argsort(tailles)[::-1] + 1
-galet = ndimage.binary_fill_holes(morceaux == ordre[0])
-tau = ndimage.binary_fill_holes(morceaux == ordre[1])
+# Les parties d'un vert franc (vert nettement au-dessus du rouge), puis
+# leurs morceaux séparés ; on garde les deux plus grands, remplis.
+vert_franc = (vert - rouge > ECART_VERT) & (opacite > 128)
+morceaux, nombre = ndimage.label(vert_franc)
+tailles = ndimage.sum(vert_franc, morceaux, range(1, nombre + 1))
+deux_grands = [ndimage.binary_fill_holes(morceaux == k + 1) for k in np.argsort(tailles)[::-1][:2]]
+tau = min(deux_grands, key=np.sum)
+galet = ndimage.binary_fill_holes(opacite > 128)
 silhouette = galet & ~ndimage.binary_dilation(tau, iterations=MARGE_TAU)
 
 # Un carré centré sur le galet (même cadrage pour les deux icônes).
