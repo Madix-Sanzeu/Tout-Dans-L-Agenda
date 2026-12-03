@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v47',
+  VERSION: 'tda-v48',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -188,7 +188,8 @@ TDA.config = {
 
   // "Pas maintenant" : les choix proposés pour repousser une tâche
   // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.
-  REPORTS_MINUTES: [60, 180, 360, 1440],
+  // 15 et 30 min ajoutés à la demande de Max (03/12) : 6 boutons, 3 lignes de 2.
+  REPORTS_MINUTES: [15, 30, 60, 180, 360, 1440],
 
   /* La notification FIXE « tâche du moment / en cours » (appli Android) :
      elle reste en haut des notifications (on ne peut pas la balayer) et

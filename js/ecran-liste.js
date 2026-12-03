@@ -333,7 +333,7 @@ TDA.ecranListe = (function () {
   }
 
   // « Pas maintenant » : une petite fenêtre propose de combien repousser
-  // la tâche (1 h, 3 h, 6 h, 24 h : la liste est dans config.js).
+  // la tâche (15 min, 30 min, 1 h, 3 h, 6 h, 24 h : la liste est dans config.js).
   function reporter(id) {
     $('choix-report').innerHTML = TDA.config.REPORTS_MINUTES.map(minutes =>
       `<button type="button" class="bouton-secondaire" data-minutes="${minutes}">Dans ${dureeLisible(minutes)}</button>`).join('');
