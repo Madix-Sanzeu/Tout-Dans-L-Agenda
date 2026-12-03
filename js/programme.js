@@ -40,11 +40,12 @@ TDA.programme = (function () {
   }
 
   // Les tâches du moment à l'instant "quand", triées par priorité :
-  // à faire, du moment de vie actif, pas reportées. (C'est exactement la
-  // liste qu'afficherait l'onglet Tâches à cet instant, sans « Tous les moments ».)
+  // à faire, du moment de vie actif, pas reportées, pas mises de côté pour
+  // être faites avec quelqu'un (onglet 🤝, champ "aide"). (C'est exactement
+  // la liste qu'afficherait l'onglet Tâches à cet instant, sans « Tous les moments ».)
   function tachesDuMoment(taches, moments, quand) {
     const actifs = TDA.moments.actifs(moments, quand);
-    const candidates = taches.filter(t => !t.faiteLe && !attendEncore(t, quand) && actifs.includes(t.moment));
+    const candidates = taches.filter(t => !t.faiteLe && !t.aide && !attendEncore(t, quand) && actifs.includes(t.moment));
     return TDA.priorite.trier(candidates, quand).filter(t => !TDA.priorite.estReportee(t, quand));
   }
 

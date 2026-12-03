@@ -23,7 +23,7 @@ TDA.ecran = (function () {
     moments: [],         // les moments de vie (Travail, Perso...)
     voirTout: false,     // case "Tous les moments" cochée ?
     tacheEnEdition: null, // id de la tâche ouverte dans le formulaire (null = nouvelle)
-    onglet: 'taches',     // l'onglet affiché : 'taches' ou 'agenda'
+    onglet: 'taches',     // l'onglet affiché : 'taches', 'agenda' ou 'aide' (🤝 Ensemble)
     agenda: { mode: 'mois', jourChoisi: null }, // la vue de l'onglet Agenda (voir agenda.js)
     cycle: null,          // le suivi du cycle (null = option désactivée, voir cycle.js)
     reglages: {}          // petits réglages, ex. { widgetTitres: false } (absent = activé)

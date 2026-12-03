@@ -6,7 +6,7 @@
    Le script ouvre index.html à une date FIGÉE (30/11/2026 10 h), fait un
    parcours type (exemple, « Pourquoi ? », modifier, réglages, assistant,
    onglet Agenda, suivi du cycle, « Je commence », « Pause », « C'est fait »,
-   « Pas maintenant ») et
+   « Pas maintenant », « On l'adapte ? », onglet 🤝 « Ensemble ») et
    enregistre le HTML de la page après chaque étape. Il compare avec
    tests/instantanes/ecran.json : si l'affichage a changé, il le dit.
    Changement VOULU ? Relancer avec MAJ_INSTANTANES=1, relire la différence.
@@ -86,6 +86,30 @@ async function parcours(page) {
   await clic('#maintenant [data-action="faire"]'); await noter("c'est fait");
   await page.clock.runFor(5000); await noter('après 5 s');
   await clic('#bouton-reglages'); await clic('[data-page="sauvegarde"]'); await clic('#bouton-exporter'); await noter('sauvegarde');
+  await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#bouton-fermer-reglages');
+  // « On l'adapte ? » : 3 « Pas maintenant » de suite sur la même tâche
+  // (« Annuler » du bandeau la fait revenir aussitôt).
+  const troisReports = async () => {
+    for (let i = 0; i < 3; i++) {
+      await clic('#maintenant [data-action="reporter"]'); await clic('#choix-report [data-minutes]');
+      if (i < 2) await clic('#bandeau button');
+    }
+  };
+  await troisReports(); await noter("on l'adapte ?");
+  await clic('[data-blocage="aide"]'); await noter('adapter : avec quelqu\'un');
+  await page.fill('#champ-adaptation-texte', 'Léa');
+  await clic('#bouton-valider-adaptation'); await noter('rangée avec quelqu\'un');
+  await troisReports();
+  await clic('[data-blocage="moment"]'); await noter('adapter : si… alors…');
+  await page.fill('#champ-adaptation-si', 'je finis mon café');
+  await page.fill('#champ-adaptation-alors', 'je commence');
+  await clic('#bouton-valider-adaptation'); await clic('#bandeau button').catch(() => {}); await noter('plan si… alors… sur la carte');
+  await clic('#onglet-aide'); await noter('onglet avec quelqu\'un');
+  await clic('[data-aide="prevenir"]'); await noter('prévenir (navigateur)');
+  await clic('[data-aide="remettre"]'); await noter('remise dans mes tâches');
+  await clic('#bouton-reglages'); await clic('[data-page="notifications"]');
+  await page.selectOption('#choix-aide-jour', '1'); await page.clock.runFor(50); await noter('réglage du rappel de la semaine');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
   return etapes;
 }

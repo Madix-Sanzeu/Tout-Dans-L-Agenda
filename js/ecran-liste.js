@@ -91,10 +91,11 @@ TDA.ecranListe = (function () {
   // Quelles tâches afficher, et où ?
   // Les tâches récurrentes dont le rappel est encore loin attendent à part
   // (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
+  // Les tâches à faire avec quelqu'un sont dans leur onglet 🤝 (ecran-adaptation.js).
   function repartirTaches(actifs, maintenant) {
     const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
     const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
-    const aFaire = etat.taches.filter(t => !t.faiteLe && !enAttente(t));
+    const aFaire = etat.taches.filter(t => !t.faiteLe && !t.aide && !enAttente(t));
     const recurrentes = etat.taches.filter(t => !t.faiteLe && enAttente(t))
       .sort((a, b) => a.rappel.localeCompare(b.rappel));
     const visibles = etat.voirTout ? aFaire : aFaire.filter(t => actifs.includes(t.moment));
@@ -127,6 +128,7 @@ TDA.ecranListe = (function () {
           <div class="meta">${htmlMeta(premiere, true)}</div>
           <h3>${proteger(premiere.titre)}</h3>
           <p class="conseil" style="--c:${Q.couleur}">${Q.emoji} ${Q.conseil}</p>
+          ${premiere.plan ? `<p class="plan-tache">💡 ${proteger(premiere.plan)}</p>` : ''}
           ${htmlEtapes}
           <div class="raisons">Pourquoi maintenant : ${premiere.raisons.join(' · ') || 'c\'est la seule tâche'}</div>
           <div class="boutons-maintenant">
@@ -204,6 +206,7 @@ TDA.ecranListe = (function () {
     // Suivi du cycle (option) : la question du jour, et l'onglet Agenda
     TDA.ecranAgenda.afficherQuestionCycle();
     TDA.ecranAgenda.afficherAgenda();
+    TDA.ecranAdaptation.afficherOngletAide();
 
     // La suite de la liste
     $('liste').innerHTML = pretes.slice(1).map(t => htmlLigne(t, { montrerMoment: etat.voirTout })).join('');
@@ -353,8 +356,11 @@ TDA.ecranListe = (function () {
     // Reporter ne fait pas oublier : le rappel est reprogrammé à la fin du report.
     t.rappel = t.reporteJusqua;
     t.rappelEnvoye = false;
+    TDA.adaptation.compterReport(t);                       // pour « On l'adapte ? »
     sauverEtAfficher();
     afficherBandeau(`Reportée de ${dureeLisible(minutes)}.`, 'Annuler', () => reprendre(id));
+    // Reportée souvent ? On propose de l'adapter (ecran-adaptation.js).
+    TDA.ecranAdaptation.proposerSiBesoin(id);
   }
 
   function reprendre(id) {
@@ -386,6 +392,7 @@ TDA.ecranListe = (function () {
   // Un bouton appuyé sur une NOTIFICATION (voir natif.js, ecouterActions).
   // La tâche a pu être supprimée ou faite entre-temps : on vérifie.
   function surActionNotification(action, id) {
+    if (action === 'ouvrir-aide') return TDA.ecranAgenda.changerOnglet('aide');   // rappel de l'onglet 🤝
     const t = trouverTache(id);
     if (!t || t.faiteLe) return;
     if (action === 'commencer') commencer(id);
@@ -449,5 +456,5 @@ TDA.ecranListe = (function () {
     TDA.natif.ecouterActions(surActionNotification);       // boutons des notifications (Android)
   }
 
-  return { afficher, brancher, rattraperRecurrentes, appliquerActionsNotification };
+  return { afficher, brancher, faire, rattraperRecurrentes, appliquerActionsNotification };
 })();

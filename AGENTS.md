@@ -30,7 +30,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 
 ## Règles d'écriture du code
 
-1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `programme`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
+1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `programme`, `adaptation`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
 2. **Les données d'abord, l'écran ensuite** : on modifie `etat`, puis `sauverEtAfficher()` ; jamais de modification de l'écran « à la main ».
 3. **Le stockage passe uniquement par `js/stockage.js`** ; tout ce qui parle à Android, uniquement par `js/natif.js` (l'appli doit marcher sans lui dans un navigateur).
 4. **Tout ce qui se règle est dans `js/config.js`** (délais, seuils, textes répétés, couleurs). Les couleurs passent au CSS par une variable (`style="--c:…"`), le reste de l'apparence est dans `css/style.css`.
@@ -50,6 +50,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - **Appli fermée, aucun JavaScript ne tourne** : tout ce qui doit changer appli fermée est calculé d'avance (`js/programme.js`) puis joué par Java (`TacheDuMomentTDA.java`, alarmes Android). Java ne doit pas recalculer les priorités : une seule logique, en JavaScript, testée.
 - Les boutons des **rappels** (plugin `@capacitor/local-notifications`) ouvrent toujours l'appli ; seuls ceux de la notification « tâche du moment » (Java) marchent sans l'ouvrir.
 - La page **⚙️ → 🛠 Développement** (`js/ecran-developpement.js`, blocs « DÉVELOPPEMENT » de `index.html`) est réservée aux tests : n'y mettre que des outils de test, et rien dont l'appli dépend (elle sera retirée, voir `DEPLOIEMENT.md`).
+- Une tâche avec le champ `aide` (onglet 🤝 Ensemble) est **hors de la liste du moment** : tout nouveau calcul de « ce qu'il faut faire maintenant » doit l'exclure comme `repartirTaches` (`ecran-liste.js`) et `tachesDuMoment` (`programme.js`).
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
 
 ## Procédure de vérification régulière du bon état du code

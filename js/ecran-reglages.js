@@ -20,7 +20,7 @@ TDA.ecranReglages = (function () {
      D'autres fichiers peuvent ajouter leur page (ajouterPage), comme la
      page « Développement » (ecran-developpement.js), retirable d'un bloc. */
   const PAGES = {
-    notifications: () => { afficherEtatRappels(); afficherReglageNotifications(); },
+    notifications: () => { afficherEtatRappels(); afficherReglageNotifications(); TDA.ecranAdaptation.afficherReglageAide(); },
     moments: () => afficherEditeurMoments(),
     confidentialite: () => afficherReglageVerrou(),
     sauvegarde: () => TDA.ecranSauvegarde.afficherEtatSauvegarde(),
@@ -76,6 +76,7 @@ TDA.ecranReglages = (function () {
     $('resume-notifications').textContent = natif
       ? `Tâche du moment : ${R.enCoursActif !== false ? 'affichée' : 'coupée'} · noms ${R.widgetTitres !== false ? 'visibles' : 'masqués'}`
       : 'Les rappels sonnent dans l\'appli Android';
+    $('resume-notifications').textContent += TDA.ecranAdaptation.resumeRappelAide();
     if (natif) {
       TDA.natif.alarmesExactes().then(ok => {
         if (!ok) $('resume-notifications').textContent = '⚠️ Rappels pas à la minute près : à autoriser';

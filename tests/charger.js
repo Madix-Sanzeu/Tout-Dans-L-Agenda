@@ -15,7 +15,7 @@ const path = require('path');
 const vm = require('vm');
 
 // Les fichiers de calcul, dans l'ordre de index.html (sans l'affichage).
-const FICHIERS = ['config', 'outils', 'moments', 'priorite', 'recurrence', 'rappels', 'cycle', 'agenda', 'modeles', 'programme'];
+const FICHIERS = ['config', 'outils', 'moments', 'priorite', 'recurrence', 'rappels', 'cycle', 'agenda', 'modeles', 'programme', 'adaptation'];
 
 function charger(maintenantTexte) {
   const MAINTENANT = new Date(maintenantTexte).getTime();

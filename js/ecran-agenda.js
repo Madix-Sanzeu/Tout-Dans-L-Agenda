@@ -16,7 +16,7 @@ TDA.ecranAgenda = (function () {
 
   function changerOnglet(onglet) {
     etat.onglet = onglet;
-    for (const nom of ['taches', 'agenda']) {
+    for (const nom of ['taches', 'agenda', 'aide']) {
       const actif = nom === onglet;
       $('onglet-' + nom).classList.toggle('actif', actif);
       $('onglet-' + nom).setAttribute('aria-selected', actif);
@@ -197,6 +197,7 @@ TDA.ecranAgenda = (function () {
   function brancher() {
     $('onglet-taches').addEventListener('click', () => changerOnglet('taches'));
     $('onglet-agenda').addEventListener('click', () => changerOnglet('agenda'));
+    $('onglet-aide').addEventListener('click', () => changerOnglet('aide'));
     $('vue-agenda').addEventListener('click', surClicAgenda);
     $('question-cycle').addEventListener('click', surClicQuestionCycle);
     $('bouton-activer-cycle').addEventListener('click', ouvrirActivationCycle);
@@ -208,5 +209,5 @@ TDA.ecranAgenda = (function () {
     $('bouton-fermer-dates-cycle').addEventListener('click', () => $('dialogue-dates-cycle').close());
   }
 
-  return { afficherAgenda, afficherQuestionCycle, afficherReglageCycle, brancher };
+  return { afficherAgenda, afficherQuestionCycle, afficherReglageCycle, brancher, changerOnglet };
 })();

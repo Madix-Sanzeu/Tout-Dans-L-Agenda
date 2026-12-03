@@ -44,11 +44,13 @@ TDA - Tout Dans lAgenda/
 │   ├── agenda.js     L'onglet Agenda (vue mois / semaine) et la liste du widget
 │   ├── modeles.js    Les modèles de l'assistant « Rappel récurrent » (questions + fabrication)
 │   ├── programme.js  Le « programme » de la tâche du moment : calculé d'avance pour 48 h (notification + widget appli fermée)
+│   ├── adaptation.js « On l'adapte ? » (après 3 reports) et l'onglet 🤝 Ensemble : quand proposer, adaptations, rappel de la semaine
 │   ├── natif.js      Tout ce qui parle à Android : rappels programmés, notification « tâche du moment », sauvegarde, widget, empreinte
 │   ├── verrou.js     Le verrouillage par code (et empreinte en option)
 │   │   — Ci-dessus : les CALCULS (sans écran). Ci-dessous : l'ÉCRAN et les clics —
 │   ├── ecran-commun.js     L'état (données en mémoire), raccourcis, bandeau, dates lisibles, sauverEtAfficher()
 │   ├── ecran-liste.js      L'onglet Tâches : afficher(), C'est fait, Pas maintenant, étapes, récurrentes
+│   ├── ecran-adaptation.js La fenêtre « On l'adapte ? », l'onglet 🤝 Ensemble et le réglage de son rappel
 │   ├── ecran-formulaire.js Ajouter / modifier une tâche (rappel, répétition, étapes)
 │   ├── ecran-assistant.js  L'assistant « 🔁 Rappel récurrent »
 │   ├── ecran-agenda.js     L'onglet Agenda et le suivi du cycle (écran)
@@ -259,6 +261,21 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 - **« Es-tu dans cette phase ? »** : au plus une question par jour (carte « Petit point du jour 🌿 » en haut de la vue Tâches, et notification à 9 h dans l'appli Android). Règles suivantes : **Oui / Pas encore** (« Pas encore » → on redemande le lendemain, 3 fois au plus). Fin des règles : **Oui, encore / C'est fini**. Autres phases : **Oui / Non / Je ne sais pas** (gardé dans l'historique `reponses`, une fois par phase). « Plus tard » cache la question jusqu'au lendemain.
 - **Confidentialité** : données de santé → uniquement dans `localStorage` (`tda.cycle`), jamais envoyées nulle part, jamais sur le widget, **pas dans le fichier de sauvegarde** (non chiffré). Notifications discrètes (`NOTIF_TITRE` / `NOTIF_TEXTE` dans `config.js`). « Désactiver » efface tout.
 - Tous les réglages (durées par défaut, heure de la question, nombre de relances, textes, couleurs des phases) sont dans `TDA.config.CYCLE`.
+
+## 7 sexies. « On l'adapte ? » et l'onglet 🤝 Ensemble (`js/adaptation.js`, `js/ecran-adaptation.js`, depuis tda-v49)
+
+- **Pourquoi** : une tâche reportée encore et encore n'est pas un échec, c'est souvent une tâche **mal taillée**. Chaque « ⏭ Pas maintenant » est compté (champ `reports`). Au 3ᵉ (`ADAPTATION.SEUIL_REPORTS`), la fenêtre « On l'adapte ? 🌱 » s'ouvre, **au plus une fois tous les 7 jours** pour une même tâche (`REPROPOSER_APRES_JOURS`, champ `adaptationProposeeLe`). « Laisser comme ça » est toujours possible. Aucun compteur n'est jamais montré.
+- **« Qu'est-ce qui bloque ? »** (liste `ADAPTATION.BLOCAGES` dans `config.js`, chaque blocage a un `type`) :
+  - trop grosse / pas par où commencer → une **toute petite première étape** (2 à 5 min), ajoutée **en tête** des étapes ;
+  - il me manque quelque chose → étape « Obtenir : … » en tête ;
+  - désagréable → l'associer à quelque chose d'agréable (« 🎧 Je la fais avec ma playlist ») ;
+  - jamais le bon moment → plan **« Si…, alors… »** (intentions de mise en œuvre, Gollwitzer) ;
+  - (ces deux plans sont rangés dans le champ `plan`, affiché « 💡 » sur la carte « Maintenant ») ;
+  - je préfère la faire avec quelqu'un → onglet 🤝 Ensemble ;
+  - plus utile → supprimée, avec « Annuler » dans le bandeau.
+  Après une adaptation, le compteur repart à zéro.
+- **Onglet 🤝 Ensemble** (champ `aide: { avec, depuis }`) : la tâche quitte « Maintenant », la liste, le widget et la notification « tâche du moment » (`repartirTaches` dans `ecran-liste.js`, `tachesDuMoment` dans `programme.js`). Elle reste dans l'Agenda si elle a une date, et ses rappels d'échéance restent. Boutons : ✅ C'est fait, 📤 Prévenir (menu Partager d'Android avec un message tout prêt, `MESSAGE_AIDE` ; rien n'est envoyé tout seul), ↩ Remettre dans mes tâches.
+- **Rappel de la semaine** : « 🤝 Ensemble — N tâches t'attendent. Tu cales un moment avec quelqu'un ? », programmé sur le téléphone pour les 4 prochaines semaines (`natif.js`, comme les questions du cycle), **seulement si l'onglet n'est pas vide**. Jamais le titre des tâches. Le toucher ouvre l'onglet 🤝. Réglable dans ⚙️ → 🔔 (activé, jour, heure ; samedi 10 h par défaut : `ADAPTATION.RAPPEL_AIDE`, réglages `aideRappelActif` / `aideRappelJour` / `aideRappelHeure`).
 
 ## 8. Les données
 

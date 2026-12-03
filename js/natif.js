@@ -173,6 +173,15 @@ TDA.natif = (function () {
         channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(q.quand), allowWhileIdle: true },
         extra: { cycle: true }
       }));
+    // L'onglet 🤝 « Ensemble » : le rappel de chaque semaine (s'il y a
+    // des tâches dans l'onglet). Texte DISCRET : le nombre, jamais les titres.
+    const A = TDA.config.ADAPTATION;
+    TDA.adaptation.rappelsAVenir(taches, TDA.stockage.lireReglages())
+      .forEach(r => notifications.push({
+        id: numero('aide|' + r.quand), title: A.NOTIF_AIDE_TITRE, body: TDA.adaptation.texteRappel(r.nombre),
+        channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(r.quand), allowWhileIdle: true },
+        extra: { aide: true }
+      }));
     if (notifications.length) await LN().schedule({ notifications });
     return { ok: true, nombre: liste.length };
   }
@@ -268,6 +277,16 @@ TDA.natif = (function () {
     await Share.share({ title: 'Sauvegarde ' + TDA.config.NOM, files: [ecrit.uri] });
   }
 
+  // PARTAGER UN TEXTE (ex. prévenir quelqu'un pour une tâche de l'onglet 🤝) :
+  // ouvre le menu « Partager » d'Android (SMS, WhatsApp, e-mail…). C'est la
+  // personne qui choisit à qui l'envoyer : l'appli n'envoie jamais rien seule.
+  // Renvoie false dans un navigateur (pas de menu Partager).
+  async function partagerTexte(texte) {
+    if (!estNatif()) return false;
+    await plugins().Share.share({ text: texte });
+    return true;
+  }
+
   /* ---------- Le widget d'écran d'accueil ----------
      On lui donne le NOMBRE de tâches à faire maintenant et l'AGENDA
      des 3 prochains jours (voir agenda.js, pourWidget) : des heures,
@@ -347,12 +366,15 @@ TDA.natif = (function () {
   // « faire ») : Android ouvre l'appli, puis le plugin nous prévient.
   // Si l'appli était fermée, le plugin garde l'appui en mémoire et nous le
   // donne dès qu'on l'écoute (au démarrage). Un simple toucher sur la
-  // notification (actionId 'tap') ouvre juste l'appli.
+  // notification (actionId 'tap') ouvre juste l'appli (sauf le rappel de
+  // l'onglet 🤝, qui ouvre cet onglet : action 'ouvrir-aide').
   function ecouterActions(quandAction) {
     if (!estNatif()) return;
     LN().addListener('localNotificationActionPerformed', e => {
       const extra = (e.notification && e.notification.extra) || {};
       if (extra.tacheId && e.actionId !== 'tap') quandAction(e.actionId, extra.tacheId);
+      // Toucher le rappel de la semaine de l'onglet 🤝 : on ouvre cet onglet.
+      if (extra.aide) quandAction('ouvrir-aide');
     });
   }
 
@@ -370,5 +392,5 @@ TDA.natif = (function () {
   }
 
   return { estNatif, majWidget, majTacheDuMoment, lireActionsNotification, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
-           alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier };
+           alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier, partagerTexte };
 })();

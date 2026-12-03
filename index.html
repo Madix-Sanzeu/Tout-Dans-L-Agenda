@@ -34,10 +34,12 @@
   </header>
 
   <!-- ============ LES ONGLETS ============
-       « Tâches » (la liste triée) et « Agenda » (le calendrier, voir js/agenda.js). -->
+       « Tâches » (la liste triée), « Agenda » (le calendrier, voir js/agenda.js)
+       et « Ensemble » (les tâches à faire avec de l'aide, voir js/ecran-adaptation.js). -->
   <nav class="onglets" role="tablist" aria-label="Vues">
     <button type="button" role="tab" id="onglet-taches" class="onglet actif" aria-selected="true" aria-controls="vue-taches">📋 Tâches</button>
     <button type="button" role="tab" id="onglet-agenda" class="onglet" aria-selected="false" aria-controls="vue-agenda">📅 Agenda</button>
+    <button type="button" role="tab" id="onglet-aide" class="onglet" aria-selected="false" aria-controls="vue-aide">🤝 Ensemble</button>
   </nav>
 
   <main class="contenu">
@@ -100,6 +102,9 @@
 
     <!-- ============ VUE « AGENDA » (remplie par js/agenda.js) ============ -->
     <section id="vue-agenda" class="vue-agenda" role="tabpanel" aria-labelledby="onglet-agenda" hidden></section>
+
+    <!-- ============ VUE « ENSEMBLE » (remplie par js/ecran-adaptation.js) ============ -->
+    <section id="vue-aide" class="vue-aide" role="tabpanel" aria-labelledby="onglet-aide" hidden></section>
 
     <footer class="pied">
       <a id="lien-don" class="bouton-don" href="#" target="_blank" rel="noopener" hidden>💛 Soutenir le projet (don facultatif)</a>
@@ -311,6 +316,14 @@
           <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-widget-titres"> <span>Afficher le nom des tâches (widget et notification)</span></label>
           <p class="aide">Décoche si d'autres personnes voient ton écran : il ne restera que les heures. Le widget montre ton agenda des 3 prochains jours.</p>
         </div>
+        <!-- L'onglet 🤝 « Ensemble » : son rappel de chaque semaine (ecran-adaptation.js) -->
+        <h3>🤝 Ensemble (tâches à faire avec quelqu'un)</h3>
+        <label class="interrupteur interrupteur-grand"><input type="checkbox" id="choix-aide-rappel"> <span>Me rappeler chaque semaine les tâches à faire avec quelqu'un</span></label>
+        <div class="ligne-champs">
+          <label class="champ"><span>Jour</span><select id="choix-aide-jour"></select></label>
+          <label class="champ"><span>Heure</span><input type="time" id="choix-aide-heure"></label>
+        </div>
+        <p class="aide">Seulement s'il y a des tâches dans l'onglet 🤝 Ensemble. La notification ne montre jamais le nom des tâches.</p>
       </section>
 
       <!-- ---------- Page : moments de vie ---------- -->
@@ -457,6 +470,28 @@
     </div>
   </dialog>
 
+  <!-- ============ FENÊTRE : « ON L'ADAPTE ? » ============
+       Ouverte après plusieurs « Pas maintenant » sur la même tâche.
+       Étape 1 : « Qu'est-ce qui bloque ? » (boutons fabriqués d'après config.js) ;
+       étape 2 : la petite question qui va avec. Voir js/ecran-adaptation.js. -->
+  <dialog id="dialogue-adaptation" class="dialogue">
+    <form id="formulaire-adaptation" method="dialog" novalidate>
+      <h2>On l'adapte ? 🌱</h2>
+      <p id="texte-adaptation" class="info"></p>
+      <div id="etape-blocages" class="choix-blocages"></div>
+      <div id="etape-reponse" hidden>
+        <p id="question-adaptation" class="question-adaptation"></p>
+        <div id="champs-adaptation"></div>
+      </div>
+      <div class="actions-dialogue">
+        <button type="button" id="bouton-retour-adaptation" class="bouton-texte" hidden>← Autre raison</button>
+        <span class="espace"></span>
+        <button type="button" id="bouton-laisser-adaptation" class="bouton-secondaire">Laisser comme ça</button>
+        <button type="submit" id="bouton-valider-adaptation" class="bouton-principal" hidden>Valider</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ============ ÉCRAN DE VERROUILLAGE (option des réglages) ============ -->
   <!-- Une fenêtre qui couvre TOUT l'écran tant que la personne n'a pas tapé
        le code de l'appli (ou posé son doigt, si elle a
@@ -530,7 +565,7 @@
 
   <!-- ============ LES SCRIPTS ============
        L'ORDRE COMPTE : chaque fichier utilise ceux chargés avant lui.
-       config → outils → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → natif → verrou → ecran-commun → ecran-… → exemples → app -->
+       config → outils → stockage → moments → priorite → rappels → recurrence → cycle → agenda → modeles → programme → adaptation → natif → verrou → ecran-commun → ecran-… → exemples → app -->
   <script src="js/config.js"></script>
   <script src="js/outils.js"></script>
   <script src="js/stockage.js"></script>
@@ -542,10 +577,12 @@
   <script src="js/agenda.js"></script>
   <script src="js/modeles.js"></script>
   <script src="js/programme.js"></script>
+  <script src="js/adaptation.js"></script>
   <script src="js/natif.js"></script>
   <script src="js/verrou.js"></script>
   <script src="js/ecran-commun.js"></script>
   <script src="js/ecran-liste.js"></script>
+  <script src="js/ecran-adaptation.js"></script>
   <script src="js/ecran-formulaire.js"></script>
   <script src="js/ecran-assistant.js"></script>
   <script src="js/ecran-agenda.js"></script>

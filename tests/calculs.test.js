@@ -249,3 +249,52 @@ test('rappels appli ouverte : le texte est transmis, la tâche notée « déjà 
   assert.equal(t.rappelEnvoye, true);
   assert.equal(TDA.rappels.verifierArrives([t, u], maintenant, x => textes.push(x)), false); // rien deux fois
 });
+
+test('« On l\'adapte ? » : proposé au 3ᵉ report, puis pas avant 7 jours', () => {
+  const t = { id: 'a', titre: 'Impôts', etapes: [], faiteLe: null };
+  TDA.adaptation.compterReport(t); TDA.adaptation.compterReport(t);
+  assert.equal(TDA.adaptation.aProposer(t, maintenant), false);           // 2 reports : pas encore
+  TDA.adaptation.compterReport(t);
+  assert.equal(TDA.adaptation.aProposer(t, maintenant), true);            // 3ᵉ report
+  TDA.adaptation.noterProposee(t, maintenant);
+  TDA.adaptation.compterReport(t);
+  assert.equal(TDA.adaptation.aProposer(t, new Date(dans(24 * 6))), false); // déjà proposé il y a 6 jours
+  assert.equal(TDA.adaptation.aProposer(t, new Date(dans(24 * 7))), true);  // 7 jours après : oui
+  // Une adaptation repart de zéro ; une réponse vide ne change rien.
+  assert.equal(TDA.adaptation.appliquer(t, 'grosse', { texte: '  ' }), false);
+  assert.equal(TDA.adaptation.appliquer(t, 'grosse', { texte: 'Sortir le dossier' }), true);
+  assert.equal(t.reports, 0);
+  TDA.adaptation.appliquer(t, 'manque', { texte: 'le numéro fiscal' });
+  assert.deepEqual(json(t.etapes).map(e => e.texte), ['Obtenir : le numéro fiscal', 'Sortir le dossier']);
+  TDA.adaptation.appliquer(t, 'moment', { si: 'je finis mon café.', alors: 'j\'ouvre le dossier' });
+  assert.equal(t.plan, 'Si je finis mon café, alors j\'ouvre le dossier.');
+  assert.equal(TDA.adaptation.appliquer(t, 'moment', { si: 'x', alors: '' }), false);
+  TDA.adaptation.appliquer(t, 'desagreable', { texte: 'avec ma playlist' });
+  assert.equal(t.plan, '🎧 Je la fais avec ma playlist');
+});
+
+test('🤝 avec quelqu\'un : sort de la tâche du moment, rappel chaque semaine', () => {
+  const base = { creeLe: dans(-100), echeance: null, duree: 30, etapes: [], faiteLe: null, rappel: null, etiquettes: ['important'], moment: 'partout' };
+  const t = { ...base, id: 'aide', titre: 'Ranger la cave', reporteJusqua: dans(1), rappel: dans(1), reports: 3 };
+  const u = { ...base, id: 'seule', titre: 'Arroser', reporteJusqua: null };
+  TDA.adaptation.mettreAvecAide(t, ' Léa ', maintenant);
+  assert.equal(t.aide.avec, 'Léa');
+  assert.equal(t.reporteJusqua, null);
+  assert.equal(t.rappel, null);                                            // le rappel du report est retiré
+  const p = json(TDA.programme.calculer([t, u], TDA.config.MOMENTS_PAR_DEFAUT, true, maintenant));
+  assert.deepEqual(p.etapes[0].ordre.map(([id]) => id), ['seule']);
+  assert.equal(TDA.adaptation.messageAide(t), 'Coucou Léa ! Est-ce que tu pourrais m\'aider pour « Ranger la cave » ? On se cale un moment ensemble ?');
+  // Lundi 30/11 10 h → samedi 5/12 10 h (par défaut), puis chaque semaine
+  const r = json(TDA.adaptation.rappelsAVenir([t, u], {}, maintenant));
+  assert.equal(r.length, 4);
+  assert.deepEqual(r.map(x => new Date(x.quand).toString().slice(0, 21)),
+    ['Sat Dec 05 2026 10:00', 'Sat Dec 12 2026 10:00', 'Sat Dec 19 2026 10:00', 'Sat Dec 26 2026 10:00']);
+  assert.equal(r[0].nombre, 1);
+  // Le jour même mais déjà passé → la semaine suivante
+  assert.equal(TDA.adaptation.prochainRappel(1, '09:00', maintenant).getDate(), 7);
+  assert.equal(TDA.adaptation.prochainRappel(1, '11:00', maintenant).getDate(), 30);
+  // Coupé dans ⚙️, ou onglet vide : aucun rappel
+  assert.deepEqual(json(TDA.adaptation.rappelsAVenir([t], { aideRappelActif: false }, maintenant)), []);
+  TDA.adaptation.retirerAide(t);
+  assert.deepEqual(json(TDA.adaptation.rappelsAVenir([t, u], {}, maintenant)), []);
+});

@@ -401,6 +401,25 @@ button { cursor: pointer; }
 .choix-report { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .choix-report button { min-height: 52px; font-size: 1rem; }
 
+/* ---------- « On l'adapte ? » (voir js/ecran-adaptation.js) ---------- */
+.choix-blocages { display: grid; gap: 8px; }
+.bouton-blocage {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; text-align: left;
+  border: 1px solid var(--bordure); border-radius: 14px; background: var(--reflet-gelee), var(--carte); color: var(--texte); font-size: 1rem;
+}
+.bouton-blocage span { font-size: 1.3rem; }
+.question-adaptation { font-weight: 600; margin: 4px 0 8px; }
+.ligne-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Le plan « Si…, alors… » sur la carte « Maintenant » */
+.plan-tache { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: var(--principal-clair); color: var(--principal); }
+
+/* ---------- L'onglet 🤝 « Ensemble » ---------- */
+.liste-aide { display: grid; gap: 10px; }
+.carte-aide { padding: 12px 14px; border: 1px solid var(--bordure); border-radius: 16px; background: var(--reflet-gelee), var(--carte); list-style: none; }
+.carte-aide .tache-titre { font-weight: 600; margin-bottom: 6px; }
+.boutons-aide { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.boutons-aide button { min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; }
+
 /* ---------- Écran de verrouillage (voir js/verrou.js) ----------
    C'est une fenêtre <dialog> qui prend TOUT l'écran, fond opaque :
    rien de l'appli ne se voit derrière. */
@@ -437,6 +456,8 @@ button { cursor: pointer; }
   border-radius: 12px 12px 0 0; background: transparent; color: var(--texte-doux); font-weight: 600;
 }
 .onglet.actif { background: var(--reflet-gelee), var(--carte); color: var(--principal); box-shadow: inset 0 -3px 0 var(--principal-vif); }
+/* 3 onglets (Tâches, Agenda, Ensemble) : sur une ligne, même sur un écran étroit */
+.onglet { white-space: nowrap; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: clamp(.78rem, 3.4vw, 1rem); }
 
 /* =====================================================================
    L'AGENDA (js/agenda.js)

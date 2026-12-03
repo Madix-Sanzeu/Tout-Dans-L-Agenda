@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v48',
+  VERSION: 'tda-v49',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -190,6 +190,51 @@ TDA.config = {
   // (en minutes ; 1440 = 24 h). Le rappel est reprogrammé à la fin du report.
   // 15 et 30 min ajoutés à la demande de Max (03/12) : 6 boutons, 3 lignes de 2.
   REPORTS_MINUTES: [15, 30, 60, 180, 360, 1440],
+
+  /* ---------- « On l'adapte ? » (voir js/adaptation.js) ----------
+     Une tâche reportée plusieurs fois (« Pas maintenant ») n'est pas un
+     échec : c'est souvent le signe qu'elle est mal taillée. Au bout de
+     SEUIL_REPORTS reports, l'appli propose de l'adapter (demande de Max,
+     03/12). Jamais de compteur visible ni de reproche ; au plus une fois
+     tous les REPROPOSER_APRES_JOURS jours pour une même tâche.
+     Chaque blocage mène à une adaptation (« type ») :
+     - etape     : une toute petite première étape, ajoutée en tête
+                   (découpage, TCC du TDAH adulte) ;
+     - manque    : une étape « Obtenir : … » en tête ;
+     - agreable  : l'associer à quelque chose d'agréable ;
+     - si-alors  : un plan « Si…, alors… » (intentions de mise en œuvre,
+                   Gollwitzer : mieux étudiées chez l'enfant TDAH) ;
+     - aide      : la faire avec quelqu'un (onglet 🤝 « Ensemble ») ;
+     - supprimer : elle n'est plus utile (on peut annuler).
+     👉 Seuil, textes et ordre à valider avec Learnhavior. */
+  ADAPTATION: {
+    SEUIL_REPORTS: 3,
+    REPROPOSER_APRES_JOURS: 7,
+    BLOCAGES: [
+      { id: 'grosse', emoji: '🐘', nom: 'Elle est trop grosse', type: 'etape',
+        question: 'Quelle toute petite première étape (2 à 5 min) ?', exemple: 'ex. sortir le dossier du tiroir' },
+      { id: 'floue', emoji: '🌫️', nom: 'Je ne sais pas par où commencer', type: 'etape',
+        question: 'Quelle est la toute première action visible ?', exemple: 'ex. ouvrir le mail de la banque' },
+      { id: 'desagreable', emoji: '😖', nom: 'Elle est désagréable', type: 'agreable',
+        question: 'Avec quoi d\'agréable la faire ?', exemple: 'ex. avec ma playlist préférée' },
+      { id: 'moment', emoji: '🕰️', nom: 'Ce n\'est jamais le bon moment', type: 'si-alors',
+        question: 'Un plan « Si…, alors… » : à quel moment précis, et pour faire quoi ?',
+        exemple: 'ex. je finis mon café du matin', exempleAlors: 'ex. j\'ouvre le dossier' },
+      { id: 'manque', emoji: '🧩', nom: 'Il me manque quelque chose', type: 'manque',
+        question: 'Qu\'est-ce qui te manque ?', exemple: 'ex. le numéro de dossier' },
+      { id: 'aide', emoji: '🤝', nom: 'Je préfère la faire avec quelqu\'un', type: 'aide',
+        question: 'Avec qui ? (facultatif, ça reste sur ton téléphone)', exemple: 'ex. Léa' },
+      { id: 'inutile', emoji: '🍃', nom: 'Elle n\'est plus utile', type: 'supprimer' }
+    ],
+    // Le rappel hebdomadaire de l'onglet 🤝 « Ensemble » (réglable
+    // dans ⚙️ → 🔔). Il ne sonne que s'il y a des tâches dans l'onglet.
+    // jour : 0 = dimanche … 6 = samedi.
+    RAPPEL_AIDE: { ACTIF: true, JOUR: 6, HEURE: '10:00', SEMAINES_A_L_AVANCE: 4 },
+    // Texte DISCRET (écran verrouillé) : jamais le titre des tâches.
+    NOTIF_AIDE_TITRE: '🤝 Ensemble',
+    // Le message proposé pour prévenir la personne (menu Partager)
+    MESSAGE_AIDE: 'Coucou{avec} ! Est-ce que tu pourrais m\'aider pour « {titre} » ? On se cale un moment ensemble ?'
+  },
 
   /* La notification FIXE « tâche du moment / en cours » (appli Android) :
      elle reste en haut des notifications (on ne peut pas la balayer) et
