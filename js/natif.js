@@ -149,7 +149,7 @@ TDA.natif = (function () {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
     // Avec les petits rappels avant l'heure (« Dans 1 h : … »)
-    const liste = TDA.rappels.aVenir(taches)
+    const liste = TDA.rappels.aVenir(taches, TDA.stockage.lireMoments())
       .sort((a, b) => a.quand.localeCompare(b.quand))
       .slice(0, MAX_ANDROID);
     const notifications = liste.map(r => ({

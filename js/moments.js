@@ -44,6 +44,33 @@ TDA.moments = (function () {
     return ['partout', ...ids];
   }
 
+  // Le moment "id" est-il actif à cette date ? ("partout", ou un moment
+  // inconnu, l'est toujours.)
+  function estActif(moments, id, date) {
+    const moment = moments.find(m => m.id === id);
+    if (!moment) return true;
+    return moment.plages.some(plage => plageActive(plage, date));
+  }
+
+  // Le prochain DÉBUT d'une plage du moment "id", à partir de "date"
+  // (incluse). Sert à décaler un rappel tombé hors de son moment.
+  // null si le moment n'a aucune plage (on cherche sur 8 jours).
+  function prochainDebut(moments, id, date) {
+    const moment = moments.find(m => m.id === id);
+    if (!moment) return null;
+    let meilleur = null;
+    for (let i = 0; i <= 8; i++) {
+      const jour = new Date(date.getFullYear(), date.getMonth(), date.getDate() + i);
+      for (const plage of moment.plages) {
+        if (!plage.jours.includes(jour.getDay())) continue;
+        const debut = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), 0, enMinutes(plage.debut));
+        if (debut >= date && (!meilleur || debut < meilleur)) meilleur = debut;
+      }
+      if (meilleur) return meilleur;
+    }
+    return null;
+  }
+
   // Tous les moments, y compris "N'importe quand", pour les menus déroulants.
   function tous(moments) {
     return [TDA.config.MOMENT_PARTOUT, ...moments];
@@ -54,5 +81,5 @@ TDA.moments = (function () {
     return tous(moments).find(m => m.id === id) || TDA.config.MOMENT_PARTOUT;
   }
 
-  return { actifs, tous, trouver };
+  return { actifs, estActif, prochainDebut, tous, trouver };
 })();

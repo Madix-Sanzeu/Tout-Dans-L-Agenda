@@ -66,13 +66,17 @@ TDA.rappels = (function () {
   // Parcourt les tâches et déclenche les rappels arrivés à l'heure.
   // "prevenir" est la fonction qui montre le texte (app.js : le bandeau).
   // Renvoie true si au moins une tâche a été modifiée (pour sauvegarder).
-  function verifierArrives(taches, maintenant = new Date(), prevenir = () => {}) {
+  // "moments" (facultatif) : hors du moment de vie de la tâche, rien ne
+  // s'affiche (les « Dans 1 h / 15 min » passés sont notés sans bruit ; le
+  // rappel choisi attend le début du moment).
+  function verifierArrives(taches, maintenant = new Date(), prevenir = () => {}, moments = null) {
     let modifie = false;
     for (const tache of taches) {
       if (tache.faiteLe) continue;
+      const horsMoment = Boolean(moments) && !TDA.moments.estActif(moments, tache.moment, maintenant);
       // Les rappels automatiques (1 h et 15 min avant) : même sans rappel choisi.
-      if (verifierAvant(tache, maintenant, prevenir)) modifie = true;
-      if (!tache.rappel || tache.rappelEnvoye) continue;
+      if (verifierAvant(tache, maintenant, horsMoment ? () => {} : prevenir)) modifie = true;
+      if (!tache.rappel || tache.rappelEnvoye || horsMoment) continue;
       if (new Date(tache.rappel) <= maintenant) {
         prevenir(texteRappel(tache));
         tache.rappelEnvoye = true;   // pour ne pas sonner deux fois
@@ -125,21 +129,45 @@ TDA.rappels = (function () {
       });
   }
 
-  function aVenir(taches) {
+  // RAPPELS HORS DU MOMENT DE VIE (demande de Max, 06/12) : un rappel
+  // d'une tâche « Travail » qui tomberait pendant le temps libre ne sonne
+  // pas. Il est remplacé par UN rappel « C'est le moment ! » au début du
+  // prochain créneau du moment (plusieurs rappels décalés au même début =
+  // un seul). Rien ne change pour « N'importe quand ».
+  function selonLeMoment(rappels, tache, moments) {
+    if (!moments || !tache.moment || tache.moment === 'partout') return rappels;
+    const gardes = [];
+    const decales = new Map();
+    for (const r of rappels) {
+      const quand = new Date(r.quand);
+      const debut = TDA.moments.estActif(moments, tache.moment, quand) ? null : TDA.moments.prochainDebut(moments, tache.moment, quand);
+      if (!debut) { gardes.push(r); continue; }   // dans le moment (ou moment sans créneau) : inchangé
+      const cle = debut.toISOString();
+      if (!decales.has(cle)) decales.set(cle, { tacheId: r.tacheId.split('@')[0] + '@moment' + debut.getTime(), quand: cle, titre: r.titre });
+    }
+    const dejaLa = new Set(gardes.map(r => new Date(r.quand).getTime()));
+    return gardes.concat([...decales.values()].filter(r => !dejaLa.has(new Date(r.quand).getTime())));
+  }
+
+  // "moments" (facultatif) : les moments de vie, pour décaler les rappels
+  // tombés hors du moment de leur tâche (voir selonLeMoment).
+  function aVenir(taches, moments = null) {
     const maintenant = new Date();
     const liste = [];
     for (const t of taches) {
       if (t.faiteLe) continue;
       const titre = t.titre.slice(0, 140);
+      const rappels = [];
       // Le rappel choisi (facultatif)
       if (t.rappel && !t.rappelEnvoye && new Date(t.rappel) > maintenant) {
-        liste.push({ tacheId: t.id, quand: t.rappel, titre });
+        rappels.push({ tacheId: t.id, quand: t.rappel, titre });
       }
       // Les rappels automatiques (1 h et 15 min avant)…
-      ajouterAvant(liste, maintenant, t.id, heureDeReference(t), titre);
+      ajouterAvant(rappels, maintenant, t.id, heureDeReference(t), titre);
       // … et à l'heure de l'échéance
-      ajouterALHeure(liste, maintenant, t.id, t.echeance, t.rappel, titre);
-      if (t.recurrence && t.rappel) ajouterRecurrentes(liste, maintenant, t, titre);
+      ajouterALHeure(rappels, maintenant, t.id, t.echeance, t.rappel, titre);
+      if (t.recurrence && t.rappel) ajouterRecurrentes(rappels, maintenant, t, titre);
+      liste.push(...selonLeMoment(rappels, t, moments));
     }
     return liste;
   }

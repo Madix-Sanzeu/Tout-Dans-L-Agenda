@@ -2,8 +2,8 @@
    cycle.js — LE SUIVI DU CYCLE (OPTION, désactivée par défaut)
    ---------------------------------------------------------------------
    La personne note ses dates de règles ; l'appli ESTIME les 4 phases
-   (menstruelle, folliculaire, ovulatoire, lutéale) et demande, quand une
-   phase est censée commencer : « Es-tu dans cette phase ? ».
+   (menstruelle, folliculaire, ovulatoire, lutéale) et demande chaque jour :
+   « Es-tu dans cette phase ? ».
    Ses réponses corrigent l'estimation (pour les règles) et sont gardées
    dans un petit historique (utile à montrer en séance, plus tard).
 
@@ -191,44 +191,33 @@ TDA.cycle = (function () {
     return { phase, estimee: !vu, jour: o + 1 };
   }
 
-  // Le premier jour de chaque phase du cycle EN COURS (pour les questions).
-  function debutsDesPhases(c, aujourdhui) {
-    const der = dernieres(c);
-    const resultat = {};
-    if (!der) return resultat;
-    const fin = (debutsPrevus(c, ajouter(aujourdhui, HORIZON_JOURS), aujourdhui)[0]) || ajouter(der.debut, dureeCycle(c));
-    for (let j = der.debut; j < fin; j = ajouter(j, 1)) {
-      const p = phaseDuJour(c, j, aujourdhui);
-      if (p && !resultat[p.phase]) resultat[p.phase] = j;
-    }
-    return resultat;
-  }
-
   /* ---------- « Es-tu dans cette phase ? » ----------
-     Au plus UNE question par jour, dans cet ordre :
-     1. les règles suivantes ont-elles commencé ? (Oui / Pas encore)
-     2. les règles en cours sont-elles finies ? (Oui, encore / C'est fini)
-     3. la phase estimée du jour (folliculaire, ovulatoire, lutéale), une fois par phase. */
+     UNE question CHAQUE JOUR (demande de Max, 06/12 ; avant : seulement aux
+     changements de phase, et silence définitif après 3 « Pas encore »).
+     Dans cet ordre :
+     1. les règles suivantes ont-elles commencé ? (Oui / Pas encore) — dès
+        la date prévue, puis chaque jour jusqu'au « Oui » ;
+     2. les règles en cours sont-elles finies ? (Oui, encore / C'est fini) —
+        chaque jour à partir du 2ᵉ jour, jusqu'à « C'est fini » ;
+     3. sinon, la phase estimée du jour (folliculaire, ovulatoire, lutéale). */
   const REPONSES_PHASE = [
     { id: 'oui', texte: 'Oui' }, { id: 'non', texte: 'Non' }, { id: 'nsp', texte: 'Je ne sais pas' }
   ];
 
-  // Une question est-elle bloquée par une relance (« Pas encore » → demain) ?
+  // « Pas encore » / « Oui, encore » : la question revient le lendemain.
   function relanceOk(c, cle, aujourdhui) {
     const r = c.relances[cle];
-    if (!r) return true;
-    return r.fois < C().RELANCES_MAX && r.prochaine <= aujourdhui;
+    return !r || r.prochaine <= aujourdhui;
   }
   const dejaRepondu = (c, cle) => c.reponses.some(r => r.cle === cle);
 
   // Le détail affiché sous une question : « 🌸 Menstruelle — description ».
   const detailPhase = phase => C().PHASES[phase].emoji + ' ' + C().PHASES[phase].nom + ' — ' + C().PHASES[phase].description;
 
-  // Question 1 : les règles suivantes ont-elles commencé ? (null si trop relancée)
+  // Question 1 : les règles suivantes ont-elles commencé ?
   function questionRegles(c, der) {
     const cle = der.debut + '|regles';
     const rr = c.relances[cle];
-    if (rr && rr.fois >= C().RELANCES_MAX) return null;
     const prevu = c.attendues || ajouter(der.debut, dureeCycle(c));
     return {
       cle, type: 'regles', phase: 'menstruelle', date: rr ? rr.prochaine : prevu,
@@ -242,58 +231,54 @@ TDA.cycle = (function () {
     if (der.fin) return null;
     const cle = der.debut + '|fin';
     const rf = c.relances[cle];
-    if (rf && rf.fois >= C().RELANCES_MAX) return null;
     return {
-      cle, type: 'fin', phase: 'menstruelle', date: rf ? rf.prochaine : ajouter(der.debut, dureeRegles(c)),
+      cle, type: 'fin', phase: 'menstruelle', date: rf ? rf.prochaine : ajouter(der.debut, 1),
       texte: 'Es-tu toujours dans cette phase ?', detail: detailPhase('menstruelle'),
       reponses: [{ id: 'oui', texte: 'Oui, encore' }, { id: 'fini', texte: 'C\'est fini' }]
     };
   }
 
-  // Questions 3 : les autres phases du cycle en cours.
-  function questionsPhases(c, der, aujourdhui) {
-    const debuts = debutsDesPhases(c, aujourdhui);
-    return ['folliculaire', 'ovulatoire', 'luteale']
-      .filter(phase => debuts[phase] && !dejaRepondu(c, der.debut + '|' + phase))
-      .map(phase => ({
-        cle: der.debut + '|' + phase, type: 'phase', phase, date: debuts[phase],
-        texte: 'Es-tu dans cette phase ?', detail: detailPhase(phase),
-        reponses: REPONSES_PHASE
-      }));
-  }
-
-  // Les questions « dues » (aujourd'hui ou plus tard), avec leur date.
-  function questionsDues(c, aujourdhui) {
-    const der = dernieres(c);
-    if (!der) return [];
-    return [questionRegles(c, der), questionFin(c, der), ...questionsPhases(c, der, aujourdhui)]
-      .filter(Boolean);
+  // Question 3 : la phase estimée de CE jour (une réponse par jour).
+  function questionPhase(c, der, aujourdhui) {
+    const actuelle = phaseDuJour(c, aujourdhui, aujourdhui);
+    if (!actuelle || actuelle.phase === 'menstruelle') return null;   // les règles : questions 1 et 2
+    const cle = der.debut + '|' + actuelle.phase + '|' + aujourdhui;
+    if (dejaRepondu(c, cle)) return null;
+    return {
+      cle, type: 'phase', phase: actuelle.phase, date: aujourdhui,
+      texte: 'Es-tu dans cette phase ?', detail: detailPhase(actuelle.phase),
+      reponses: REPONSES_PHASE
+    };
   }
 
   // LA question à poser aujourd'hui (ou null).
   function questionDuJour(c, aujourdhui = aujourdhuiTexte()) {
     if (!c || c.plusTard === aujourdhui) return null;
-    const dues = questionsDues(c, aujourdhui).filter(q => q.date <= aujourdhui && relanceOk(c, q.cle, aujourdhui));
-    // Règles et fin d'abord ; pour les autres phases, seulement celle du jour
-    // (inutile de demander « folliculaire ? » si on est déjà en lutéale).
-    const prioritaire = dues.find(q => q.type === 'regles') || dues.find(q => q.type === 'fin');
-    if (prioritaire) return prioritaire;
-    const actuelle = phaseDuJour(c, aujourdhui, aujourdhui);
-    return dues.find(q => q.type === 'phase' && actuelle && q.phase === actuelle.phase) || null;
+    const der = dernieres(c);
+    if (!der) return null;
+    const dues = [questionRegles(c, der), questionFin(c, der)]
+      .filter(q => q && q.date <= aujourdhui && relanceOk(c, q.cle, aujourdhui));
+    if (dues.length) return dues.find(q => q.type === 'regles') || dues[0];
+    // Déjà répondu aujourd'hui à une question de règles : rien d'autre.
+    if (c.reponses.some(r => r.date === aujourdhui)) return null;
+    return questionPhase(c, der, aujourdhui);
   }
 
-  // Les notifications à programmer (appli Android) : une par question due,
-  // à l'heure HEURE_QUESTION. natif.js ignore celles déjà passées.
+  // Les notifications à programmer (appli Android) : une par JOUR, à l'heure
+  // HEURE_QUESTION, sur NOTIF_JOURS jours (reprogrammées à chaque ouverture
+  // de l'appli). Aujourd'hui seulement s'il reste une question.
+  // natif.js ignore celles déjà passées.
   function notificationsAVenir(c, aujourdhui = aujourdhuiTexte()) {
-    if (!c) return [];
+    if (!c || !dernieres(c)) return [];
     const [h, m] = C().HEURE_QUESTION.split(':').map(Number);
-    return questionsDues(c, aujourdhui)
-      .filter(q => q.date >= aujourdhui)
-      .map(q => {
-        const d = versDate(q.date);
-        d.setHours(h, m, 0, 0);
-        return { cle: q.cle, quand: d.toISOString() };
-      });
+    const liste = [];
+    for (let i = questionDuJour(c, aujourdhui) ? 0 : 1; i < C().NOTIF_JOURS; i++) {
+      const jour = ajouter(aujourdhui, i);
+      const d = versDate(jour);
+      d.setHours(h, m, 0, 0);
+      liste.push({ cle: 'jour|' + jour, quand: d.toISOString() });
+    }
+    return liste;
   }
 
   /* ---------- Les réponses et les saisies ---------- */

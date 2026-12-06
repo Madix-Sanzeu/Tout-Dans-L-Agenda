@@ -66,6 +66,47 @@ test('« C’est l’heure ! » à l’heure de l’échéance, même pour une t
   assert.equal(json(TDA.rappels.aVenir([t2])).length, 1);
 });
 
+test('rappels hors du moment de vie : décalés au début du créneau suivant', () => {
+  // Lun. 30/11 10 h. Tâche « Travail » (9 h → 18 h en semaine), échéance
+  // samedi 05/12 10 h : ses 3 rappels (9 h, 9 h 45, 10 h) tombent le
+  // week-end → un seul « C'est le moment ! » lundi 07/12 à 9 h.
+  const t = { id: 'm', titre: 'Travail', etiquettes: [], moment: 'travail', creeLe: dans(-1),
+    echeance: new Date('2026-12-05T10:00:00').toISOString(), rappel: null, rappelEnvoye: false, faiteLe: null, reporteJusqua: null };
+  const moments = TDA.config.MOMENTS_PAR_DEFAUT;
+  const liste = json(TDA.rappels.aVenir([t], moments));
+  assert.deepEqual(liste.map(r => [r.quand, r.avant || null, Boolean(r.aLHeure)]),
+    [[new Date('2026-12-07T09:00:00').toISOString(), null, false]]);
+  // Dans le créneau : rien ne change ; « N'importe quand » non plus.
+  const dedans = { ...t, echeance: dans(3) };
+  assert.equal(json(TDA.rappels.aVenir([dedans], moments)).length, 3);
+  assert.equal(json(TDA.rappels.aVenir([{ ...t, moment: 'partout' }], moments)).length, 3);
+  // Appli ouverte hors du moment : aucun bandeau, le rappel choisi attend.
+  const choisi = { ...t, echeance: null, rappel: new Date('2026-11-29T10:00:00').toISOString() };
+  const textes = [];
+  TDA.rappels.verifierArrives([choisi], new Date('2026-11-29T12:00:00'), x => textes.push(x), moments);
+  assert.deepEqual(textes, []);
+  assert.equal(choisi.rappelEnvoye, false);
+  TDA.rappels.verifierArrives([choisi], new Date('2026-11-30T09:00:00'), x => textes.push(x), moments);
+  assert.equal(textes.length, 1);
+});
+
+test('cycle : une question chaque jour, et plus de silence après 3 « Pas encore »', () => {
+  const c = TDA.cycle.creer({ dernierDebut: '2026-11-02', dureeCycle: 28, dureeRegles: 5 }, '2026-11-25');
+  const types = [];
+  for (let i = 0; i < 14; i++) {
+    const jour = TDA.cycle.ajouter('2026-11-25', i);
+    const q = TDA.cycle.questionDuJour(c, jour);
+    types.push(q ? q.type : null);
+    if (q) TDA.cycle.repondre(c, q, q.type === 'regles' ? 'pasEncore' : 'oui', jour);
+    assert.equal(TDA.cycle.questionDuJour(c, jour), null, 'une seule question par jour');
+  }
+  // 25 → 29/11 : phase lutéale ; dès le 30/11 : « Tes règles ? » chaque jour.
+  assert.deepEqual(types, [...Array(5).fill('phase'), ...Array(9).fill('regles')]);
+  // Une notification par jour (aujourd'hui déjà répondu : à partir de demain).
+  const notifs = TDA.cycle.notificationsAVenir(c, '2026-12-08');
+  assert.equal(notifs.length, TDA.config.CYCLE.NOTIF_JOURS - 1);
+});
+
 test('ordre des priorités : ① urgent et important avant ② important avant ③ urgent', () => {
   const base = { moment: 'partout', creeLe: dans(-100), echeance: null, duree: 30, etapes: [] };
   const taches = [
@@ -182,6 +223,7 @@ function calculerTout() {
   }));
   R.rappels = {
     aVenir: TDA.rappels.aVenir(taches),
+    selonLesMoments: TDA.rappels.aVenir(taches, TDA.config.MOMENTS_PAR_DEFAUT),
     reference: taches.map(t => TDA.rappels.heureDeReference(t)),
     delais: [5, 15, 45, 60, 90, 120].map(TDA.rappels.delaiLisible)
   };

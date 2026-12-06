@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v49',
+  VERSION: 'tda-v50',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -331,7 +331,7 @@ TDA.config = {
     CYCLE_MIN: 15, CYCLE_MAX: 60, // un écart hors de ces bornes (oubli de saisie…) est ignoré dans la moyenne
     REGLES_MIN: 1, REGLES_MAX: 15,// durée des règles acceptée (jours)
     HEURE_QUESTION: '09:00',      // heure de la notification « Petit point du jour »
-    RELANCES_MAX: 3,              // « Pas encore » : on repose la question au plus 3 fois, puis silence
+    NOTIF_JOURS: 14,              // notifications « Petit point du jour » programmées à l'avance (une par jour)
     ESTIMER_MOIS: 12,             // le calendrier montre l'estimation sur 12 mois au plus
     // Notification DISCRÈTE (écran verrouillé) : jamais « règles » en clair.
     NOTIF_TITRE: 'Petit point du jour 🌿',
