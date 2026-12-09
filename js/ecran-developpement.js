@@ -22,9 +22,25 @@ TDA.ecranDeveloppement = (function () {
   const TEST_DANS_MINUTES = 2;
 
   function afficher() {
+    afficherRetourRappel();
     afficherVerification();
     afficherRappelsEnAttente();
     afficherInfos();
+  }
+
+  // Après un rappel, quand la tâche du moment revient-elle ? (1 min par
+  // défaut, choix de Max du 09/12 ; réglable seulement ici.)
+  function afficherRetourRappel() {
+    const E = TDA.config.EN_COURS;
+    $('choix-retour-rappel').innerHTML = E.RETOUR_APRES_RAPPEL
+      .map(c => `<option value="${c.id}">${c.nom}${c.id === E.RETOUR_RAPPEL_PAR_DEFAUT ? ' (par défaut)' : ''}</option>`).join('');
+    $('choix-retour-rappel').value = etat.reglages.retourRappel || E.RETOUR_RAPPEL_PAR_DEFAUT;
+  }
+
+  function changerRetourRappel(e) {
+    etat.reglages.retourRappel = e.target.value;
+    TDA.stockage.ecrireReglages(etat.reglages);
+    TDA.ecranListe.afficher();   // renvoie le programme (et le délai) à Android
   }
 
   // Résultat de la dernière vérification des rappels : OK (✅) ou le problème (⚠️)
@@ -35,21 +51,24 @@ TDA.ecranDeveloppement = (function () {
       : 'Pas encore vérifié.';
   }
 
-  // Ce qu'ANDROID garde réellement en attente (et pas ce que l'appli croit
-  // avoir demandé) : nombre de rappels, le prochain, et si l'heure exacte
-  // est autorisée. Utile pour comprendre un rappel qui n'arrive pas.
+  // Les rappels des tâches (joués par la notification unique, depuis
+  // tda-v51) et ce qu'ANDROID garde réellement en attente à part (questions
+  // du cycle, rappel de l'onglet 🤝), et si l'heure exacte est autorisée.
+  // Utile pour comprendre un rappel qui n'arrive pas.
   async function afficherRappelsEnAttente() {
     const zone = $('etat-attente-rappels');
+    const rappels = TDA.programme.calculer(etat.taches, etat.moments, true).rappels;
+    const lePremier = rappels[0]
+      ? ` — prochain : ${dateLisible(new Date(rappels[0].quand).toISOString())} (« ${rappels[0].titre} — ${rappels[0].texte} »)`
+      : '';
+    const ligneRappels = `📋 Rappels des tâches (notification unique) : ${rappels.length}${lePremier}.`;
     if (!TDA.natif.estNatif()) {
-      zone.textContent = '📋 Rappels en attente : seulement dans l\'appli Android.';
+      zone.textContent = ligneRappels + ' Autres notifications en attente : seulement dans l\'appli Android.';
       return;
     }
     try {
       const [attente, exactes] = await Promise.all([TDA.natif.rappelsEnAttente(), TDA.natif.alarmesExactes()]);
-      const prochain = attente.prochain
-        ? ` — prochain : ${dateLisible(attente.prochain.quand)} (« ${attente.prochain.titre} »)`
-        : '';
-      zone.textContent = `📋 Rappels en attente sur le téléphone : ${attente.nombre}${prochain}. `
+      zone.textContent = `${ligneRappels} 📋 À part (cycle, 🤝) en attente sur le téléphone : ${attente.nombre}. `
         + `⏰ À la minute près : ${exactes ? 'oui' : 'non'}.`;
     } catch (e) {
       zone.textContent = '📋 Rappels en attente : impossible de le savoir (' + (e && e.message) + ').';
@@ -121,6 +140,7 @@ TDA.ecranDeveloppement = (function () {
     }
     TDA.ecranReglages.ajouterPage('developpement', afficher);
     $('bouton-tester-rappel').addEventListener('click', testerRappel);
+    $('choix-retour-rappel').addEventListener('change', changerRetourRappel);
     $('bouton-dev-tache-test').addEventListener('click', ajouterTacheTest);
     $('bouton-dev-exemples').addEventListener('click', chargerExemples);
   }

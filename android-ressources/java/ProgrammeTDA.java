@@ -119,6 +119,107 @@ public class ProgrammeTDA {
         return -1;
     }
 
+    /* ---------- Les RAPPELS, dans la même notification (depuis tda-v51) ----------
+       Une seule notification à la fois (demande de Max, 09/12) : à l'heure
+       d'un rappel (« Dans 15 min », « C'est l'heure ! »…), il prend la place
+       de la tâche du moment, puis celle-ci revient après "retourRappelSecondes"
+       (1 min par défaut), ou dès qu'on appuie sur un bouton / qu'on balaie.
+       Mémoire (fichier de réglages) :
+         rappelRetenu : le rappel en train d'être montré (texte JSON) ; on le
+                        garde ici car l'appli ne renvoie que les rappels À VENIR ;
+         rappelVu     : heure (ms) du dernier rappel « vu » (bouton, balayage) ;
+         rappelSonne  : heure (ms) du dernier rappel qui a sonné (un seul son). */
+
+    // Le calcul, sans Android (testable) : le rappel à montrer maintenant,
+    // ou null. "retenu" : celui déjà montré (peut être null).
+    static JSONObject choisirRappel(JSONObject p, JSONObject retenu, Set<String> faites, long vu, long maintenant) {
+        JSONObject choisi = retenu != null && retenu.optLong("quand") > vu ? retenu : null;
+        JSONArray rappels = p.optJSONArray("rappels");
+        for (int i = 0; rappels != null && i < rappels.length(); i++) {
+            JSONObject r = rappels.optJSONObject(i);
+            if (r == null) continue;
+            long quand = r.optLong("quand");
+            // Le plus RÉCENT des rappels déjà arrivés et pas encore vus
+            if (quand <= maintenant && quand > vu && (choisi == null || quand >= choisi.optLong("quand"))) choisi = r;
+        }
+        if (choisi == null) return null;
+        // Tâche cochée (bouton de la notification, ou dans l'appli) : plus de rappel
+        if (faites.contains(choisi.optString("id"))) return null;
+        JSONArray aFaire = p.optJSONArray("aFaire");
+        if (aFaire != null && !contient(aFaire, choisi.optString("id"))) return null;
+        // Délai écoulé : la tâche du moment revient (seulement si elle est
+        // activée ; sinon le rappel reste, comme une notification ordinaire)
+        long fin = finDuRappel(p, choisi);
+        if (fin >= 0 && maintenant >= fin) return null;
+        return choisi;
+    }
+
+    // L'heure où la tâche du moment reprend sa place (-1 = pas de limite).
+    static long finDuRappel(JSONObject p, JSONObject rappel) {
+        int secondes = p.optInt("retourRappelSecondes", 60);
+        if (secondes < 0 || !p.optBoolean("actif", true)) return -1;
+        return rappel.optLong("quand") + secondes * 1000L;
+    }
+
+    static boolean contient(JSONArray liste, String texte) {
+        for (int i = 0; i < liste.length(); i++) {
+            if (texte.equals(liste.optString(i))) return true;
+        }
+        return false;
+    }
+
+    // Le rappel à montrer MAINTENANT (null = aucun), retenu en mémoire.
+    static JSONObject rappelActuel(Context contexte, JSONObject p, Contenu c, long maintenant) {
+        SharedPreferences r = reglages(contexte);
+        JSONObject retenu = null;
+        try {
+            String texte = r.getString("rappelRetenu", null);
+            if (texte != null) retenu = new JSONObject(texte);
+        } catch (Exception e) {
+            retenu = null;
+        }
+        JSONObject choisi = choisirRappel(p, retenu, c.faites, r.getLong("rappelVu", 0), maintenant);
+        if (choisi == null) r.edit().remove("rappelRetenu").apply();
+        else r.edit().putString("rappelRetenu", choisi.toString()).apply();
+        return choisi;
+    }
+
+    // Bouton appuyé ou notification balayée : le rappel montré est « vu ».
+    static void rappelVu(Context contexte) {
+        SharedPreferences r = reglages(contexte);
+        try {
+            String texte = r.getString("rappelRetenu", null);
+            if (texte == null) return;
+            long quand = new JSONObject(texte).optLong("quand");
+            r.edit().putLong("rappelVu", Math.max(quand, r.getLong("rappelVu", 0))).remove("rappelRetenu").apply();
+        } catch (Exception e) {
+            r.edit().remove("rappelRetenu").apply();
+        }
+    }
+
+    // La prochaine heure où il faut tout redessiner pour les rappels :
+    // le prochain rappel à venir, ou la fin du rappel montré (-1 = aucune).
+    static long prochainRappel(Context contexte, long maintenant) {
+        JSONObject p = programme(contexte);
+        if (p == null) return -1;
+        long prochaine = -1;
+        long vu = reglages(contexte).getLong("rappelVu", 0);
+        JSONArray rappels = p.optJSONArray("rappels");
+        for (int i = 0; rappels != null && i < rappels.length(); i++) {
+            JSONObject rappel = rappels.optJSONObject(i);
+            long quand = rappel == null ? -1 : rappel.optLong("quand");
+            if (quand > maintenant && quand > vu && (prochaine < 0 || quand < prochaine)) prochaine = quand;
+        }
+        try {
+            String texte = reglages(contexte).getString("rappelRetenu", null);
+            long fin = texte == null ? -1 : finDuRappel(p, new JSONObject(texte));
+            if (fin > maintenant && (prochaine < 0 || fin < prochaine)) prochaine = fin;
+        } catch (Exception e) {
+            // rappel retenu illisible : on l'ignore
+        }
+        return prochaine;
+    }
+
     // Le contenu à afficher MAINTENANT : l'étape actuelle du programme,
     // corrigée par les boutons appuyés depuis (file d'attente).
     // null = pas encore de programme (l'appli n'a jamais été ouverte).

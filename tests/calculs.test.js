@@ -165,6 +165,29 @@ test('programme de la tâche du moment : change au bon moment, appli fermée', (
   assert.ok(json(TDA.programme.calculer(commencee, moments, true, maintenant)).etapes.every(e => e.enCours === 'perso'));
 });
 
+test('une seule notification : les rappels font partie du programme', () => {
+  // Échéance à 11 h : « Dans 15 min » à 10 h 45 et « C'est l'heure ! » à 11 h
+  // (« Dans 1 h » tombe pile maintenant : déjà passé).
+  const base = { creeLe: dans(-24), duree: 30, etapes: [], faiteLe: null, reporteJusqua: null, rappel: null, etiquettes: [], moment: 'partout' };
+  const taches = [
+    { ...base, id: 'a', titre: 'Ranger', echeance: dans(1) },
+    { ...base, id: 'b', titre: 'Faite', echeance: dans(2), faiteLe: dans(-1) },
+    // Récurrente : ses rappels portent l'identifiant de la TÂCHE (sans « ~1 »)
+    { ...base, id: 'r', titre: 'Médicament', rappel: dans(3), recurrence: { unite: 'jour', intervalle: 1, ancre: dans(3), fin: null } }
+  ];
+  const p = json(TDA.programme.calculer(taches, TDA.config.MOMENTS_PAR_DEFAUT, false, maintenant));
+  const resume = p.rappels.map(r => `${new Date(r.quand).toTimeString().slice(0, 5)} ${r.id} ${r.titre} — ${r.texte}`);
+  assert.deepEqual(resume.slice(0, 3), ['10:45 a 🔔 Ranger — Dans 15 min', '11:00 a ⏰ Ranger — C\'est l\'heure !', '12:00 r 🔔 Médicament — Dans 1 h']);
+  assert.ok(p.rappels.every(r => r.id !== 'b'), 'pas de rappel pour une tâche faite');
+  assert.ok(p.rappels.every((r, i) => !i || r.quand >= p.rappels[i - 1].quand), 'dans l\'ordre du temps');
+  assert.ok(p.rappels.some(r => r.id === 'r' && r.quand > new Date(dans(24)).getTime()), 'récurrente : les jours suivants aussi');
+  assert.deepEqual(p.aFaire, ['a', 'r']);
+  // Deux rappels à la même minute : un seul, qui annonce l'autre
+  const deux = [taches[0], { ...base, id: 'c', titre: 'Courrier', echeance: dans(1) }];
+  const groupes = json(TDA.programme.calculer(deux, TDA.config.MOMENTS_PAR_DEFAUT, true, maintenant)).rappels;
+  assert.deepEqual(groupes.map(r => r.id + ' ' + r.texte), ['a Dans 15 min · + 1 autre rappel', 'a C\'est l\'heure ! · + 1 autre rappel']);
+});
+
 // ---------- 2. Instantané (beaucoup de cas) ----------
 
 function tachesVariees() {

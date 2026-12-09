@@ -171,15 +171,18 @@ TDA.ecranListe = (function () {
   // et le widget restent à jour appli fermée. Option ⚙️ (activée par
   // défaut) ; titres visibles sauf si la personne a masqué le nom des
   // tâches (même case que pour le widget : widgetTitres) ; délai de retour
-  // après un balayage choisi dans ⚙️ (retourBalayage).
+  // après un balayage choisi dans ⚙️ (retourBalayage). Les RAPPELS passent
+  // par cette même notification (une seule à la fois) ; la tâche du moment
+  // revient après le délai retourRappel (réglable dans 🛠 Développement).
   function majTacheDuMoment(maintenant) {
     const R = etat.reglages;
     const E = TDA.config.EN_COURS;
-    const retour = E.RETOUR_APRES_BALAYAGE.find(c => c.id === R.retourBalayage)
-      || E.RETOUR_APRES_BALAYAGE.find(c => c.id === E.RETOUR_PAR_DEFAUT);
+    const choix = (liste, id, parDefaut) => liste.find(c => c.id === id) || liste.find(c => c.id === parDefaut);
     TDA.natif.majTacheDuMoment({
       actif: R.enCoursActif !== false,
-      retourSecondes: retour.secondes,
+      retourSecondes: choix(E.RETOUR_APRES_BALAYAGE, R.retourBalayage, E.RETOUR_PAR_DEFAUT).secondes,
+      retourRappelSecondes: choix(E.RETOUR_APRES_RAPPEL, R.retourRappel, E.RETOUR_RAPPEL_PAR_DEFAUT).secondes,
+      afficherTitres: R.widgetTitres !== false,
       programme: TDA.programme.calculer(etat.taches, etat.moments, R.widgetTitres !== false, maintenant)
     });
   }

@@ -17,7 +17,8 @@
 
    L'outil Java TacheDuMomentTDA (android-ressources/java) garde ce
    programme, affiche la bonne étape au bon moment (alarme Android) et
-   met le widget à jour, même appli fermée. Java ne CALCULE rien : toute
+   met le widget à jour, même appli fermée ; il y joue aussi les RAPPELS
+   (section 3). Java ne CALCULE rien : toute
    la logique des priorités reste ici, en JavaScript, testée.
 
    Ce fichier ne touche ni à l'écran ni au stockage (testable seul).
@@ -114,12 +115,39 @@ TDA.programme = (function () {
       .sort((a, b) => a - b);
   }
 
-  /* ---------- 3. Le programme complet ---------- */
+  /* ---------- 3. Les rappels, joués par la même notification ----------
+     Depuis tda-v51, il n'y a plus qu'UNE notification (demande de Max,
+     09/12) : à l'heure d'un rappel, Java remplace la tâche du moment par
+     le rappel (il sonne une fois), puis la tâche du moment revient.
+     Chaque rappel : { quand (ms), id (la TÂCHE, sans « @60 », « ~2 »…),
+     nom (titre de la tâche), titre (avec 🔔 / ⏰), texte }. Le titre des rappels reste toujours visible (comme
+     avant, quand ils étaient des notifications à part). */
+  function rappelsAVenir(taches, moments, maintenant) {
+    const tries = TDA.rappels.aVenir(taches, moments, maintenant)
+      .map(r => ({ quand: new Date(r.quand).getTime(), id: r.tacheId.split(/[@~]/)[0], nom: r.titre, ...TDA.rappels.texteNotification(r) }))
+      .sort((a, b) => a.quand - b.quand || a.id.localeCompare(b.id));
+    return regrouperMemeMinute(tries).slice(0, TDA.config.PROGRAMME.MAX_RAPPELS);
+  }
+
+  // Plusieurs rappels à la MÊME heure (ex. 3 tâches « Travail » décalées au
+  // début du créneau) : une seule notification peut les montrer. On garde
+  // le premier, et son texte le dit : « C'est le moment ! · + 2 autres rappels ».
+  function regrouperMemeMinute(tries) {
+    const groupes = [];
+    for (const r of tries) {
+      const dernier = groupes[groupes.length - 1];
+      if (dernier && dernier.quand === r.quand) dernier.autres++;
+      else groupes.push({ ...r, autres: 0 });
+    }
+    return groupes.map(({ autres, ...r }) => (autres ? { ...r, texte: r.texte + TDA.config.EN_COURS.AUTRES_RAPPELS(autres) } : r));
+  }
+
+  /* ---------- 4. Le programme complet ---------- */
 
   // Deux étapes identiques (même ordre, même tâche en cours) ?
   const memeContenu = (a, b) => a.enCours === b.enCours && JSON.stringify(a.ordre) === JSON.stringify(b.ordre);
 
-  // Renvoie { etapes: [...], titres: { id: 'titre' ou null } }.
+  // Renvoie { etapes: [...], titres: { id: 'titre' ou null }, rappels: [...], aFaire: [ids] }.
   // - on ne garde une étape que si elle CHANGE quelque chose ;
   // - au plus PROGRAMME.MAX_ETAPES étapes (Android garde le tout en mémoire) ;
   // - titres : seulement des tâches qui apparaissent dans le programme,
@@ -141,7 +169,10 @@ TDA.programme = (function () {
         titres[id] = afficherTitres ? t.titre.slice(0, TDA.config.AGENDA.WIDGET_TITRE_MAX) : null;
       }
     }
-    return { etapes, titres };
+    // aFaire : les tâches pas encore faites. Java s'en sert pour retirer
+    // un rappel affiché dont la tâche a été cochée dans l'appli.
+    const aFaire = taches.filter(t => !t.faiteLe).map(t => t.id);
+    return { etapes, titres, rappels: rappelsAVenir(taches, moments, maintenant), aFaire };
   }
 
   return { calculer, etapeA };

@@ -103,7 +103,8 @@ TDA.natif = (function () {
     } catch (e) { /* Android trop ancien : le canal par défaut suffit */ }
   }
 
-  // Les boutons sous les RAPPELS. Appuyer sur un de ces boutons OUVRE l'appli,
+  // Les boutons sous les anciens RAPPELS du plugin (avant tda-v51 ; gardés
+  // pour ceux encore affichés au moment de la mise à jour). Appuyer sur un de ces boutons OUVRE l'appli,
   // qui fait l'action (voir ecouterActions) : c'est ainsi que marche le plugin.
   // (Les boutons de la notification « tâche du moment », eux, sont gérés
   // par Java et n'ouvrent pas l'appli : voir majTacheDuMoment.)
@@ -138,8 +139,13 @@ TDA.natif = (function () {
     try { await LN().changeExactNotificationSetting(); } catch (e) { /* rien à faire */ }
   }
 
-  // PROGRAMMER : on efface tous les rappels programmés, puis on reprogramme
-  // la liste à jour (calculée par rappels.js).
+  // PROGRAMMER : on efface toutes les notifications programmées par le
+  // plugin, puis on reprogramme celles qui restent À PART : les questions
+  // du cycle et le rappel de la semaine de l'onglet 🤝.
+  // Les rappels des TÂCHES (« Dans 15 min », « C'est l'heure ! »…) ne sont
+  // plus programmés ici depuis tda-v51 : ils font partie du programme de la
+  // notification « tâche du moment » (programme.js → TacheDuMomentTDA.java),
+  // pour qu'il n'y ait qu'UNE notification à la fois (demande de Max, 09/12).
   async function planifierMaintenant(taches) {
     if ((await permission()) !== 'granted') return { ok: false, raison: 'permission' };
     const attente = await LN().getPending();
@@ -148,21 +154,9 @@ TDA.natif = (function () {
     if (aAnnuler.length) {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
-    // Avec les petits rappels avant l'heure (« Dans 1 h : … »)
-    const liste = TDA.rappels.aVenir(taches, TDA.stockage.lireMoments())
-      .sort((a, b) => a.quand.localeCompare(b.quand))
-      .slice(0, MAX_ANDROID);
-    const notifications = liste.map(r => ({
-      id: numero(r.tacheId),
-      title: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
-      body: r.avant ? 'Dans ' + TDA.rappels.delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !'),
-      channelId: CANAL, largeIcon: GRANDE_ICONE,
-      schedule: { at: new Date(r.quand), allowWhileIdle: true },  // même en veille
-      actionTypeId: BOUTONS_A_FAIRE,                              // ▶️ Je commence / ✅ C'est fait
-      // L'identifiant de la TÂCHE elle-même (sans « @60 », « ~2 »… ajoutés
-      // pour distinguer ses rappels), pour que les boutons la retrouvent.
-      extra: { tacheId: r.tacheId.split(/[@~]/)[0] }
-    }));
+    // (Le nombre de rappels des tâches, pour ⚙️ : ils sont joués par Java.)
+    const liste = TDA.rappels.aVenir(taches, TDA.stockage.lireMoments());
+    const notifications = [];
     // Suivi du cycle (option) : les questions « Es-tu dans cette phase ? ».
     // Texte DISCRET (écran verrouillé) : jamais le mot « règles » ni la phase.
     const C = TDA.config.CYCLE;
@@ -320,7 +314,11 @@ TDA.natif = (function () {
      (délai choisi dans ⚙️) ; ses boutons « Je commence » / « C'est fait »
      marchent SANS ouvrir l'appli (Java les note dans une file d'attente,
      que l'appli applique à sa prochaine ouverture : lireActionsNotification).
-     envoi = { actif, retourSecondes, programme: { etapes, titres } }. */
+     Les RAPPELS des tâches passent aussi par cette notification (une seule
+     à la fois) : Java les affiche à leur heure (ils sonnent), puis la tâche
+     du moment revient après retourRappelSecondes.
+     envoi = { actif, retourSecondes, retourRappelSecondes, afficherTitres,
+               programme: { etapes, titres, rappels, aFaire } }. */
   let dernierProgramme = null;
   let actionsJusqua = 0;   // les appuis de bouton déjà appliqués aux tâches (voir lireActionsNotification)
   function majTacheDuMoment(envoi) {
@@ -331,6 +329,8 @@ TDA.natif = (function () {
     const { etapes, titres } = envoi.programme;
     const complet = {
       actif: envoi.actif, retourSecondes: envoi.retourSecondes, etapes, titres,
+      retourRappelSecondes: envoi.retourRappelSecondes, afficherTitres: envoi.afficherTitres,
+      rappels: envoi.programme.rappels, aFaire: envoi.programme.aFaire,
       textes: C.EN_COURS, cases: casesInfos, priorites: C.AGENDA.WIDGET_PRIORITES,
       // Pour que Java retire les rappels déjà affichés d'une tâche cochée :
       // leurs numéros se terminent par ces « suffixes » (voir rappels.js)

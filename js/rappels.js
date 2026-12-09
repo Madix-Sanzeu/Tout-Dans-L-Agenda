@@ -151,8 +151,8 @@ TDA.rappels = (function () {
 
   // "moments" (facultatif) : les moments de vie, pour décaler les rappels
   // tombés hors du moment de leur tâche (voir selonLeMoment).
-  function aVenir(taches, moments = null) {
-    const maintenant = new Date();
+  // "maintenant" (facultatif) : pour les calculs d'avance et les tests.
+  function aVenir(taches, moments = null, maintenant = new Date()) {
     const liste = [];
     for (const t of taches) {
       if (t.faiteLe) continue;
@@ -172,5 +172,14 @@ TDA.rappels = (function () {
     return liste;
   }
 
-  return { verifierArrives, heureDeReference, aVenir, delaiLisible };
+  // Le texte de la notification d'un rappel de aVenir :
+  // { titre: '🔔 Ranger' ou '⏰ Ranger', texte: 'Dans 15 min' / 'C'est l'heure !' / 'C'est le moment !' }
+  function texteNotification(r) {
+    return {
+      titre: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
+      texte: r.avant ? 'Dans ' + delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !')
+    };
+  }
+
+  return { verifierArrives, heureDeReference, aVenir, delaiLisible, texteNotification };
 })();

@@ -17,6 +17,13 @@ package io.github.madixsanzeu.tda;
 //   - le téléphone REDÉMARRE ou l'appli est MISE À JOUR : Android efface
 //     alors les alarmes, il faut les reprogrammer.
 //
+// UNE SEULE NOTIFICATION (depuis tda-v51, demande de Max du 09/12) : les
+// RAPPELS des tâches (« Dans 15 min », « C'est l'heure ! »…) passent aussi
+// par ici. À leur heure, le rappel prend la place de la tâche du moment
+// (il sonne une fois), puis la tâche du moment revient en silence après
+// 1 min (réglable dans ⚙️ → 🛠 Développement), ou dès qu'on appuie sur un
+// bouton ou qu'on balaie. Voir ProgrammeTDA (choisirRappel).
+//
 // Le contenu (quelle tâche, quel titre) vient du programme calculé par
 // l'appli : voir ProgrammeTDA.java et js/programme.js.
 // =====================================================================
@@ -40,6 +47,7 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
 
     static final int ID_NOTIFICATION = 2;          // même numéro que dans js/natif.js (réservé)
     static final String CANAL = "en-cours";        // même canal que dans js/natif.js
+    static final String CANAL_RAPPELS = "rappels";  // le canal des rappels (son, vibration), comme dans js/natif.js
     // Les « messages » que ce récepteur sait traiter :
     static final String ALARME = "io.github.madixsanzeu.tda.ALARME";
     static final String BALAYEE = "io.github.madixsanzeu.tda.BALAYEE";
@@ -52,13 +60,16 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         String tacheId = intent.getStringExtra("tacheId");
         switch (action) {
             case BALAYEE:
+                ProgrammeTDA.rappelVu(contexte);
                 quandBalayee(contexte);
                 break;
             case COMMENCER:
+                ProgrammeTDA.rappelVu(contexte);
                 ProgrammeTDA.noterAction(contexte, "commencer", tacheId, intent.getStringExtra("titre"));
                 oublierBalayage(contexte);
                 break;
             case FAIRE:
+                ProgrammeTDA.rappelVu(contexte);
                 ProgrammeTDA.noterAction(contexte, "faire", tacheId, null);
                 retirerRappelsAffiches(contexte, tacheId);
                 oublierBalayage(contexte);
@@ -85,24 +96,86 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         JSONObject p = ProgrammeTDA.programme(contexte);
         ProgrammeTDA.Contenu c = ProgrammeTDA.contenuActuel(contexte, maintenant);
         NotificationManagerCompat gestionnaire = NotificationManagerCompat.from(contexte);
-        if (p == null || c == null || !p.optBoolean("actif", true) || c.tacheId == null) {
-            gestionnaire.cancel(ID_NOTIFICATION);   // option coupée, ou plus rien à faire
+        if (p == null || c == null) {
+            gestionnaire.cancel(ID_NOTIFICATION);
+            return;
+        }
+        // Un RAPPEL arrivé, pas encore vu : il passe avant tout le reste
+        JSONObject rappel = ProgrammeTDA.rappelActuel(contexte, p, c, maintenant);
+        if (rappel != null) {
+            afficherRappel(contexte, p, rappel);
             return;
         }
         android.content.SharedPreferences r = ProgrammeTDA.reglages(contexte);
+        // Le rappel vient de s'effacer : la tâche du moment revient SANS son
+        boolean apresRappel = r.getBoolean("rappelAffiche", false);
+        r.edit().remove("rappelAffiche").apply();
+        if (!p.optBoolean("actif", true) || c.tacheId == null) {
+            gestionnaire.cancel(ID_NOTIFICATION);   // option coupée, ou plus rien à faire
+            return;
+        }
         // Balayée il y a peu : on attend la fin du délai choisi dans ⚙️…
-        if (r.getLong("retourA", 0) > maintenant) return;
         // … ou (« À la prochaine tâche ») que la tâche du moment change.
         String balayee = r.getString("balayee", null);
-        if (balayee != null && balayee.equals(c.cle())) return;
+        if (r.getLong("retourA", 0) > maintenant || (balayee != null && balayee.equals(c.cle()))) {
+            if (apresRappel) gestionnaire.cancel(ID_NOTIFICATION);   // le rappel affiché ne reste pas
+            return;
+        }
         boolean revient = balayee != null || r.getBoolean("aRevenir", false);
         r.edit().remove("balayee").remove("retourA").remove("aRevenir").apply();
         preparerCanal(contexte);
         try {
-            gestionnaire.notify(ID_NOTIFICATION, construire(contexte, p, c, revient && !estAffichee(contexte)));
+            gestionnaire.notify(ID_NOTIFICATION, construire(contexte, p, c, apresRappel || (revient && !estAffichee(contexte))));
         } catch (SecurityException e) {
             // Notifications refusées par la personne : rien à afficher.
         }
+    }
+
+    // Affiche un RAPPEL à la place de la tâche du moment (même numéro : il
+    // n'y a toujours qu'une notification). Il sonne UNE fois : s'il est
+    // redessiné ensuite (autre mise à jour), il reste silencieux.
+    static void afficherRappel(Context contexte, JSONObject p, JSONObject rappel) {
+        android.content.SharedPreferences r = ProgrammeTDA.reglages(contexte);
+        long quand = rappel.optLong("quand");
+        boolean sonner = r.getLong("rappelSonne", 0) != quand;
+        r.edit().putLong("rappelSonne", quand).putBoolean("rappelAffiche", true).apply();
+        preparerCanalRappels(contexte);
+        NotificationManagerCompat gestionnaire = NotificationManagerCompat.from(contexte);
+        try {
+            // Nouveau rappel : on retire d'abord l'ancienne notification, pour
+            // que le rappel « surgisse » en haut de l'écran (une simple mise à
+            // jour, Android ne la montre pas).
+            if (sonner) gestionnaire.cancel(ID_NOTIFICATION);
+            gestionnaire.notify(ID_NOTIFICATION, construireRappel(contexte, p, rappel, !sonner));
+        } catch (SecurityException e) {
+            // Notifications refusées par la personne : rien à afficher.
+        }
+    }
+
+    // La notification d'un rappel : « 🔔 Ranger » / « Dans 15 min », avec
+    // les boutons de SA tâche (sans ouvrir l'appli).
+    static android.app.Notification construireRappel(Context contexte, JSONObject p, JSONObject rappel, boolean silencieuse) {
+        JSONObject t = p.optJSONObject("textes");
+        if (t == null) t = new JSONObject();
+        String id = rappel.optString("id");
+        // Titre noté avec « Je commence » (pour la tâche du moment ensuite),
+        // seulement si la personne n'a pas masqué le nom des tâches (⚙️).
+        String nom = p.optBoolean("afficherTitres", true) ? rappel.optString("nom", null) : null;
+        return new NotificationCompat.Builder(contexte, CANAL_RAPPELS)
+                .setSmallIcon(R.drawable.ic_stat_tda)
+                .setLargeIcon(BitmapFactory.decodeResource(contexte.getResources(), R.drawable.ic_notif_logo))
+                .setContentTitle(rappel.optString("titre", ""))
+                .setContentText(rappel.optString("texte", ""))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setAutoCancel(false)
+                .setOnlyAlertOnce(true)
+                .setSilent(silencieuse)
+                .setContentIntent(ouvrirAppli(contexte))
+                .setDeleteIntent(message(contexte, BALAYEE, null, null, 1))
+                .addAction(0, t.optString("BOUTON_COMMENCER", "▶️ Je commence"), message(contexte, COMMENCER, id, nom, 2))
+                .addAction(0, t.optString("BOUTON_FAIT", "✅ C'est fait"), message(contexte, FAIRE, id, null, 3))
+                .build();
     }
 
     // La notification est-elle encore à l'écran ?
@@ -152,6 +225,16 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         canal.setDescription("La tâche en cours, toujours sous la main");
         canal.enableVibration(false);
         canal.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+        contexte.getSystemService(NotificationManager.class).createNotificationChannel(canal);
+    }
+
+    // Le canal « Rappels » (son, vibration ; déjà créé par l'appli, recréé au
+    // cas où le téléphone redémarre avant la première ouverture).
+    static void preparerCanalRappels(Context contexte) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationChannel canal = new NotificationChannel(CANAL_RAPPELS, "Rappels", NotificationManager.IMPORTANCE_HIGH);
+        canal.setDescription("Les rappels de tes tâches");
+        canal.enableVibration(true);
         contexte.getSystemService(NotificationManager.class).createNotificationChannel(canal);
     }
 
@@ -215,11 +298,14 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
 
     /* ---------- L'alarme : la prochaine fois qu'il faut tout redessiner ---------- */
 
-    // La plus proche entre : la prochaine étape du programme, et le retour
-    // après un balayage. Une seule alarme à la fois (numéro 4).
+    // La plus proche entre : la prochaine étape du programme, le prochain
+    // rappel (ou la fin du rappel affiché), et le retour après un balayage.
+    // Une seule alarme à la fois (numéro 4).
     static void programmerAlarme(Context contexte) {
         long maintenant = System.currentTimeMillis();
         long prochaine = ProgrammeTDA.prochainChangement(contexte, maintenant);
+        long rappel = ProgrammeTDA.prochainRappel(contexte, maintenant);
+        if (rappel > maintenant && (prochaine < 0 || rappel < prochaine)) prochaine = rappel;
         long retour = ProgrammeTDA.reglages(contexte).getLong("retourA", 0);
         if (retour > maintenant && (prochaine < 0 || retour < prochaine)) prochaine = retour;
         AlarmManager alarmes = (AlarmManager) contexte.getSystemService(Context.ALARM_SERVICE);

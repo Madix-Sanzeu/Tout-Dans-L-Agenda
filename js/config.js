@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v50',
+  VERSION: 'tda-v51',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -262,7 +262,21 @@ TDA.config = {
       { id: '30s', nom: 'Après 30 secondes', secondes: 30 },
       { id: 'prochaine', nom: 'À la prochaine tâche', secondes: -1 }
     ],
-    RETOUR_PAR_DEFAUT: '10s'
+    RETOUR_PAR_DEFAUT: '10s',
+    // UNE SEULE NOTIFICATION (demande de Max, 09/12) : un rappel (« Dans
+    // 15 min », « C'est l'heure ! »…) ne s'ajoute plus à côté ; il prend la
+    // place de la tâche du moment, sonne une fois, puis la tâche du moment
+    // REVIENT en silence après ce délai (ou dès qu'on appuie sur un bouton,
+    // ou qu'on la balaie). secondes = -1 → seulement après un bouton ou un
+    // balayage. Choix proposé seulement dans ⚙️ → 🛠 Développement.
+    RETOUR_APRES_RAPPEL: [
+      { id: '1min', nom: 'Après 1 minute', secondes: 60 },
+      { id: '5min', nom: 'Après 5 minutes', secondes: 300 },
+      { id: 'bouton', nom: 'Seulement après un bouton (ou un balayage)', secondes: -1 }
+    ],
+    RETOUR_RAPPEL_PAR_DEFAUT: '1min',
+    // Plusieurs rappels à la même minute : ajouté au texte du premier
+    AUTRES_RAPPELS: n => ' · + ' + n + ' autre' + (n > 1 ? 's' : '') + ' rappel' + (n > 1 ? 's' : '')
   },
 
   /* ---------- Le programme de la tâche du moment (voir js/programme.js) ----------
@@ -271,7 +285,8 @@ TDA.config = {
      à jour même appli fermée. Recalculé à chaque ouverture de l'appli. */
   PROGRAMME: {
     HEURES: 48,        // on prévoit les 48 prochaines heures
-    MAX_ETAPES: 300    // au plus 300 changements (Android garde tout en mémoire)
+    MAX_ETAPES: 300,   // au plus 300 changements (Android garde tout en mémoire)
+    MAX_RAPPELS: 400   // au plus 400 rappels à l'avance (comme l'ancienne limite d'Android)
   },
 
   /* ---------- Le verrouillage (appli Android) ----------
