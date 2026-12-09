@@ -166,6 +166,7 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
                 .setLargeIcon(BitmapFactory.decodeResource(contexte.getResources(), R.drawable.ic_notif_logo))
                 .setContentTitle(rappel.optString("titre", ""))
                 .setContentText(rappel.optString("texte", ""))
+                .setStyle(enEntier(rappel.optString("titre", ""), rappel.optString("texte", "")))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(false)
@@ -195,11 +196,13 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         String titre = c.titre != null
                 ? (c.commencee ? t.optString("TITRE_EN_COURS", "▶️ ") : t.optString("TITRE_DU_MOMENT", "🎯 ")) + c.titre
                 : (c.commencee ? t.optString("TITRE_EN_COURS_MASQUE", "▶️ Une tâche en cours") : t.optString("TITRE_DU_MOMENT_MASQUE", "🎯 Une tâche t'attend"));
+        String texte = c.commencee ? t.optString("TEXTE_EN_COURS", "") : t.optString("TEXTE_DU_MOMENT", "");
         NotificationCompat.Builder b = new NotificationCompat.Builder(contexte, CANAL)
                 .setSmallIcon(R.drawable.ic_stat_tda)
                 .setLargeIcon(BitmapFactory.decodeResource(contexte.getResources(), R.drawable.ic_notif_logo))
                 .setContentTitle(titre)
-                .setContentText(c.commencee ? t.optString("TEXTE_EN_COURS", "") : t.optString("TEXTE_DU_MOMENT", ""))
+                .setContentText(texte)
+                .setStyle(enEntier(titre, texte))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)   // contenu caché écran verrouillé
@@ -214,6 +217,13 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         }
         b.addAction(0, t.optString("BOUTON_FAIT", "✅ C'est fait"), message(contexte, FAIRE, c.tacheId, null, 3));
         return b.build();
+    }
+
+    // Le nom de la tâche EN ENTIER (demande de Max, 09/12). Repliée, Android
+    // ne montre qu'une ligne (règle d'Android) ; dépliée (flèche ⌄ ou glisser
+    // vers le bas), le style « grand texte » affiche le titre sur plusieurs lignes.
+    static NotificationCompat.BigTextStyle enEntier(String titre, String texte) {
+        return new NotificationCompat.BigTextStyle().setBigContentTitle(titre).bigText(texte);
     }
 
     // Le canal « Tâche du moment » (déjà créé par l'appli ; on le recrée au

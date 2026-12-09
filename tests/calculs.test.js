@@ -182,6 +182,10 @@ test('une seule notification : les rappels font partie du programme', () => {
   assert.ok(p.rappels.every((r, i) => !i || r.quand >= p.rappels[i - 1].quand), 'dans l\'ordre du temps');
   assert.ok(p.rappels.some(r => r.id === 'r' && r.quand > new Date(dans(24)).getTime()), 'récurrente : les jours suivants aussi');
   assert.deepEqual(p.aFaire, ['a', 'r']);
+  // Titre long : envoyé EN ENTIER à la notification (le widget le coupe lui-même)
+  const long = 'Appeler la mutuelle pour le remboursement des lunettes et de la consultation';
+  const pLong = json(TDA.programme.calculer([{ ...taches[0], titre: long }], TDA.config.MOMENTS_PAR_DEFAUT, true, maintenant));
+  assert.equal(pLong.titres.a, long);
   // Deux rappels à la même minute : un seul, qui annonce l'autre
   const deux = [taches[0], { ...base, id: 'c', titre: 'Courrier', echeance: dans(1) }];
   const groupes = json(TDA.programme.calculer(deux, TDA.config.MOMENTS_PAR_DEFAUT, true, maintenant)).rappels;

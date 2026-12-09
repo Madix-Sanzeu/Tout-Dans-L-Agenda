@@ -166,7 +166,9 @@ TDA.programme = (function () {
       const ids = e.ordre.map(([id]) => id).concat(e.enCours ? [e.enCours] : []);
       for (const id of ids) {
         const t = taches.find(x => x.id === id);
-        titres[id] = afficherTitres ? t.titre.slice(0, TDA.config.AGENDA.WIDGET_TITRE_MAX) : null;
+        // Le titre ENTIER (demande de Max, 09/12) : la notification l'affiche
+        // en entier une fois dépliée ; le widget le coupe lui-même (2 lignes).
+        titres[id] = afficherTitres ? t.titre : null;
       }
     }
     // aFaire : les tâches pas encore faites. Java s'en sert pour retirer
