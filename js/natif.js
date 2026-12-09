@@ -30,7 +30,6 @@ window.TDA = window.TDA || {};
 TDA.natif = (function () {
 
   const CANAL = 'rappels';          // le "canal" Android de nos notifications
-  const MAX_ANDROID = 400;          // Android limite le nombre d'alarmes par appli : on reste en dessous
   const ID_TEST = 1;                // numéro réservé à la notification de test
   const ID_EN_COURS = 2;            // numéro réservé à la notification « tâche du moment » (affichée par Java)
   const CANAL_EN_COURS = 'en-cours'; // son canal à elle (voir preparerCanaux)
