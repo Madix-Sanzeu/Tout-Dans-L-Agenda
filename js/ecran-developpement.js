@@ -129,6 +129,26 @@ TDA.ecranDeveloppement = (function () {
       `Programme « tâche du moment » : ${etapes.length} étape(s) sur ${C.PROGRAMME.HEURES} h`,
       ...lignesProgramme
     ].join('\n');
+    ajouterDiagnosticWidget();
+  }
+
+  // Le widget vu par Android : posé ? dessiné quand ? dernier souci ?
+  // (bug du 12/12 : widget resté vide, voir WidgetTDA.java, dessiner)
+  async function ajouterDiagnosticWidget() {
+    if (!TDA.natif.estNatif()) return;
+    const quand = ms => (ms ? dateLisible(new Date(ms).toISOString()) : 'jamais');
+    let lignes;
+    try {
+      const d = await TDA.natif.diagnosticWidget();
+      lignes = [
+        `🧩 Widget : ${d.widgets} posé(s) · dernier dessin réussi : ${quand(d.dessineLe)}`,
+        d.souci ? `⚠️ Dernier souci du widget (${quand(d.souciLe)}) : ${d.souci}` : '✅ Aucun souci noté pour le widget',
+        ...(d.souciAppli ? [`⚠️ Refus vu par l'appli : ${d.souciAppli}`] : [])
+      ];
+    } catch (e) {
+      lignes = [`🧩 Widget : diagnostic impossible (${e && e.message})`];
+    }
+    $('infos-techniques').textContent += '\n' + lignes.join('\n');
   }
 
   function brancher() {

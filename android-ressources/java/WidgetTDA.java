@@ -170,40 +170,116 @@ public class WidgetTDA extends AppWidgetProvider {
         }
     }
 
+    // Dessine UN widget. INCASSABLE (tda-v53, bug du 12/12 : le widget restait
+    // vide, avec seulement « 🎯 À faire ») : si le dessin complet plante, on
+    // note le souci (visible dans ⚙️ → 🛠 Développement) et on dessine quand
+    // même une version simple (nom, pastille, jours). Sans ça, Android garde
+    // la mise en page de départ, vide, et le widget ne bouge plus.
     static void dessiner(Context contexte, AppWidgetManager gestionnaire, int id) {
+        RemoteViews vue;
+        try {
+            vue = vueComplete(contexte);
+            noterDessin(contexte, null);
+        } catch (Throwable e) {
+            noterDessin(contexte, e);
+            vue = vueDeSecours(contexte);
+        }
+        try {
+            gestionnaire.updateAppWidget(id, vue);
+        } catch (Throwable e) {
+            // Refusé par Android (ou par le lanceur) : on le note aussi
+            noterDessin(contexte, e);
+        }
+    }
+
+    // Le contenu ACTUEL : celui de l'appli (fichier de réglages du widget),
+    // corrigé par le programme de la tâche du moment s'il existe (plus à jour).
+    // Un programme illisible ne doit pas empêcher le widget de s'afficher.
+    static ProgrammeTDA.Contenu contenuDuProgramme(Context contexte) {
+        try {
+            return ProgrammeTDA.contenuActuel(contexte, System.currentTimeMillis());
+        } catch (Throwable e) {
+            noterDessin(contexte, e);
+            return null;
+        }
+    }
+
+    // Le widget complet : pastille, carte « 🎯 À faire », 3 jours.
+    static RemoteViews vueComplete(Context contexte) {
         SharedPreferences reglages = contexte.getSharedPreferences(FICHIER, Context.MODE_PRIVATE);
         int nombre = reglages.getInt("nombre", -1);
-        String nom = reglages.getString("nom", "Tout Dans l'Agenda");
         String json = reglages.getString("agenda", "[]");
         String priorites = reglages.getString("priorites", "[]");
-        // Le programme de la tâche du moment, s'il existe, est plus à jour.
-        ProgrammeTDA.Contenu contenu = ProgrammeTDA.contenuActuel(contexte, System.currentTimeMillis());
+        ProgrammeTDA.Contenu contenu = contenuDuProgramme(contexte);
         Set<String> faites = new HashSet<>();
         if (contenu != null && nombre >= 0) {
             nombre = contenu.nombre;
-            priorites = new JSONArray(contenu.priorites).toString();
+            JSONArray liste = new JSONArray();
+            for (JSONObject element : contenu.priorites) liste.put(element);
+            priorites = liste.toString();
             faites.addAll(contenu.faites);
         }
 
-        RemoteViews vue = new RemoteViews(contexte.getPackageName(), R.layout.widget_tda);
-        vue.setTextViewText(R.id.widget_nom, nom);
-        vue.setTextViewText(R.id.widget_texte, texte(nombre));
+        RemoteViews vue = vueDeBase(contexte, nombre);
         remplirPriorites(contexte, vue, priorites, nombre >= 0);
-        int[] entetes = { R.id.widget_jour0, R.id.widget_jour1, R.id.widget_jour2 };
         int[] listes = { R.id.widget_liste0, R.id.widget_liste1, R.id.widget_liste2 };
         for (int jour = 0; jour < 3; jour++) {
-            vue.setTextViewText(entetes[jour], entete(jour));
             remplirJour(contexte, vue, listes[jour], json, jour, nombre >= 0, faites);
         }
+        return vue;
+    }
 
-        // Toucher le widget = ouvrir l'appli
+    // La version simple, en cas de souci : nom, « Ouvre l'appli », jours.
+    static RemoteViews vueDeSecours(Context contexte) {
+        return vueDeBase(contexte, -1);
+    }
+
+    // Ce qui ne peut pas planter : nom, pastille, en-têtes des jours, toucher = ouvrir l'appli.
+    static RemoteViews vueDeBase(Context contexte, int nombre) {
+        SharedPreferences reglages = contexte.getSharedPreferences(FICHIER, Context.MODE_PRIVATE);
+        RemoteViews vue = new RemoteViews(contexte.getPackageName(), R.layout.widget_tda);
+        vue.setTextViewText(R.id.widget_nom, reglages.getString("nom", "Tout Dans l'Agenda"));
+        vue.setTextViewText(R.id.widget_texte, texte(nombre));
+        int[] entetes = { R.id.widget_jour0, R.id.widget_jour1, R.id.widget_jour2 };
+        for (int jour = 0; jour < 3; jour++) vue.setTextViewText(entetes[jour], entete(jour));
         Intent ouvrir = contexte.getPackageManager().getLaunchIntentForPackage(contexte.getPackageName());
         if (ouvrir != null) {
             PendingIntent action = PendingIntent.getActivity(contexte, 0, ouvrir,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             vue.setOnClickPendingIntent(R.id.widget_racine, action);
         }
-        gestionnaire.updateAppWidget(id, vue);
+        return vue;
+    }
+
+    /* ---------- Diagnostic (affiché dans ⚙️ → 🛠 Développement) ----------
+       dessineLe : heure (ms) du dernier dessin réussi ;
+       souci / souciLe : le dernier plantage (type, message, endroit dans le code). */
+    static void noterDessin(Context contexte, Throwable souci) {
+        try {
+            SharedPreferences.Editor e = contexte.getSharedPreferences(FICHIER, Context.MODE_PRIVATE).edit();
+            if (souci == null) e.putLong("dessineLe", System.currentTimeMillis());
+            else e.putString("souci", decrire(souci)).putLong("souciLe", System.currentTimeMillis());
+            e.apply();
+        } catch (Throwable ignore) {
+            // Le diagnostic ne doit jamais faire planter le widget.
+        }
+    }
+
+    // « NullPointerException: … @ WidgetTDA.remplirJour:123 » (les 3 premiers endroits).
+    static String decrire(Throwable souci) {
+        StringBuilder texte = new StringBuilder(souci.getClass().getSimpleName() + ": " + souci.getMessage());
+        StackTraceElement[] pile = souci.getStackTrace();
+        for (int i = 0; i < Math.min(3, pile.length); i++) {
+            texte.append(" @ ").append(pile[i].getClassName().replace("io.github.madixsanzeu.tda.", ""))
+                 .append('.').append(pile[i].getMethodName()).append(':').append(pile[i].getLineNumber());
+        }
+        return texte.toString();
+    }
+
+    // Nombre de widgets posés sur l'écran d'accueil (pour le diagnostic).
+    static int nombreDeWidgets(Context contexte) {
+        AppWidgetManager gestionnaire = AppWidgetManager.getInstance(contexte);
+        return gestionnaire.getAppWidgetIds(new ComponentName(contexte, WidgetTDA.class)).length;
     }
 
     // Redessine tous les widgets posés sur l'écran d'accueil.

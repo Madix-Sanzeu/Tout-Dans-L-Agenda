@@ -298,11 +298,21 @@ TDA.natif = (function () {
     // d'où le try/catch (erreur immédiate) ET le .catch (erreur plus tard).
     try {
       maison('WidgetTDA').mettreAJour({ nombre, nom: TDA.config.NOM, agenda: agendaTexte, priorites: prioritesTexte })
-        .catch(e => { dernierEnvoi = null; console.warn('Widget :', e); });
+        .catch(e => { dernierEnvoi = null; souciWidget = e && e.message; console.warn('Widget :', e); });
     } catch (e) {
       dernierEnvoi = null;
+      souciWidget = e && e.message;
       console.warn('Widget :', e);
     }
+  }
+
+  // Diagnostic du widget (page 🛠 Développement, depuis tda-v53) : nombre de
+  // widgets posés, dernier dessin réussi et dernier souci noté par Java
+  // (WidgetTDA), et le dernier refus vu côté appli ("souciAppli").
+  let souciWidget = null;
+  async function diagnosticWidget() {
+    const d = await maison('WidgetTDA').diagnostic();
+    return { ...d, souciAppli: souciWidget };
   }
 
   /* ---------- La notification « tâche du moment » (et le widget), appli fermée ----------
@@ -341,7 +351,7 @@ TDA.natif = (function () {
     dernierProgramme = cle;
     preparer()
       .then(() => maison('TacheDuMomentTDA').programmer({ programme: JSON.stringify(complet), actionsJusqua }))
-      .catch(e => { dernierProgramme = null; console.warn('Tâche du moment :', e); });
+      .catch(e => { dernierProgramme = null; souciWidget = 'tâche du moment : ' + (e && e.message); console.warn('Tâche du moment :', e); });
   }
 
   // Les boutons appuyés sur la notification « tâche du moment » appli
@@ -390,6 +400,6 @@ TDA.natif = (function () {
     return maison('VerrouTDA').authentifier({ titre, boutonCode: 'Utiliser mon code' });
   }
 
-  return { estNatif, majWidget, majTacheDuMoment, lireActionsNotification, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
+  return { estNatif, majWidget, diagnosticWidget, majTacheDuMoment, lireActionsNotification, ecouterActions, biometrieDisponible, authentifier, planifier, verifier, reactiver, tester, rappelsEnAttente,
            alarmesExactes, ouvrirReglageAlarmesExactes, partagerFichier, partagerTexte };
 })();

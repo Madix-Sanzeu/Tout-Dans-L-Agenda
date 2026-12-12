@@ -82,10 +82,21 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
     }
 
     /* ---------- Tout redessiner (notification + widget) et reprogrammer l'alarme ---------- */
+    // Chaque étape est protégée À PART (tda-v53) : avant, un plantage de la
+    // notification empêchait aussi le widget d'être redessiné et l'alarme
+    // suivante d'être programmée (widget figé appli fermée).
     static void toutMettreAJour(Context contexte) {
-        afficher(contexte);
-        WidgetTDA.toutRedessiner(contexte);
-        programmerAlarme(contexte);
+        try {
+            afficher(contexte);
+        } catch (Throwable e) {
+            WidgetTDA.noterDessin(contexte, e);
+        }
+        WidgetTDA.toutRedessiner(contexte);   // incassable (voir WidgetTDA.dessiner)
+        try {
+            programmerAlarme(contexte);
+        } catch (Throwable e) {
+            WidgetTDA.noterDessin(contexte, e);
+        }
     }
 
     /* ---------- La notification ---------- */

@@ -113,7 +113,8 @@ public class ProgrammeTDA {
         JSONArray etapes = p.optJSONArray("etapes");
         if (etapes == null) return -1;
         for (int i = 0; i < etapes.length(); i++) {
-            long des = etapes.optJSONObject(i).optLong("des");
+            JSONObject etape = etapes.optJSONObject(i);
+            long des = etape == null ? -1 : etape.optLong("des");
             if (des > maintenant) return des;
         }
         return -1;
