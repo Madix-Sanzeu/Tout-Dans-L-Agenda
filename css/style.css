@@ -533,3 +533,8 @@ button { cursor: pointer; }
 .liste-dates-cycle li { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border: 1px solid var(--bordure); border-radius: 10px; }
 #dialogue-cycle ul.info { padding-left: 18px; }
 #dialogue-cycle ul.info li { margin-bottom: 4px; }
+
+/* Page d'aide : questions fréquentes « 🛟 Un souci ? » (une carte par question) */
+.page-texte details { background: var(--carte, #fff); border-radius: 14px; padding: 10px 14px; margin: 10px 0; box-shadow: 0 2px 8px rgba(46, 122, 20, 0.08); }
+.page-texte details summary { cursor: pointer; padding: 4px 0; }
+.page-texte details[open] summary { margin-bottom: 6px; }

@@ -53,6 +53,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - Une tâche avec le champ `aide` (onglet 🤝 Ensemble) est **hors de la liste du moment** : tout nouveau calcul de « ce qu'il faut faire maintenant » doit l'exclure comme `repartirTaches` (`ecran-liste.js`) et `tachesDuMoment` (`programme.js`).
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
 - **Widget figé ou vide sur Xiaomi (HyperOS)** : souvent l'écran d'accueil qui ne prend plus les mises à jour (12/12 : réglé par un simple redémarrage du téléphone). Avant de toucher au code, regarder ⚙️ → 🛠 Développement → « 🧩 Widget » (dernier dessin réussi, dernier souci) : si l'appli dessine sans souci, faire redémarrer le téléphone.
+- **Aide « 🛟 Un souci ? »** (`aide.html`, lien « Aide » en bas de l'appli) : chaque souci réglé sur un téléphone (côté réglages ou téléphone, sans changement de code) y ajoute une question `<details>` avec sa solution simple, au tutoiement (demande de Max, 12/12).
 
 ## Procédure de vérification régulière du bon état du code
 

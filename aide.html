@@ -1,20 +1,25 @@
 <!DOCTYPE html>
-<!-- aide.html — page d'aide pour installer l'appli sur un téléphone -->
+<!-- aide.html — page d'aide : installer l'appli + « Un souci ? » (questions fréquentes).
+     Règle (12/12, demande de Max) : chaque souci réglé sur le téléphone de
+     quelqu'un ajoute une question dans la section 🛟, avec sa solution simple. -->
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Installer Tout Dans l'Agenda</title>
+  <title>Aide — Tout Dans l'Agenda</title>
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main class="page-texte">
     <a class="retour" href="./">← Retour à l'appli</a>
-    <h1>Installer Tout Dans l'Agenda sur ton téléphone</h1>
+    <h1>Aide</h1>
+    <p>🛟 Un souci avec l'appli ou le widget ? <a href="#souci"><strong>Voir les questions fréquentes</strong></a>.</p>
+
+    <h2>📲 Installer l'appli sur ton téléphone</h2>
     <p>Pour l'instant, Tout Dans l'Agenda s'installe sur Android à partir d'un fichier (version de test). Il arrivera plus tard sur le Play Store et sur iPhone.</p>
 
-    <h2>🤖 Sur Android</h2>
+    <h3>🤖 Sur Android</h3>
     <p>Les rappels sont programmés directement sur le téléphone, comme une alarme : ils sonnent même appli fermée et sans Internet.</p>
     <ol>
       <li>Sur le téléphone, télécharge l'appli : <a href="https://github.com/Madix-Sanzeu/Tout-Dans-L-Agenda/releases/download/apk/TDA.apk"><strong>TDA.apk</strong></a>.</li>
@@ -23,10 +28,38 @@
       <li>Tu avais déjà des tâches ailleurs ? ⚙️ → <strong>📂 Restaurer</strong>, et choisis ton fichier de sauvegarde.</li>
     </ol>
     <p>Mettre à jour : télécharge à nouveau <strong>TDA.apk</strong> et installe-le par-dessus. Tes tâches sont gardées.</p>
-    <p>Le widget d'écran d'accueil garde sa taille ? Sur certains téléphones (Xiaomi…), retire-le puis repose-le ; si besoin, redémarre le téléphone.</p>
 
-    <h2>🍏 Sur iPhone</h2>
+    <h3>🍏 Sur iPhone</h3>
     <p>La version iPhone est en préparation.</p>
+
+    <h2 id="souci">🛟 Un souci ? Les questions fréquentes</h2>
+    <p>Touche une question pour voir la réponse.</p>
+
+    <details>
+      <summary><strong>Mon widget ne se charge plus (vide, ou il ne bouge plus)</strong></summary>
+      <p><strong>Redémarre le téléphone.</strong> C'est presque toujours l'écran d'accueil du téléphone qui s'est bloqué (vu sur Xiaomi), pas l'appli : après le redémarrage, le widget revient tout seul, même sans ouvrir l'appli.</p>
+      <p>Toujours vide ? Retire le widget, redémarre, puis repose-le.</p>
+    </details>
+
+    <details>
+      <summary><strong>Mon widget est trop petit ou garde son ancienne taille</strong></summary>
+      <p>Sur certains téléphones (Xiaomi…), retire-le puis repose-le. Si besoin, redémarre le téléphone, ou agrandis-le à la main (appui long sur le widget, puis tire les poignées).</p>
+    </details>
+
+    <details>
+      <summary><strong>Je ne reçois pas mes rappels</strong></summary>
+      <ul>
+        <li>Un bandeau « Tes rappels sont coupés » ? Touche <strong>🔔 Réactiver les rappels</strong> et autorise les notifications.</li>
+        <li>Dans ⚙️ → 🔔, autorise les « rappels à la minute près » si on te le propose.</li>
+        <li>Une tâche rangée dans un moment (ex. « Travail ») ne sonne pas en dehors de ce moment : c'est voulu. Tu reçois un seul rappel « C'est le moment ! » au début du prochain créneau.</li>
+        <li>Sur Xiaomi, autorise aussi le <strong>démarrage automatique</strong> de TDA (appli Sécurité → Autorisations → Démarrage automatique).</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary><strong>Le nom de ma tâche est coupé dans la notification</strong></summary>
+      <p>Android n'affiche qu'une ligne quand la notification est repliée. Touche la petite flèche ⌄ (ou glisse la notification vers le bas) pour voir le nom en entier.</p>
+    </details>
 
     <h2>💾 Bon à savoir</h2>
     <ul>
