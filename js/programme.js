@@ -139,7 +139,7 @@ TDA.programme = (function () {
       if (dernier && dernier.quand === r.quand) dernier.autres++;
       else groupes.push({ ...r, autres: 0 });
     }
-    return groupes.map(({ autres, ...r }) => (autres ? { ...r, texte: r.texte + TDA.config.EN_COURS.AUTRES_RAPPELS(autres) } : r));
+    return groupes.map(({ autres, ...r }) => (autres ? { ...r, titre: r.titre + TDA.config.EN_COURS.AUTRES_RAPPELS(autres) } : r));
   }
 
   /* ---------- 4. Le programme complet ---------- */

@@ -172,12 +172,14 @@ TDA.rappels = (function () {
     return liste;
   }
 
-  // Le texte de la notification d'un rappel de aVenir :
-  // { titre: '🔔 Ranger' ou '⏰ Ranger', texte: 'Dans 15 min' / 'C'est l'heure !' / 'C'est le moment !' }
+  // Le texte de la notification d'un rappel de aVenir. Le NOM de la tâche
+  // va sur la 2ᵉ ligne (choix de Max, 12/12 : plus de lettres visibles quand
+  // la notification est repliée) :
+  // { titre: '🔔 Dans 15 min' / '⏰ C'est l'heure !' / '⏰ C'est le moment !', texte: 'Ranger' }
   function texteNotification(r) {
     return {
-      titre: (r.avant ? '🔔 ' : '⏰ ') + (r.titre || TDA.config.NOM),
-      texte: r.avant ? 'Dans ' + delaiLisible(r.avant) : (r.aLHeure ? 'C\'est l\'heure !' : 'C\'est le moment !')
+      titre: r.avant ? '🔔 Dans ' + delaiLisible(r.avant) : (r.aLHeure ? '⏰ C\'est l\'heure !' : '⏰ C\'est le moment !'),
+      texte: r.titre || TDA.config.NOM
     };
   }
 

@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v54',
+  VERSION: 'tda-v55',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -244,10 +244,14 @@ TDA.config = {
      visible par défaut, masquable dans ⚙️ avec la même case que le widget
      (textes « …_MASQUE »). */
   EN_COURS: {
-    TITRE_EN_COURS: '▶️ ',                        // suivi du titre de la tâche
-    TITRE_DU_MOMENT: '🎯 ',
+    // 1ʳᵉ ligne de la notification ; le NOM de la tâche va sur la 2ᵉ ligne
+    // (choix de Max, 12/12 : écriture plus fine, donc plus de lettres
+    // visibles repliée ; dépliée, le nom s'affiche en entier).
+    TITRE_EN_COURS: '▶️ En cours : continue 💪',
+    TITRE_DU_MOMENT: '🎯 C\'est la tâche du moment',
     TITRE_EN_COURS_MASQUE: '▶️ Une tâche en cours',
     TITRE_DU_MOMENT_MASQUE: '🎯 Une tâche t\'attend',
+    // 2ᵉ ligne quand les noms sont masqués (⚙️)
     TEXTE_EN_COURS: 'En cours : tu y es, continue 💪',
     TEXTE_DU_MOMENT: 'C\'est la tâche du moment',
     BOUTON_COMMENCER: '▶️ Je commence',

@@ -163,7 +163,7 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
         }
     }
 
-    // La notification d'un rappel : « 🔔 Ranger » / « Dans 15 min », avec
+    // La notification d'un rappel : « 🔔 Dans 15 min » / « Ranger » (nom sur la 2ᵉ ligne), avec
     // les boutons de SA tâche (sans ouvrir l'appli).
     static android.app.Notification construireRappel(Context contexte, JSONObject p, JSONObject rappel, boolean silencieuse) {
         JSONObject t = p.optJSONObject("textes");
@@ -204,10 +204,18 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
     static android.app.Notification construire(Context contexte, JSONObject p, ProgrammeTDA.Contenu c, boolean silencieuse) {
         JSONObject t = p.optJSONObject("textes");
         if (t == null) t = new JSONObject();
-        String titre = c.titre != null
-                ? (c.commencee ? t.optString("TITRE_EN_COURS", "▶️ ") : t.optString("TITRE_DU_MOMENT", "🎯 ")) + c.titre
-                : (c.commencee ? t.optString("TITRE_EN_COURS_MASQUE", "▶️ Une tâche en cours") : t.optString("TITRE_DU_MOMENT_MASQUE", "🎯 Une tâche t'attend"));
-        String texte = c.commencee ? t.optString("TEXTE_EN_COURS", "") : t.optString("TEXTE_DU_MOMENT", "");
+        // Nom visible : 1ʳᵉ ligne « 🎯 C'est la tâche du moment », NOM sur la
+        // 2ᵉ ligne (choix de Max, 12/12 : écriture plus fine = plus de lettres
+        // visibles repliée ; dépliée, le nom est en entier).
+        // Nom masqué (⚙️) : « 🎯 Une tâche t'attend » / « C'est la tâche du moment ».
+        String titre, texte;
+        if (c.titre != null) {
+            titre = c.commencee ? t.optString("TITRE_EN_COURS", "▶️ En cours : continue 💪") : t.optString("TITRE_DU_MOMENT", "🎯 C'est la tâche du moment");
+            texte = c.titre;
+        } else {
+            titre = c.commencee ? t.optString("TITRE_EN_COURS_MASQUE", "▶️ Une tâche en cours") : t.optString("TITRE_DU_MOMENT_MASQUE", "🎯 Une tâche t'attend");
+            texte = c.commencee ? t.optString("TEXTE_EN_COURS", "") : t.optString("TEXTE_DU_MOMENT", "");
+        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(contexte, CANAL)
                 .setSmallIcon(R.drawable.ic_stat_tda)
                 .setLargeIcon(BitmapFactory.decodeResource(contexte.getResources(), R.drawable.ic_notif_logo))
@@ -231,8 +239,9 @@ public class TacheDuMomentTDA extends BroadcastReceiver {
     }
 
     // Le nom de la tâche EN ENTIER (demande de Max, 09/12). Repliée, Android
-    // ne montre qu'une ligne (règle d'Android) ; dépliée (flèche ⌄ ou glisser
-    // vers le bas), le style « grand texte » affiche le titre sur plusieurs lignes.
+    // ne montre qu'une ligne de texte (règle d'Android) ; dépliée (flèche ⌄
+    // ou glisser vers le bas), le style « grand texte » affiche le texte (le
+    // nom, depuis tda-v55) sur plusieurs lignes.
     static NotificationCompat.BigTextStyle enEntier(String titre, String texte) {
         return new NotificationCompat.BigTextStyle().setBigContentTitle(titre).bigText(texte);
     }

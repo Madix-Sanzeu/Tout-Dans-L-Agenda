@@ -177,7 +177,7 @@ test('une seule notification : les rappels font partie du programme', () => {
   ];
   const p = json(TDA.programme.calculer(taches, TDA.config.MOMENTS_PAR_DEFAUT, false, maintenant));
   const resume = p.rappels.map(r => `${new Date(r.quand).toTimeString().slice(0, 5)} ${r.id} ${r.titre} — ${r.texte}`);
-  assert.deepEqual(resume.slice(0, 3), ['10:45 a 🔔 Ranger — Dans 15 min', '11:00 a ⏰ Ranger — C\'est l\'heure !', '12:00 r 🔔 Médicament — Dans 1 h']);
+  assert.deepEqual(resume.slice(0, 3), ['10:45 a 🔔 Dans 15 min — Ranger', '11:00 a ⏰ C\'est l\'heure ! — Ranger', '12:00 r 🔔 Dans 1 h — Médicament']);
   assert.ok(p.rappels.every(r => r.id !== 'b'), 'pas de rappel pour une tâche faite');
   assert.ok(p.rappels.every((r, i) => !i || r.quand >= p.rappels[i - 1].quand), 'dans l\'ordre du temps');
   assert.ok(p.rappels.some(r => r.id === 'r' && r.quand > new Date(dans(24)).getTime()), 'récurrente : les jours suivants aussi');
@@ -189,7 +189,7 @@ test('une seule notification : les rappels font partie du programme', () => {
   // Deux rappels à la même minute : un seul, qui annonce l'autre
   const deux = [taches[0], { ...base, id: 'c', titre: 'Courrier', echeance: dans(1) }];
   const groupes = json(TDA.programme.calculer(deux, TDA.config.MOMENTS_PAR_DEFAUT, true, maintenant)).rappels;
-  assert.deepEqual(groupes.map(r => r.id + ' ' + r.texte), ['a Dans 15 min · + 1 autre rappel', 'a C\'est l\'heure ! · + 1 autre rappel']);
+  assert.deepEqual(groupes.map(r => r.id + ' ' + r.titre + ' — ' + r.texte), ['a 🔔 Dans 15 min · + 1 autre rappel — Ranger', 'a ⏰ C\'est l\'heure ! · + 1 autre rappel — Ranger']);
 });
 
 // ---------- 2. Instantané (beaucoup de cas) ----------
