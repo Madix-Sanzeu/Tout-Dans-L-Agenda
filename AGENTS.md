@@ -52,6 +52,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - La page **⚙️ → 🛠 Développement** (`js/ecran-developpement.js`, blocs « DÉVELOPPEMENT » de `index.html`) est réservée aux tests : n'y mettre que des outils de test, et rien dont l'appli dépend (elle sera retirée, voir `DEPLOIEMENT.md`).
 - Une tâche avec le champ `aide` (onglet 🤝 Ensemble) est **hors de la liste du moment** : tout nouveau calcul de « ce qu'il faut faire maintenant » doit l'exclure comme `repartirTaches` (`ecran-liste.js`) et `tachesDuMoment` (`programme.js`).
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
+- **Widget figé ou vide sur Xiaomi (HyperOS)** : souvent l'écran d'accueil qui ne prend plus les mises à jour (12/12 : réglé par un simple redémarrage du téléphone). Avant de toucher au code, regarder ⚙️ → 🛠 Développement → « 🧩 Widget » (dernier dessin réussi, dernier souci) : si l'appli dessine sans souci, faire redémarrer le téléphone.
 
 ## Procédure de vérification régulière du bon état du code
 
