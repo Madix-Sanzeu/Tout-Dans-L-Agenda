@@ -36,6 +36,12 @@ TDA.ecranReglages = (function () {
     $('dialogue-reglages').showModal();
   }
 
+  // Ouvre directement une page (ex. « Gérer » de la carte des vacances).
+  function ouvrirSurPage(nom) {
+    ouvrirReglages();
+    ouvrirPage(nom);
+  }
+
   function pageOuverte() {
     const section = document.querySelector('.page-reglages:not([hidden])');
     return section ? section.dataset.page : null;
@@ -89,6 +95,7 @@ TDA.ecranReglages = (function () {
       ? '🔒 Code activé' + (TDA.verrou.biometrieActive() ? ' · empreinte' : '')
       : 'Pas de code à l\'ouverture';
     $('resume-sauvegarde').textContent = TDA.ecranSauvegarde.texteEtatSauvegarde();
+    $('resume-vacances').textContent = TDA.ecranVacances.resume();
     $('resume-cycle').textContent = etat.cycle ? 'Activé' : 'Désactivé (facultatif)';
   }
 
@@ -326,5 +333,5 @@ TDA.ecranReglages = (function () {
     });
   }
 
-  return { ajouterPage, brancher, changerBiometrie, verifierRappels };
+  return { ajouterPage, brancher, changerBiometrie, ouvrirSurPage, verifierRappels };
 })();

@@ -55,6 +55,9 @@
       <button type="button" id="bouton-reactiver-rappels" class="bouton-principal">🔔 Réactiver les rappels</button>
     </div>
 
+    <!-- VACANCES : avant, pendant ou juste après une période (rempli par ecran-vacances.js) -->
+    <div id="zone-vacances"></div>
+
     <!-- SUIVI DU CYCLE (option) : « Es-tu dans cette phase ? » (rempli par app.js) -->
     <div id="question-cycle"></div>
 
@@ -92,6 +95,12 @@
     <details id="zone-recurrentes" class="zone-repliable">
       <summary>🔁 Récurrentes à venir <span id="nb-recurrentes" class="compteur"></span></summary>
       <ul id="liste-recurrentes" class="liste"></ul>
+    </details>
+
+    <!-- Pendant des vacances : ce qui attend le retour (js/vacances.js) -->
+    <details id="zone-pause" class="zone-repliable">
+      <summary>🏖️ En pause <span id="nb-pause" class="compteur"></span></summary>
+      <ul id="liste-pause" class="liste"></ul>
     </details>
 
     <details id="zone-faites" class="zone-repliable">
@@ -161,6 +170,12 @@
         <span>Moment de vie</span>
         <select id="champ-moment" name="moment"></select>
       </label>
+
+      <!-- Seulement si une période de vacances existe (ecran-vacances.js) -->
+      <div id="bloc-garder-vacances" class="champ" hidden>
+        <label id="ligne-garder-vacances" class="interrupteur interrupteur-grand"><input type="checkbox" id="champ-garder-vacances"> <span>🏖️ Garder pendant les vacances</span></label>
+        <p id="info-garder-medicament" class="aide" hidden>💊 Un médicament n'est jamais mis en pause pendant les vacances.</p>
+      </div>
 
       <label class="champ">
         <span>Pour quand ?</span>
@@ -270,6 +285,11 @@
           <span class="tuile-texte"><strong>Moments de vie</strong><span id="resume-moments" class="tuile-resume"></span></span>
           <span class="tuile-fleche" aria-hidden="true">›</span>
         </button>
+        <button type="button" class="tuile-reglage" data-page="vacances">
+          <span class="tuile-icone" aria-hidden="true">🏖️</span>
+          <span class="tuile-texte"><strong>Vacances</strong><span id="resume-vacances" class="tuile-resume"></span></span>
+          <span class="tuile-fleche" aria-hidden="true">›</span>
+        </button>
         <button type="button" class="tuile-reglage" data-page="confidentialite">
           <span class="tuile-icone" aria-hidden="true">🔒</span>
           <span class="tuile-texte"><strong>Code et confidentialité</strong><span id="resume-confidentialite" class="tuile-resume"></span></span>
@@ -331,6 +351,13 @@
         <p class="info">Les tâches d'un moment n'apparaissent que pendant ses plages horaires. Les tâches « N'importe quand » sont toujours visibles.</p>
         <div id="editeur-moments"></div>
         <button type="button" id="bouton-nouveau-moment" class="bouton-secondaire">＋ Nouveau moment</button>
+      </section>
+
+      <!-- ---------- Page : vacances (js/ecran-vacances.js) ---------- -->
+      <section class="page-reglages" data-page="vacances" data-titre="🏖️ Vacances" hidden>
+        <p class="info">Pendant tes vacances, seules restent tes tâches ⭐ Important, tes médicaments et ce que tu choisis de garder. Le reste est en pause : ni affiché, ni rappelé, jamais supprimé.</p>
+        <ul id="liste-vacances" class="liste"></ul>
+        <button type="button" id="bouton-nouvelles-vacances" class="bouton-secondaire bouton-large">＋ Ajouter des vacances</button>
       </section>
 
       <!-- ---------- Page : code et confidentialité ---------- -->
@@ -406,6 +433,56 @@
         <button type="button" id="bouton-fermer-reglages" class="bouton-principal">Fermer</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- ============ FENÊTRE : UNE PÉRIODE DE VACANCES ============ -->
+  <dialog id="dialogue-vacances" class="dialogue">
+    <form id="formulaire-vacances" method="dialog" novalidate>
+      <h2 id="titre-vacances">Nouvelles vacances</h2>
+      <!-- (l'un sous l'autre : deux champs date côte à côte débordent sur un petit écran) -->
+      <label class="champ"><span>Premier jour</span><input type="date" id="champ-vacances-debut"></label>
+      <label class="champ"><span>Dernier jour (inclus)</span><input type="date" id="champ-vacances-fin"></label>
+      <label class="champ"><span>Nom (facultatif)</span><input type="text" id="champ-vacances-nom" maxlength="40" placeholder="Ex. : Noël" autocomplete="off"></label>
+      <fieldset id="champ-vacances-moments" class="champ">
+        <legend>Moments mis en pause, même ⭐</legend>
+        <div id="choix-vacances-moments" class="choix-pilules"></div>
+      </fieldset>
+      <p id="erreur-vacances" class="message-code" role="alert" hidden></p>
+      <div class="actions-dialogue">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-vacances" class="bouton-secondaire">Annuler</button>
+        <button type="submit" class="bouton-principal">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ FENÊTRE : « À VOIR AVANT DE PARTIR » ============ -->
+  <dialog id="dialogue-depart" class="dialogue">
+    <form id="formulaire-depart" method="dialog">
+      <h2>🧳 À voir avant de partir</h2>
+      <p class="info">Ces tâches seront en pause : ni affichées, ni rappelées. Coche celles à garder pendant tes vacances.</p>
+      <p id="info-depart-medicament" class="aide aide-forte">💊 Vérifie bien tes médicaments : ils doivent être cochés pour continuer à sonner.</p>
+      <ul id="liste-depart" class="liste"></ul>
+      <div class="actions-dialogue">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-depart" class="bouton-secondaire">Plus tard</button>
+        <button type="submit" class="bouton-principal">C'est bon</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ FENÊTRE : « ON REPREND EN DOUCEUR » ============ -->
+  <dialog id="dialogue-retour" class="dialogue">
+    <form id="formulaire-retour" method="dialog">
+      <h2>🌿 On reprend en douceur</h2>
+      <p class="info">Voici un jour proposé pour chaque tâche. Change ce que tu veux. Si une date est imposée (facture, administration…), choisis « Laisser comme ça ».</p>
+      <ul id="liste-retour" class="liste"></ul>
+      <div class="actions-dialogue">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-retour" class="bouton-secondaire">Plus tard</button>
+        <button type="submit" class="bouton-principal">C'est bon</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- ============ FENÊTRE : ACTIVER LE SUIVI DU CYCLE (consentement) ============ -->
@@ -594,6 +671,7 @@
   <script src="js/ecran-assistant.js"></script>
   <script src="js/ecran-agenda.js"></script>
   <script src="js/ecran-reglages.js"></script>
+  <script src="js/ecran-vacances.js"></script>
   <script src="js/ecran-sauvegarde.js"></script>
   <script src="js/exemples.js"></script>
   <script src="js/app.js"></script>

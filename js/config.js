@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v56',
+  VERSION: 'tda-v57',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -301,7 +301,17 @@ TDA.config = {
     // Une récurrente en pause qui revient au moins tous les N jours passe
     // directement à sa prochaine date (pas de retard au retour) ; une plus
     // rare (chaque mois, chaque année) attend le retour dans la liste.
-    SAUTER_SI_REVIENT_SOUS_JOURS: 7
+    SAUTER_SI_REVIENT_SOUS_JOURS: 7,
+    MOMENTS_COUPES_PAR_DEFAUT: ['travail'],
+    COULEUR: '#0c8599',        // bandeau et jours de vacances dans l'agenda
+    // La carte « À voir avant de partir » s'affiche N jours avant le départ.
+    DEPART_PROPOSE_JOURS: 3,
+    // Au retour, l'appli propose de replacer ce qui a attendu : pendant
+    // N jours, sur les 7 prochains jours, 2 tâches par jour au plus.
+    // 👉 Le nombre par jour est à valider avec Learnhavior.
+    RETOUR_PROPOSE_JOURS: 7,
+    REPRISE_SUR_JOURS: 7,
+    REPRISE_PAR_JOUR: 2
   },
 
   /* ---------- Le verrouillage (appli Android) ----------

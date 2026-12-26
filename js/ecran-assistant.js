@@ -190,6 +190,7 @@ TDA.ecranAssistant = (function () {
 
     $('dialogue-recurrent').close();
     sauverEtAfficher();
+    if (TDA.ecranVacances.prevenirSiEnPause(etat.taches.slice(-nouvelles.length))) return;
     const prochain = nouvelles.map(t => t.rappel).sort()[0];
     afficherBandeau(`${pluriel(nouvelles.length, 'rappel')} créé${nouvelles.length > 1 ? 's' : ''} 🔁 Prochain : ${dateLisible(prochain)}`);
   }

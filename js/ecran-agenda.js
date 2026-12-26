@@ -30,7 +30,7 @@ TDA.ecranAgenda = (function () {
     if (etat.onglet !== 'agenda') return;   // inutile de dessiner un onglet caché
     if (!etat.agenda.jourChoisi) etat.agenda.jourChoisi = aujourdhuiTexte();
     $('vue-agenda').innerHTML = TDA.agenda.html(etat.taches, etat.cycle,
-      { mode: etat.agenda.mode, jourChoisi: etat.agenda.jourChoisi, aujourdhui: aujourdhuiTexte() });
+      { mode: etat.agenda.mode, jourChoisi: etat.agenda.jourChoisi, aujourdhui: aujourdhuiTexte(), vacances: etat.vacances });
   }
 
   // Clics dans l'onglet Agenda

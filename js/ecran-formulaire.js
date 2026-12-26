@@ -25,7 +25,9 @@ TDA.ecranFormulaire = (function () {
       const coche = t ? t.etiquettes.includes(e.id) : false;
       return `<label style="--c:${e.couleur}"><input type="checkbox" value="${e.id}" ${coche ? 'checked' : ''}>${e.emoji} ${e.nom}</label>`;
     }).join('');
-    const actifs = TDA.moments.actifs(etat.moments);
+    // En vacances, on ne propose pas d'office un moment coupé (la tâche serait aussitôt en pause).
+    const coupes = TDA.vacances.momentsCoupes(etat.vacances, new Date());
+    const actifs = TDA.moments.actifs(etat.moments).filter(id => !coupes.includes(id));
     const momentParDefaut = actifs[1] || 'partout';
     $('champ-moment').innerHTML = TDA.moments.tous(etat.moments)
       .map(m => `<option value="${m.id}">${m.emoji} ${proteger(m.nom)}</option>`).join('');
@@ -65,6 +67,7 @@ TDA.ecranFormulaire = (function () {
     $('champ-titre').value = t ? t.titre : '';
 
     remplirEtiquettesEtMoment(t);
+    TDA.ecranVacances.remplirCaseGarder(t);
 
     $('champ-echeance').value = t ? versChampDate(t.echeance) : '';
     $('champ-duree').value = t && t.duree ? String(t.duree) : '';
@@ -131,6 +134,7 @@ TDA.ecranFormulaire = (function () {
       titre,
       etiquettes: [...$('choix-etiquettes').querySelectorAll('input:checked')].map(i => i.value),
       moment: $('champ-moment').value,
+      gardeeEnVacances: $('champ-garder-vacances').checked,
       echeance: depuisChampDate($('champ-echeance').value),
       duree: $('champ-duree').value ? Number($('champ-duree').value) : null,
       rappel: lecture.rappel,
@@ -148,23 +152,25 @@ TDA.ecranFormulaire = (function () {
     const donnees = lireFormulaire(titre);
     if (!donnees) return;
 
-    if (etat.tacheEnEdition) {
-      const t = trouverTache(etat.tacheEnEdition);
+    let t = trouverTache(etat.tacheEnEdition);
+    if (t) {
       if (donnees.rappel !== t.rappel) t.rappelEnvoye = false; // nouveau rappel → il pourra sonner
       Object.assign(t, donnees);                                // copie les nouveaux champs
     } else {
-      etat.taches.push({
+      t = {
         id: nouvelId(),
         ...donnees,
         rappelEnvoye: false,
         creeLe: new Date().toISOString(),
         faiteLe: null,
         reporteJusqua: null
-      });
+      };
+      etat.taches.push(t);
     }
 
     $('dialogue-tache').close();
     sauverEtAfficher();
+    TDA.ecranVacances.prevenirSiEnPause([t]);
   }
 
   function supprimerTache() {

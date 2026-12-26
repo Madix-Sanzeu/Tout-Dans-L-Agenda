@@ -105,6 +105,20 @@ TDA.agenda = (function () {
     return TDA.cycle.phaseDuJour(cycle, jour);
   }
 
+  // Les vacances (vacances.js) : ce jour en fait-il partie ? Cette tâche
+  // y est-elle en pause ? (vue.vacances absent = aucune période)
+  const enVacances = (jour, vue) => TDA.vacances.periodesA(vue.vacances || [], TDA.outils.versDate(jour)).length > 0;
+  const enPause = (e, vue) => !e.fait && TDA.vacances.estEnPause(e.tache, vue.vacances || [], e.quand);
+  const htmlVacances = (jour, vue) => enVacances(jour, vue) ? '<p class="vacances-jour">🏖️ Vacances</p>' : '';
+
+  // Le texte lu par un lecteur d'écran : "lundi 7 décembre, 2 tâches, vacances"
+  function descriptionDuJour(date, points, vacances, P, p) {
+    return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+      + (points ? ', ' + points + ' tâche' + (points > 1 ? 's' : '') : '')
+      + (vacances ? ', vacances' : '')
+      + (P ? ', ' + P.nom + (p.estimee ? ' (estimation)' : '') : '');
+  }
+
   function htmlCase(jour, date, parJour, cycle, vue) {
     const items = parJour[jour] || [];
     const p = phase(cycle, jour);
@@ -114,24 +128,27 @@ TDA.agenda = (function () {
     if (jour === vue.jourChoisi) classes.push('choisi');
     if (vue.mois && date.getMonth() !== vue.mois.getMonth()) classes.push('hors-mois');
     if (p) classes.push(p.estimee ? 'phase-estimee' : 'phase-vue');
-    const points = items.filter(e => !e.fait).length;
+    const vacances = enVacances(jour, vue);
+    if (vacances) classes.push('jour-vacances');
+    const points = items.filter(e => !e.fait && !enPause(e, vue)).length;
     return `
       <button type="button" class="${classes.join(' ')}" data-action="agenda-jour" data-jour="${jour}"
               ${P ? `style="--c:${P.couleur}"` : ''}
-              aria-label="${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${points ? ', ' + points + ' tâche' + (points > 1 ? 's' : '') : ''}${P ? ', ' + P.nom + (p.estimee ? ' (estimation)' : '') : ''}">
+              aria-label="${descriptionDuJour(date, points, vacances, P, p)}">
         <span class="numero">${date.getDate()}</span>
         <span class="points">${'•'.repeat(Math.min(points, 3))}${points > 3 ? '+' : ''}</span>
       </button>`;
   }
 
-  function htmlElement(e) {
+  function htmlElement(e, vue) {
     const t = e.tache;
+    const pause = enPause(e, vue);
     const icone = { echeance: '📅', rappel: '🔔', recurrence: '🔁', fait: '✓' }[e.type];
     return `
-      <li class="element-agenda ${e.fait ? 'faite' : ''}">
+      <li class="element-agenda ${e.fait ? 'faite' : ''}${pause ? 'en-pause' : ''}">
         <span class="heure">${heure(e.quand)}</span>
-        <span class="icone" aria-hidden="true">${icone}</span>
-        <span class="titre">${proteger(t.titre)}</span>
+        <span class="icone" aria-hidden="true">${pause ? '⏸' : icone}</span>
+        <span class="titre">${proteger(t.titre)}${pause ? ' <span class="aide">(en pause)</span>' : ''}</span>
         ${e.fait ? '' : `<button type="button" class="bouton-texte" data-action="modifier" data-id="${t.id}" aria-label="Modifier">✎</button>`}
       </li>`;
   }
@@ -180,7 +197,8 @@ TDA.agenda = (function () {
       </section>`;
   }
 
-  /* vue = { mode: 'mois' | 'semaine', jourChoisi: 'AAAA-MM-JJ', aujourdhui: 'AAAA-MM-JJ' } */
+  /* vue = { mode: 'mois' | 'semaine', jourChoisi: 'AAAA-MM-JJ', aujourdhui: 'AAAA-MM-JJ',
+     vacances: les périodes (vacances.js) } */
   // La période affichée : la semaine du jour choisi (lundi → dimanche), ou
   // la grille du mois (du lundi avant le 1er au dimanche après le dernier jour).
   // Renvoie { debut, nbJours, titre, mois } (mois : le 1er du mois, vue mois seulement).
@@ -227,7 +245,7 @@ TDA.agenda = (function () {
                     ${P ? `style="--c:${P.couleur}"` : ''} data-action="agenda-jour" data-jour="${jour}">
               ${dateLongue(jour)} ${P ? `<span title="${P.nom}${p.estimee ? ' (estimation)' : ''}">${P.emoji}</span>` : ''}
             </button>
-            ${items.length ? `<ul class="liste-agenda">${items.map(htmlElement).join('')}</ul>` : '<p class="aide">Rien de prévu.</p>'}
+            ${htmlVacances(jour, vue)}${items.length ? `<ul class="liste-agenda">${items.map(e => htmlElement(e, vue)).join('')}</ul>` : '<p class="aide">Rien de prévu.</p>'}
           </li>`;
     }).join('')}</ol>`;
   }
@@ -243,7 +261,7 @@ TDA.agenda = (function () {
         <section class="detail-jour" aria-live="polite">
           <h3>${dateLongue(vue.jourChoisi)}</h3>
           ${htmlPhase(cycle, vue.jourChoisi)}
-          ${items.length ? `<ul class="liste-agenda">${items.map(htmlElement).join('')}</ul>`
+          ${htmlVacances(vue.jourChoisi, vue)}${items.length ? `<ul class="liste-agenda">${items.map(e => htmlElement(e, vue)).join('')}</ul>`
                          : '<p class="aide">Rien de prévu ce jour-là. Seules les tâches avec une échéance ou un rappel apparaissent dans l\'agenda.</p>'}
         </section>`;
   }

@@ -74,18 +74,21 @@ TDA.ecranListe = (function () {
           </div>
           <div class="raisons" id="raisons-${tache.id}" hidden>${(tache.raisons || []).join(' · ') || 'Aucun critère'}</div>
         </div>
+        ${options.enPause ? `<button class="bouton-texte" data-action="garder" data-id="${tache.id}">Garder</button>` : ''}
         ${options.reportee ? `<button class="bouton-texte" data-action="reprendre" data-id="${tache.id}">Reprendre</button>` : ''}        ${fait ? '' : `<button class="bouton-texte" data-action="modifier" data-id="${tache.id}" aria-label="Modifier">✎</button>`}
       </li>`;
   }
 
   // Redessine tout l'écran à partir de "etat".
   // Le moment en cours, sous le titre
-  function afficherMomentActuel(actifs) {
-    const nomsActifs = actifs.filter(id => id !== 'partout')
+  // (un moment coupé par des vacances n'est pas annoncé)
+  function afficherMomentActuel(actifs, maintenant) {
+    const coupes = TDA.vacances.momentsCoupes(etat.vacances, maintenant);
+    const nomsActifs = actifs.filter(id => id !== 'partout' && !coupes.includes(id))
       .map(id => { const m = TDA.moments.trouver(etat.moments, id); return m.emoji + ' ' + m.nom; });
     $('moment-actuel').textContent = nomsActifs.length
       ? 'Moment : ' + nomsActifs.join(' + ')
-      : '🌙 Hors plages — temps libre';
+      : coupes.length ? '🏖️ En vacances' : '🌙 Hors plages — temps libre';
   }
 
   // Quelles tâches afficher, et où ?
@@ -98,7 +101,7 @@ TDA.ecranListe = (function () {
     const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
     const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
     const aFaire = actives.filter(t => !t.faiteLe && !t.aide && !enAttente(t));
-    const recurrentes = etat.taches.filter(t => !t.faiteLe && enAttente(t))
+    const recurrentes = actives.filter(t => !t.faiteLe && enAttente(t))
       .sort((a, b) => a.rappel.localeCompare(b.rappel));
     const visibles = etat.voirTout ? aFaire : aFaire.filter(t => actifs.includes(t.moment));
     const triees = TDA.priorite.trier(visibles, maintenant);
@@ -146,6 +149,9 @@ TDA.ecranListe = (function () {
 
   // Pas de tâche n°1 : un petit mot à la place de la carte
   function htmlCarteVide(aFaire) {
+    if (!aFaire.length && TDA.ecranVacances.tachesEnPause().length) {
+      return '<div class="carte-vide"><strong>Rien d\'essentiel pour l\'instant 🏖️</strong>Profite de tes vacances.</div>';
+    }
     return `
         <div class="carte-vide">
           <strong>${aFaire.length ? 'Rien pour ce moment-ci 🎉' : 'Aucune tâche pour l\'instant'}</strong>
@@ -201,7 +207,8 @@ TDA.ecranListe = (function () {
   function afficher() {
     const maintenant = new Date();
     const actifs = TDA.moments.actifs(etat.moments, maintenant);
-    afficherMomentActuel(actifs);
+    afficherMomentActuel(actifs, maintenant);
+    TDA.ecranVacances.afficherZone();
     const { aFaire, recurrentes, visibles, pretes, reportees } = repartirTaches(actifs, maintenant);
 
     $('maintenant').innerHTML = pretes[0] ? htmlCarteMaintenant(pretes[0]) : htmlCarteVide(aFaire);
@@ -224,6 +231,7 @@ TDA.ecranListe = (function () {
 
     afficherZone('reportees', reportees, { reportee: true, montrerMoment: true });
     afficherZone('recurrentes', recurrentes, { enAttente: true, montrerMoment: true });
+    afficherZone('pause', TDA.ecranVacances.tachesEnPause(maintenant), { enAttente: true, enPause: true, montrerMoment: true });
     afficherZone('faites', etat.taches.filter(t => estAujourdhui(t.faiteLe)));
   }
 
@@ -438,6 +446,7 @@ TDA.ecranListe = (function () {
       case 'defaire':   defaire(id); break;
       case 'reporter':  reporter(id); break;
       case 'reprendre': reprendre(id); break;
+      case 'garder':    TDA.ecranVacances.garder([trouverTache(id)]); break;
       case 'commencer': commencer(id); break;
       case 'pause':     pause(id); break;
       case 'modifier':  TDA.ecranFormulaire.ouvrirFormulaire(id); break;
@@ -459,7 +468,7 @@ TDA.ecranListe = (function () {
 
   // Branche les boutons de cet écran (appelé une fois au démarrage par app.js).
   function brancher() {
-    ['maintenant', 'liste', 'liste-reportees', 'liste-faites', 'liste-recurrentes']
+    ['maintenant', 'liste', 'liste-reportees', 'liste-faites', 'liste-recurrentes', 'liste-pause']
       .forEach(id => $(id).addEventListener('click', surClicListe));
     $('voir-tout').addEventListener('change', e => { etat.voirTout = e.target.checked; afficher(); });
     $('bouton-annuler-report').addEventListener('click', () => $('dialogue-report').close());

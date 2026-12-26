@@ -6,14 +6,14 @@
    Le script ouvre index.html à une date FIGÉE (30/11/2026 10 h), fait un
    parcours type (exemple, « Pourquoi ? », modifier, réglages, assistant,
    onglet Agenda, suivi du cycle, « Je commence », « Pause », « C'est fait »,
-   « Pas maintenant », « On l'adapte ? », onglet 🤝 « Ensemble ») et
+   « Pas maintenant », « On l'adapte ? », onglet 🤝 « Ensemble », vacances) et
    enregistre le HTML de la page après chaque étape. Il compare avec
    tests/instantanes/ecran.json : si l'affichage a changé, il le dit.
    Changement VOULU ? Relancer avec MAJ_INSTANTANES=1, relire la différence.
    ===================================================================== */
 const fs = require('fs');
 const path = require('path');
-/* global document */ // utilisé dans page.evaluate (s'exécute dans la page)
+/* global document, window */ // utilisé dans page.evaluate (s'exécute dans la page)
 let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/npm-tools/node_modules/playwright'); }
 
@@ -24,6 +24,41 @@ const MAINTENANT = new Date('2026-11-30T10:00:00+01:00');
 function hasardFixe() {
   let graine = 42;
   Math.random = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
+}
+
+// Les vacances : du 01/12 au 06/12 (départ demain), pendant, puis le retour.
+async function vacances(page, noter, clic) {
+  const allerAu = async (date) => { await page.clock.fastForward(new Date(date) - await page.evaluate(() => Date.now())); };
+  // Trois tâches de plus : un ancien médicament SANS marque, une tâche
+  // simple et une tâche « Travail » ⭐ à rendre pendant les vacances.
+  await page.evaluate(() => {
+    const base = { etiquettes: [], moment: 'partout', echeance: null, duree: null, rappel: null, rappelAvant: null, recurrence: null, etapes: [],
+      rappelEnvoye: false, creeLe: '2026-11-20T09:00:00.000Z', faiteLe: null, reporteJusqua: null };
+    const huit = '2026-12-01T07:00:00.000Z';
+    window.TDA.ecran.etat.taches.push(
+      { ...base, id: 'vieux', titre: 'Prendre le traitement', rappel: huit, recurrence: { unite: 'jour', intervalle: 1, jours: [], ancre: huit, fin: null } },
+      { ...base, id: 'colis', titre: 'Rendre le colis', echeance: '2026-12-03T14:00:00.000Z' },
+      { ...base, id: 'dossier', titre: 'Finir le dossier', etiquettes: ['important'], moment: 'travail', echeance: '2026-12-04T14:00:00.000Z' });
+    window.TDA.ecran.sauverEtAfficher();
+  });
+  await clic('#onglet-taches');
+  await clic('#bouton-reglages'); await clic('[data-page="vacances"]'); await noter('réglages : vacances (vide)');
+  await clic('#bouton-nouvelles-vacances'); await clic('#formulaire-vacances button[type="submit"]'); await noter('vacances : dates manquantes');
+  await page.fill('#champ-vacances-debut', '2026-12-01'); await page.fill('#champ-vacances-fin', '2026-12-06');
+  await page.fill('#champ-vacances-nom', 'Montagne');
+  await clic('#formulaire-vacances button[type="submit"]'); await noter('vacances : à voir avant de partir');
+  await clic('#bouton-annuler-depart'); await clic('#bouton-fermer-reglages'); await noter('vacances : carte avant le départ');
+  await clic('#zone-vacances [data-vacances="avant"]'); await clic('#formulaire-depart button[type="submit"]'); await noter('vacances : départ vu');
+  await allerAu('2026-12-02T10:00:00+01:00'); await noter('vacances : pendant');
+  await clic('#bouton-ajouter'); await noter('vacances : formulaire');
+  await page.fill('#champ-titre', 'Trier les photos');
+  await clic('#formulaire-tache button[type="submit"]'); await noter('vacances : tâche ajoutée, en pause');
+  await clic('#bandeau button'); await noter('vacances : la garder');
+  await clic('#onglet-agenda'); await noter('vacances : agenda');
+  await clic('#onglet-taches');
+  await allerAu('2026-12-07T10:00:00+01:00'); await noter('vacances : bon retour');
+  await clic('#zone-vacances [data-vacances="retour"]'); await noter('vacances : reprise proposée');
+  await clic('#formulaire-retour button[type="submit"]'); await noter('vacances : reprise validée');
 }
 
 async function parcours(page) {
@@ -111,6 +146,8 @@ async function parcours(page) {
   await clic('#bouton-reglages'); await clic('[data-page="notifications"]');
   await page.selectOption('#choix-aide-jour', '1'); await page.clock.runFor(50); await noter('réglage du rappel de la semaine');
   await page.keyboard.press('Escape'); await page.clock.runFor(50);
+  await clic('#bouton-fermer-reglages');
+  await vacances(page, noter, clic);
   return etapes;
 }
 

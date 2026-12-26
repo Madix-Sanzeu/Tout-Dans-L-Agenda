@@ -125,3 +125,82 @@ test('récurrente en pause : la fréquente saute à la date suivante, la rare at
   assert.equal(saute(base, '2027-01-13T09:00:00'), false);
   assert.equal(saute(important, '2026-12-14T09:00:00'), false);
 });
+
+const voir = (taches, periode = V[0]) => TDA.vacances.aVoirAvant(taches, periode, V, moments, maintenant).map(e => [e.tache.id, e.motif]);
+
+test('avant de partir : tout ce qui se tairait, et rien d\'autre', () => {
+  const taches = [
+    { ...base, id: 'dedans', echeance: iso('2026-12-09T15:00:00') },
+    { ...base, id: 'apres', echeance: iso('2026-12-15T15:00:00') },
+    { ...base, id: 'loin', echeance: iso('2026-12-30T15:00:00') },
+    { ...base, id: 'rappel', rappel: iso('2026-12-10T09:00:00') },
+    { ...base, id: 'urgente', etiquettes: ['urgent'] },
+    { ...base, id: 'rien' },
+    { ...important, id: 'etoile', echeance: iso('2026-12-09T15:00:00') },
+    { ...important, id: 'boulot', moment: 'travail', echeance: iso('2026-12-08T15:00:00') },
+    { ...base, id: 'faite', echeance: iso('2026-12-09T15:00:00'), faiteLe: iso('2026-11-29T15:00:00') },
+    // Échéance samedi 5, « Travail » : son rappel, décalé au lundi du départ, se tairait
+    { ...base, id: 'samedi', moment: 'travail', echeance: iso('2026-12-05T10:00:00') }
+  ];
+  assert.deepEqual(json(voir(taches)), [['samedi', 'rappel'], ['boulot', 'echeance'], ['dedans', 'echeance'], ['rappel', 'rappel'],
+    ['apres', 'apres-retour'], ['urgente', 'urgente']]);
+  // Déjà gardée par la case : toujours proposée, pour pouvoir la décocher
+  assert.deepEqual(json(voir([{ ...taches[0], gardeeEnVacances: true }])), [['dedans', 'echeance']]);
+});
+
+test('avant de partir : récurrentes, et anciens médicaments sans la marque', () => {
+  const r = (id, unite, date, plus = {}) => ({ ...base, id, rappel: iso(date), recurrence: chaque(unite, date), ...plus });
+  const ancien = r('ancien', 'jour', '2026-11-30T20:00:00', { titre: 'Prendre X' });
+  const taches = [ancien, r('plantes', 'semaine', '2026-12-02T09:00:00'), r('loyer', 'mois', '2026-12-01T09:00:00'),
+    r('marque', 'jour', '2026-11-30T20:00:00', { medicament: true })];
+  assert.deepEqual(json(voir(taches)), [['ancien', 'recurrente'], ['plantes', 'recurrente']]);
+  assert.deepEqual(taches.map(TDA.vacances.ressembleAUnMedicament), [true, false, false, false]);
+});
+
+const RETOUR = new Date('2026-12-14T10:00:00');   // lundi, 10 h
+
+test('retour : la carte pendant 7 jours, jamais pendant une autre période', () => {
+  const p = (date, vacances = V) => Boolean(TDA.vacances.periodeDeRetour(vacances, new Date(date)));
+  assert.deepEqual(['2026-12-13T23:00:00', '2026-12-14T00:00:00', '2026-12-20T12:00:00', '2026-12-21T12:00:00'].map(d => p(d)), [false, true, true, false]);
+  assert.equal(p('2026-12-14T10:00:00', [{ ...V[0], retourVu: true }]), false);
+  assert.equal(p('2026-12-14T10:00:00', [...V, { id: 'w', debut: '2026-12-14', fin: '2026-12-16' }]), false);
+});
+
+test('retour : seulement les dates passées pendant la pause', () => {
+  const taches = [
+    { ...base, id: 'echeance', echeance: iso('2026-12-09T15:00:00') },
+    { ...base, id: 'rappel', rappel: iso('2026-12-10T09:00:00'), echeance: iso('2026-12-30T09:00:00') },
+    { ...base, id: 'avant', echeance: iso('2026-12-04T15:00:00') },
+    { ...important, id: 'gardee', echeance: iso('2026-12-09T15:00:00') },
+    { ...base, id: 'facture', rappel: iso('2026-12-12T09:00:00'), echeance: iso('2026-12-15T09:00:00'), recurrence: chaque('mois', '2026-12-12T09:00:00') }
+  ];
+  assert.deepEqual(TDA.vacances.aReprendre(taches, V[0], V, RETOUR).map(r => [r.tache.id, r.champ]).join('|'), 'echeance,echeance|rappel,rappel');
+});
+
+test('retour : 2 par jour, à la même heure, « Travail » jamais le week-end', () => {
+  const t = (id, plus) => ({ ...base, id, echeance: iso('2026-12-09T15:00:00'), ...plus });
+  const proposer = taches => TDA.vacances.proposerJours(TDA.vacances.aReprendre(taches, V[0], V, RETOUR), moments, V, RETOUR);
+  const jours = proposer(['a', 'b', 'c', 'd', 'e'].map(id => t(id))).map(r => r.jour);
+  assert.deepEqual(json(jours), ['2026-12-14', '2026-12-14', '2026-12-15', '2026-12-15', '2026-12-16']);
+  // 9 h est déjà passé aujourd'hui → demain
+  assert.equal(proposer([t('matin', { echeance: iso('2026-12-09T09:00:00') })])[0].jour, '2026-12-15');
+  assert.deepEqual(json(proposer([t('w', { moment: 'travail' })])[0].jours), ['14', '15', '16', '17', '18'].map(j => '2026-12-' + j));
+  // Plus de tâches que de places : le jour le moins chargé, aucune oubliée
+  assert.equal(proposer(Array.from({ length: 20 }, (_, i) => t('x' + i))).length, 20);
+  // Rappel déplacé : toujours avant l'échéance
+  const r = proposer([t('r', { rappel: iso('2026-12-10T12:00:00'), echeance: iso('2026-12-16T09:00:00') })])[0];
+  assert.deepEqual(json(r.jours), ['2026-12-14', '2026-12-15']);
+});
+
+test('retour : replacer garde l\'écart du rappel et attend dans « Reportées »', () => {
+  const t = { ...base, id: 'a', echeance: iso('2026-12-09T15:00:00'), rappel: iso('2026-12-08T15:00:00'), rappelEnvoye: true, commenceeLe: iso('2026-12-01T09:00:00') };
+  const [reprise] = TDA.vacances.aReprendre([t], V[0], V, RETOUR);
+  TDA.vacances.deplacer(reprise, '2026-12-16', RETOUR);
+  assert.deepEqual([t.echeance, t.rappel, t.rappelEnvoye], [iso('2026-12-16T15:00:00'), iso('2026-12-15T15:00:00'), false]);
+  assert.equal(t.reporteJusqua, iso('2026-12-16T00:00:00'));
+  assert.equal(TDA.vacances.aReprendre([t], V[0], V, RETOUR).length, 0);
+  // Aujourd'hui : visible tout de suite ; le rappel de la veille ne sonne pas après coup
+  const u = { ...base, id: 'b', echeance: iso('2026-12-09T15:00:00'), rappel: iso('2026-12-08T15:00:00') };
+  TDA.vacances.deplacer(TDA.vacances.aReprendre([u], V[0], V, RETOUR)[0], '2026-12-14', RETOUR);
+  assert.deepEqual([u.reporteJusqua, u.rappelEnvoye], [null, true]);
+});

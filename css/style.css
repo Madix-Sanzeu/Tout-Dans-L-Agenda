@@ -420,6 +420,28 @@ button { cursor: pointer; }
 .boutons-aide { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .boutons-aide button { min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; }
 
+/* ---------- Les vacances 🏖️ (voir js/ecran-vacances.js) ---------- */
+.carte-vacances { margin-top: 4px; }
+.bouton-large { width: 100%; margin-top: 12px; }
+.carte-periode { padding: 12px 14px; border: 1px solid var(--bordure); border-radius: 16px; background: var(--reflet-gelee), var(--carte); }
+.carte-periode p { margin: 4px 0; }
+.ligne-depart {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px; cursor: pointer;
+  border: 1px solid var(--bordure); border-radius: 14px; background: var(--fond);
+}
+.ligne-depart input { flex: none; width: 24px; height: 24px; margin: 0; }
+.ligne-depart strong, .ligne-retour strong { overflow-wrap: anywhere; }
+.ligne-depart .aide, .ligne-retour .aide { display: block; }
+.ligne-retour { padding: 12px; border: 1px solid var(--bordure); border-radius: 14px; background: var(--fond); }
+.ligne-retour select {
+  width: 100%; min-height: 46px; margin-top: 8px; padding: 10px 12px;
+  border: 1px solid var(--bordure); border-radius: 14px; background: var(--carte);
+}
+/* Dans l'agenda : un trait en haut des jours de vacances (se combine avec les phases du cycle) */
+.jour-agenda.jour-vacances { box-shadow: inset 0 4px 0 #0c8599; }
+.vacances-jour { margin: 0 0 8px; font-size: .9rem; font-weight: 600; color: var(--texte-doux); }
+.element-agenda.en-pause { opacity: .65; }
+
 /* ---------- Écran de verrouillage (voir js/verrou.js) ----------
    C'est une fenêtre <dialog> qui prend TOUT l'écran, fond opaque :
    rien de l'appli ne se voit derrière. */

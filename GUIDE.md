@@ -56,6 +56,7 @@ TDA - Tout Dans lAgenda/
 │   ├── ecran-assistant.js  L'assistant « 🔁 Rappel récurrent »
 │   ├── ecran-agenda.js     L'onglet Agenda et le suivi du cycle (écran)
 │   ├── ecran-reglages.js   ⚙️ Accueil à tuiles + une page par sujet (notifications, moments, code, sauvegarde, cycle)
+│   ├── ecran-vacances.js   🏖️ La page ⚙️ Vacances, les cartes avant / pendant / après, « À voir avant de partir », la reprise
 │   ├── ecran-developpement.js 🛠 Page « Développement » de ⚙️ (tests ; à retirer pour la version publique)
 │   ├── ecran-sauvegarde.js Sauvegarder / restaurer (fichier)
 │   ├── exemples.js         Les tâches d'exemple (« 👀 Voir un exemple »)
@@ -282,13 +283,19 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
 
 ## 7 septies. Les périodes de vacances (`js/vacances.js`, depuis tda-v56)
 
-⚠️ Seuls les **calculs** existent pour l'instant : l'écran pour créer une période est l'étape suivante (voir `RELAIS.md`).
+Les calculs sont dans `js/vacances.js`, l'écran dans `js/ecran-vacances.js` (depuis tda-v57), les réglages dans `VACANCES` (`js/config.js`).
 
 - **Une période** : `{ id, nom, debut, fin, momentsEnPause }`, rangée dans `tda.vacances` et incluse dans le fichier de sauvegarde. Les jours `debut` et `fin` sont inclus tous les deux.
 - **Gardée ou en pause** (`estGardee`) : un médicament (champ `medicament`, posé par l'assistant 💊) est toujours gardé ; puis « Garder pendant les vacances » (champ `gardeeEnVacances`) ; puis une tâche commencée depuis le départ ; sinon seulement ⭐ Important, hors des moments coupés (« Travail »).
 - **La même question partout** : `TDA.vacances.estEnPause(tache, vacances, date)`, dans la liste (`repartirTaches`), la notification (`programme.js`), les rappels (`aVenir`, `verifierArrives`), l'agenda du widget et le rappel 🤝. Une tâche en pause n'est jamais modifiée ni supprimée.
 - **Appli fermée** : le programme ne couvre que 48 h, donc `instantsDesVacances` y ajoute le jour du départ et celui du retour (jusqu'à `PROGRAMME.VACANCES_JOURS` jours à l'avance).
 - **Au retour** : pas de rafale de rappels manqués. Une récurrente qui revient au moins chaque semaine passe à sa prochaine date (`sauterDate`) ; une plus rare attend dans la liste.
+- **⚙️ → 🏖️ Vacances** : ajouter, modifier, supprimer, « Terminer maintenant » (le dernier jour devient hier). Tout changement passe par `enregistrerVacances()` : périodes rangées **avant** de reprogrammer les rappels.
+- **Une seule carte à la fois** en haut des Tâches (`htmlZone`) : « 🧳 Vacances : demain » (dès `DEPART_PROPOSE_JOURS` jours avant, s'il reste des tâches jamais montrées), « 🏖️ En vacances jusqu'au… », puis « 🌿 Bon retour ! » (`RETOUR_PROPOSE_JOURS` jours).
+- **« À voir avant de partir »** (`aVoirAvant`) : récurrentes, échéances pendant ou juste après, rappels qui se tairaient (y compris un rappel du samedi décalé au lundi du départ), tâches marquées Urgent. Cocher = champ `gardeeEnVacances`, qui reste valable pour les vacances suivantes. Les tâches déjà montrées sont notées dans `departVus`.
+- **Anciens médicaments sans marque** (créés avant tda-v56) : une récurrente « Prendre … » est gardée d'office dès l'enregistrement de la période ; on peut la décocher.
+- **« On reprend en douceur »** (`aReprendre`, `proposerJours`, `deplacer`) : un jour proposé pour chaque tâche dont la date est passée pendant sa pause, `REPRISE_PAR_JOUR` par jour au plus, à la même heure, un jour où son moment existe. Jusque-là, elle attend dans « Reportées ». « Laisser comme ça » ne change rien.
+- **Pendant** : zone « En pause » (bouton « Garder »), jours marqués d'un trait dans l'Agenda, message quand une tâche ajoutée est aussitôt en pause.
 
 ## 8. Les données
 

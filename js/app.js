@@ -19,6 +19,7 @@
    - ecran-assistant.js  : l'assistant « Rappel récurrent »
    - ecran-agenda.js     : l'onglet Agenda et le suivi du cycle
    - ecran-reglages.js   : ⚙️ accueil à tuiles + une page par sujet
+   - ecran-vacances.js   : les vacances (⚙️, départ, retour, « En pause »)
    - ecran-sauvegarde.js : sauvegarder / restaurer
    - exemples.js         : les tâches d'exemple
    ===================================================================== */
@@ -37,7 +38,7 @@ TDA.app = (function () {
 
   // Chaque écran branche ses propres boutons (fonction brancher de chaque fichier « ecran-… »).
   function brancherEvenements() {
-    [TDA.ecranListe, TDA.ecranAdaptation, TDA.ecranFormulaire, TDA.ecranAssistant, TDA.ecranReglages, TDA.ecranSauvegarde, TDA.ecranAgenda]
+    [TDA.ecranListe, TDA.ecranAdaptation, TDA.ecranFormulaire, TDA.ecranAssistant, TDA.ecranReglages, TDA.ecranVacances, TDA.ecranSauvegarde, TDA.ecranAgenda]
       .forEach(ecran => ecran.brancher());
 
     // Quand on revient sur l'appli (onglet ou téléphone rallumé) : on rafraîchit.
