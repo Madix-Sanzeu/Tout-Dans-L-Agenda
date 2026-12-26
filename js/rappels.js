@@ -63,25 +63,32 @@ TDA.rappels = (function () {
     return modifie;
   }
 
+  // Le rappel CHOISI dans le formulaire, s'il est arrivé. Tombé pendant une
+  // pause (vacances) : noté sans bruit. Renvoie true si la tâche a changé.
+  function verifierChoisi(tache, maintenant, prevenir, vacances) {
+    if (!tache.rappel || tache.rappelEnvoye || new Date(tache.rappel) > maintenant) return false;
+    if (!TDA.vacances.estEnPause(tache, vacances, new Date(tache.rappel))) prevenir(texteRappel(tache));
+    tache.rappelEnvoye = true;   // pour ne pas sonner deux fois
+    return true;
+  }
+
   // Parcourt les tâches et déclenche les rappels arrivés à l'heure.
   // "prevenir" est la fonction qui montre le texte (app.js : le bandeau).
   // Renvoie true si au moins une tâche a été modifiée (pour sauvegarder).
   // "moments" (facultatif) : hors du moment de vie de la tâche, rien ne
   // s'affiche (les « Dans 1 h / 15 min » passés sont notés sans bruit ; le
   // rappel choisi attend le début du moment).
-  function verifierArrives(taches, maintenant = new Date(), prevenir = () => {}, moments = null) {
+  // "vacances" (facultatif) : une tâche en pause se tait ; un rappel tombé
+  // pendant sa pause est noté sans bruit au retour (pas de rafale).
+  function verifierArrives(taches, maintenant = new Date(), prevenir = () => {}, moments = null, vacances = []) {
     let modifie = false;
     for (const tache of taches) {
       if (tache.faiteLe) continue;
-      const horsMoment = Boolean(moments) && !TDA.moments.estActif(moments, tache.moment, maintenant);
+      const silence = TDA.vacances.estEnPause(tache, vacances, maintenant)
+        || (Boolean(moments) && !TDA.moments.estActif(moments, tache.moment, maintenant));
       // Les rappels automatiques (1 h et 15 min avant) : même sans rappel choisi.
-      if (verifierAvant(tache, maintenant, horsMoment ? () => {} : prevenir)) modifie = true;
-      if (!tache.rappel || tache.rappelEnvoye || horsMoment) continue;
-      if (new Date(tache.rappel) <= maintenant) {
-        prevenir(texteRappel(tache));
-        tache.rappelEnvoye = true;   // pour ne pas sonner deux fois
-        modifie = true;
-      }
+      if (verifierAvant(tache, maintenant, silence ? () => {} : prevenir)) modifie = true;
+      if (!silence && verifierChoisi(tache, maintenant, prevenir, vacances)) modifie = true;
     }
     return modifie;
   }
@@ -115,11 +122,15 @@ TDA.rappels = (function () {
 
   // Tâche RÉCURRENTE : les prochaines dates à l'avance, chacune avec son
   // identifiant ("idDeLaTache~1", "~2"...). L'échéance suit le rappel avec le même écart.
-  function ajouterRecurrentes(liste, maintenant, t, titre) {
+  // Les dates en pause (vacances) sont sautées AVANT de garder les 14
+  // premières : sinon de longues vacances mangeraient les rappels du retour.
+  function ajouterRecurrentes(liste, maintenant, t, titre, vacances) {
     const R = TDA.config.RECURRENCE;
     const ecart = t.echeance ? new Date(t.echeance) - new Date(t.rappel) : 0;
     const depuis = new Date(Math.max(maintenant, new Date(t.rappel)));
-    TDA.recurrence.prochaines(t.recurrence, depuis, R.A_L_AVANCE_NOMBRE, R.A_L_AVANCE_JOURS)
+    TDA.recurrence.prochaines(t.recurrence, depuis, vacances.length ? R.A_L_AVANCE_JOURS : R.A_L_AVANCE_NOMBRE, R.A_L_AVANCE_JOURS)
+      .filter(date => !TDA.vacances.estEnPause(t, vacances, date))
+      .slice(0, R.A_L_AVANCE_NOMBRE)
       .forEach((date, i) => {
         const id = t.id + '~' + (i + 1);
         liste.push({ tacheId: id, quand: date.toISOString(), titre });
@@ -152,12 +163,15 @@ TDA.rappels = (function () {
   // "moments" (facultatif) : les moments de vie, pour décaler les rappels
   // tombés hors du moment de leur tâche (voir selonLeMoment).
   // "maintenant" (facultatif) : pour les calculs d'avance et les tests.
-  function aVenir(taches, moments = null, maintenant = new Date()) {
+  // "vacances" (facultatif) : aucun rappel pour une tâche pendant sa pause.
+  // On regarde l'heure prévue, puis l'heure décalée au début du créneau.
+  function aVenir(taches, moments = null, maintenant = new Date(), vacances = []) {
     const liste = [];
     for (const t of taches) {
       if (t.faiteLe) continue;
       const titre = t.titre.slice(0, 140);
       const rappels = [];
+      const horsPause = r => !TDA.vacances.estEnPause(t, vacances, new Date(r.quand));
       // Le rappel choisi (facultatif)
       if (t.rappel && !t.rappelEnvoye && new Date(t.rappel) > maintenant) {
         rappels.push({ tacheId: t.id, quand: t.rappel, titre });
@@ -166,8 +180,8 @@ TDA.rappels = (function () {
       ajouterAvant(rappels, maintenant, t.id, heureDeReference(t), titre);
       // … et à l'heure de l'échéance
       ajouterALHeure(rappels, maintenant, t.id, t.echeance, t.rappel, titre);
-      if (t.recurrence && t.rappel) ajouterRecurrentes(rappels, maintenant, t, titre);
-      liste.push(...selonLeMoment(rappels, t, moments));
+      if (t.recurrence && t.rappel) ajouterRecurrentes(rappels, maintenant, t, titre, vacances);
+      liste.push(...selonLeMoment(rappels.filter(horsPause), t, moments).filter(horsPause));
     }
     return liste;
   }

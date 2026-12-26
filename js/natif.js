@@ -154,7 +154,7 @@ TDA.natif = (function () {
       await LN().cancel({ notifications: aAnnuler.map(n => ({ id: n.id })) });
     }
     // (Le nombre de rappels des tâches, pour ⚙️ : ils sont joués par Java.)
-    const liste = TDA.rappels.aVenir(taches, TDA.stockage.lireMoments());
+    const liste = TDA.rappels.aVenir(taches, TDA.stockage.lireMoments(), new Date(), TDA.stockage.lireVacances());
     const notifications = [];
     // Suivi du cycle (option) : les questions « Es-tu dans cette phase ? ».
     // Texte DISCRET (écran verrouillé) : jamais le mot « règles » ni la phase.
@@ -169,7 +169,7 @@ TDA.natif = (function () {
     // L'onglet 🤝 « Ensemble » : le rappel de chaque semaine (s'il y a
     // des tâches dans l'onglet). Texte DISCRET : le nombre, jamais les titres.
     const A = TDA.config.ADAPTATION;
-    TDA.adaptation.rappelsAVenir(taches, TDA.stockage.lireReglages())
+    TDA.adaptation.rappelsAVenir(taches, TDA.stockage.lireReglages(), new Date(), TDA.stockage.lireVacances())
       .forEach(r => notifications.push({
         id: numero('aide|' + r.quand), title: A.NOTIF_AIDE_TITRE, body: TDA.adaptation.texteRappel(r.nombre),
         channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(r.quand), allowWhileIdle: true },

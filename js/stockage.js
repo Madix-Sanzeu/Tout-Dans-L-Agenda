@@ -23,6 +23,7 @@ TDA.stockage = (function () {
   // Les "clés" sous lesquelles on range les données.
   const CLE_TACHES = 'tda.taches';
   const CLE_MOMENTS = 'tda.moments';
+  const CLE_VACANCES = 'tda.vacances';
 
   // Lit une clé et la transforme en objet. Si rien n'existe ou si le
   // contenu est abîmé, on renvoie la valeur par défaut au lieu de planter.
@@ -57,6 +58,10 @@ TDA.stockage = (function () {
     // Au premier lancement, on copie les moments par défaut de config.js.
     lireMoments: () => lire(CLE_MOMENTS, null) || structuredClone(TDA.config.MOMENTS_PAR_DEFAUT),
     ecrireMoments: (moments) => ecrire(CLE_MOMENTS, moments),
+
+    // Les périodes de vacances (voir vacances.js). [] = aucune.
+    lireVacances: () => lire(CLE_VACANCES, []),
+    ecrireVacances: (vacances) => ecrire(CLE_VACANCES, vacances),
 
     // Résultat de la dernière vérification des rappels (voir natif.js),
     // affiché dans ⚙️ : { quand, ok, message }. null = jamais vérifié.
@@ -116,7 +121,8 @@ TDA.stockage = (function () {
         version: 1,
         exporteLe: new Date().toISOString(),
         taches: lire(CLE_TACHES, []),
-        moments: lire(CLE_MOMENTS, TDA.config.MOMENTS_PAR_DEFAUT)
+        moments: lire(CLE_MOMENTS, TDA.config.MOMENTS_PAR_DEFAUT),
+        vacances: lire(CLE_VACANCES, [])
       };
     },
 
@@ -125,6 +131,8 @@ TDA.stockage = (function () {
       if (!donnees || !Array.isArray(donnees.taches)) return false;
       ecrire(CLE_TACHES, donnees.taches);
       if (Array.isArray(donnees.moments)) ecrire(CLE_MOMENTS, donnees.moments);
+      // (absent des sauvegardes d'avant tda-v56 : on garde alors les périodes actuelles)
+      if (Array.isArray(donnees.vacances)) ecrire(CLE_VACANCES, donnees.vacances);
       return true;
     }
   };

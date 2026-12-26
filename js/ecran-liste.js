@@ -92,16 +92,18 @@ TDA.ecranListe = (function () {
   // Les tâches récurrentes dont le rappel est encore loin attendent à part
   // (zone « Récurrentes à venir »), pour ne pas encombrer la liste.
   // Les tâches à faire avec quelqu'un sont dans leur onglet 🤝 (ecran-adaptation.js).
+  // Pendant des vacances, les tâches en pause (vacances.js) ne sont pas montrées.
   function repartirTaches(actifs, maintenant) {
+    const actives = etat.taches.filter(t => !TDA.vacances.estEnPause(t, etat.vacances, maintenant));
     const avance = TDA.config.RECURRENCE.AFFICHER_AVANT_MINUTES * MINUTE_MS;
     const enAttente = t => Boolean(t.recurrence) && new Date(t.rappel) - maintenant > avance;
-    const aFaire = etat.taches.filter(t => !t.faiteLe && !t.aide && !enAttente(t));
+    const aFaire = actives.filter(t => !t.faiteLe && !t.aide && !enAttente(t));
     const recurrentes = etat.taches.filter(t => !t.faiteLe && enAttente(t))
       .sort((a, b) => a.rappel.localeCompare(b.rappel));
     const visibles = etat.voirTout ? aFaire : aFaire.filter(t => actifs.includes(t.moment));
     const triees = TDA.priorite.trier(visibles, maintenant);
     // La tâche en cours (« ▶️ Je commence ») passe tout en haut.
-    const pretes = TDA.priorite.enCoursEnTete(triees.filter(t => !TDA.priorite.estReportee(t, maintenant)), etat.taches, maintenant);
+    const pretes = TDA.priorite.enCoursEnTete(triees.filter(t => !TDA.priorite.estReportee(t, maintenant)), actives, maintenant);
     const reportees = triees.filter(t => TDA.priorite.estReportee(t, maintenant));
     return { aFaire, recurrentes, visibles, pretes, reportees };
   }
@@ -161,7 +163,7 @@ TDA.ecranListe = (function () {
       .filter(t => !TDA.priorite.estReportee(t, maintenant));
     const titresWidget = etat.reglages.widgetTitres !== false;   // visibles par défaut
     TDA.natif.majWidget(pourMaintenant.length,
-      TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant),
+      TDA.agenda.pourWidget(etat.taches, titresWidget, maintenant, etat.vacances),
       TDA.agenda.prioritesPourWidget(pourMaintenant, titresWidget));
   }
 
@@ -183,7 +185,7 @@ TDA.ecranListe = (function () {
       retourSecondes: choix(E.RETOUR_APRES_BALAYAGE, R.retourBalayage, E.RETOUR_PAR_DEFAUT).secondes,
       retourRappelSecondes: choix(E.RETOUR_APRES_RAPPEL, R.retourRappel, E.RETOUR_RAPPEL_PAR_DEFAUT).secondes,
       afficherTitres: R.widgetTitres !== false,
-      programme: TDA.programme.calculer(etat.taches, etat.moments, R.widgetTitres !== false, maintenant)
+      programme: TDA.programme.calculer(etat.taches, etat.moments, R.widgetTitres !== false, maintenant, etat.vacances)
     });
   }
 
@@ -332,6 +334,11 @@ TDA.ecranListe = (function () {
       for (let securite = 0; prochaine && prochaine <= maintenant && securite < 1000; securite++) {
         avancerRecurrente(t, prochaine, dejaSonne);
         prochaine = TDA.recurrence.suivante(t.recurrence, prochaine);
+        change = true;
+      }
+      // Date tombée pendant des vacances : une tâche fréquente passe à la suivante.
+      if (prochaine && new Date(t.rappel) <= maintenant && TDA.vacances.sauterDate(t, prochaine, etat.vacances)) {
+        avancerRecurrente(t, prochaine, false);
         change = true;
       }
     }

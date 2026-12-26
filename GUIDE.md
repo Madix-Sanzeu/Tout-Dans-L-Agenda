@@ -35,6 +35,7 @@ TDA - Tout Dans lAgenda/
 ├── js/
 │   ├── config.js     ⭐ LES RÉGLAGES : étiquettes, poids, moments, lien de don
 │   ├── outils.js     Petits outils communs : durées en ms, protéger un texte, jours « AAAA-MM-JJ »
+│   ├── vacances.js   Les périodes de vacances : quelles tâches sont gardées, lesquelles sont en pause
 │   ├── stockage.js   Enregistrer / relire les données sur l'appareil
 │   ├── moments.js    Savoir quel moment de vie est en cours
 │   ├── priorite.js   ⭐ LE CALCUL DU SCORE et le tri des tâches
@@ -278,6 +279,16 @@ Certaines choses n'existent pas en JavaScript : un **widget** d'écran d'accueil
   Après une adaptation, le compteur repart à zéro.
 - **Onglet 🤝 Ensemble** (champ `aide: { avec, depuis }`) : la tâche quitte « Maintenant », la liste, le widget et la notification « tâche du moment » (`repartirTaches` dans `ecran-liste.js`, `tachesDuMoment` dans `programme.js`). Elle reste dans l'Agenda si elle a une date, et ses rappels d'échéance restent. Boutons : ✅ C'est fait, 📤 Prévenir (menu Partager d'Android avec un message tout prêt, `MESSAGE_AIDE` ; rien n'est envoyé tout seul), ↩ Remettre dans mes tâches.
 - **Rappel de la semaine** : « 🤝 Ensemble — N tâches t'attendent. Tu cales un moment avec quelqu'un ? », programmé sur le téléphone pour les 4 prochaines semaines (`natif.js`, comme les questions du cycle), **seulement si l'onglet n'est pas vide**. Jamais le titre des tâches. Le toucher ouvre l'onglet 🤝. Réglable dans ⚙️ → 🔔 (activé, jour, heure ; samedi 10 h par défaut : `ADAPTATION.RAPPEL_AIDE`, réglages `aideRappelActif` / `aideRappelJour` / `aideRappelHeure`).
+
+## 7 septies. Les périodes de vacances (`js/vacances.js`, depuis tda-v56)
+
+⚠️ Seuls les **calculs** existent pour l'instant : l'écran pour créer une période est l'étape suivante (voir `RELAIS.md`).
+
+- **Une période** : `{ id, nom, debut, fin, momentsEnPause }`, rangée dans `tda.vacances` et incluse dans le fichier de sauvegarde. Les jours `debut` et `fin` sont inclus tous les deux.
+- **Gardée ou en pause** (`estGardee`) : un médicament (champ `medicament`, posé par l'assistant 💊) est toujours gardé ; puis « Garder pendant les vacances » (champ `gardeeEnVacances`) ; puis une tâche commencée depuis le départ ; sinon seulement ⭐ Important, hors des moments coupés (« Travail »).
+- **La même question partout** : `TDA.vacances.estEnPause(tache, vacances, date)`, dans la liste (`repartirTaches`), la notification (`programme.js`), les rappels (`aVenir`, `verifierArrives`), l'agenda du widget et le rappel 🤝. Une tâche en pause n'est jamais modifiée ni supprimée.
+- **Appli fermée** : le programme ne couvre que 48 h, donc `instantsDesVacances` y ajoute le jour du départ et celui du retour (jusqu'à `PROGRAMME.VACANCES_JOURS` jours à l'avance).
+- **Au retour** : pas de rafale de rappels manqués. Une récurrente qui revient au moins chaque semaine passe à sa prochaine date (`sauterDate`) ; une plus rare attend dans la liste.
 
 ## 8. Les données
 

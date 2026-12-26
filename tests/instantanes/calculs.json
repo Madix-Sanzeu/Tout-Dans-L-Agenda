@@ -40045,6 +40045,7 @@
      "duree": 5,
      "echeance": null,
      "etapes": [],
+     "medicament": true,
      "rappel": "2026-12-01T07:00:00.000Z",
      "recurrence": {
       "unite": "jour",
@@ -40063,6 +40064,7 @@
      "duree": 5,
      "echeance": null,
      "etapes": [],
+     "medicament": true,
      "rappel": "2026-11-30T19:00:00.000Z",
      "recurrence": {
       "unite": "jour",

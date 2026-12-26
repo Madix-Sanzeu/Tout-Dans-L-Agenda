@@ -44,18 +44,19 @@ TDA.programme = (function () {
   // à faire, du moment de vie actif, pas reportées, pas mises de côté pour
   // être faites avec quelqu'un (onglet 🤝, champ "aide"). (C'est exactement
   // la liste qu'afficherait l'onglet Tâches à cet instant, sans « Tous les moments ».)
-  function tachesDuMoment(taches, moments, quand) {
+  // Les tâches en pause (vacances.js) n'y sont pas non plus.
+  function tachesDuMoment(taches, moments, quand, vacances) {
     const actifs = TDA.moments.actifs(moments, quand);
-    const candidates = taches.filter(t => !t.faiteLe && !t.aide && !attendEncore(t, quand) && actifs.includes(t.moment));
+    const candidates = taches.filter(t => !t.faiteLe && !t.aide && !attendEncore(t, quand) && !TDA.vacances.estEnPause(t, vacances, quand) && actifs.includes(t.moment));
     return TDA.priorite.trier(candidates, quand).filter(t => !TDA.priorite.estReportee(t, quand));
   }
 
   // L'étape à l'instant "quand" : { des, ordre, enCours }
-  function etapeA(taches, moments, quand) {
-    const enCours = taches.find(t => TDA.priorite.estEnCours(t, quand));
+  function etapeA(taches, moments, quand, vacances = []) {
+    const enCours = taches.find(t => TDA.priorite.estEnCours(t, quand) && !TDA.vacances.estEnPause(t, vacances, quand));
     return {
       des: quand.getTime(),
-      ordre: tachesDuMoment(taches, moments, quand).map(t => [t.id, t.quadrant]),
+      ordre: tachesDuMoment(taches, moments, quand, vacances).map(t => [t.id, t.quadrant]),
       enCours: enCours ? enCours.id : null
     };
   }
@@ -115,6 +116,16 @@ TDA.programme = (function () {
       .sort((a, b) => a - b);
   }
 
+  // Les vacances peuvent commencer ou finir APRÈS les 48 h du programme, appli
+  // jamais rouverte : on ajoute donc le jour de chaque début et de chaque fin
+  // à venir (PROGRAMME.VACANCES_JOURS), sinon la notification resterait figée.
+  function instantsDesVacances(taches, moments, vacances, maintenant) {
+    const limite = maintenant.getTime() + TDA.config.PROGRAMME.VACANCES_JOURS * JOUR_MS;
+    return TDA.vacances.bornes(vacances)
+      .filter(b => b > maintenant.getTime() && b <= limite)
+      .flatMap(b => [b, ...instantsAExaminer(taches, moments, new Date(b), new Date(b + JOUR_MS))]);
+  }
+
   /* ---------- 3. Les rappels, joués par la même notification ----------
      Depuis tda-v51, il n'y a plus qu'UNE notification (demande de Max,
      09/12) : à l'heure d'un rappel, Java remplace la tâche du moment par
@@ -122,8 +133,8 @@ TDA.programme = (function () {
      Chaque rappel : { quand (ms), id (la TÂCHE, sans « @60 », « ~2 »…),
      nom (titre de la tâche), titre (avec 🔔 / ⏰), texte }. Le titre des rappels reste toujours visible (comme
      avant, quand ils étaient des notifications à part). */
-  function rappelsAVenir(taches, moments, maintenant) {
-    const tries = TDA.rappels.aVenir(taches, moments, maintenant)
+  function rappelsAVenir(taches, moments, maintenant, vacances) {
+    const tries = TDA.rappels.aVenir(taches, moments, maintenant, vacances)
       .map(r => ({ quand: new Date(r.quand).getTime(), id: r.tacheId.split(/[@~]/)[0], nom: r.titre, ...TDA.rappels.texteNotification(r) }))
       .sort((a, b) => a.quand - b.quand || a.id.localeCompare(b.id));
     return regrouperMemeMinute(tries).slice(0, TDA.config.PROGRAMME.MAX_RAPPELS);
@@ -152,13 +163,17 @@ TDA.programme = (function () {
   // - au plus PROGRAMME.MAX_ETAPES étapes (Android garde le tout en mémoire) ;
   // - titres : seulement des tâches qui apparaissent dans le programme,
   //   et null si la personne a masqué le nom des tâches (⚙️).
-  function calculer(taches, moments, afficherTitres, maintenant = new Date()) {
+  function calculer(taches, moments, afficherTitres, maintenant = new Date(), vacances = []) {
     const P = TDA.config.PROGRAMME;
     const fin = new Date(maintenant.getTime() + P.HEURES * HEURE_MS);
-    const etapes = [etapeA(taches, moments, maintenant)];
-    for (const instant of instantsAExaminer(taches, moments, maintenant, fin)) {
+    const etapes = [etapeA(taches, moments, maintenant, vacances)];
+    const instants = [...new Set([
+      ...instantsAExaminer(taches, moments, maintenant, fin),
+      ...instantsDesVacances(taches, moments, vacances, maintenant)
+    ])].sort((a, b) => a - b);
+    for (const instant of instants) {
       if (etapes.length >= P.MAX_ETAPES) break;
-      const etape = etapeA(taches, moments, new Date(instant));
+      const etape = etapeA(taches, moments, new Date(instant), vacances);
       if (!memeContenu(etape, etapes[etapes.length - 1])) etapes.push(etape);
     }
     const titres = {};
@@ -174,7 +189,7 @@ TDA.programme = (function () {
     // aFaire : les tâches pas encore faites. Java s'en sert pour retirer
     // un rappel affiché dont la tâche a été cochée dans l'appli.
     const aFaire = taches.filter(t => !t.faiteLe).map(t => t.id);
-    return { etapes, titres, rappels: rappelsAVenir(taches, moments, maintenant), aFaire };
+    return { etapes, titres, rappels: rappelsAVenir(taches, moments, maintenant, vacances), aFaire };
   }
 
   return { calculer, etapeA };

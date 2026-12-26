@@ -30,7 +30,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 
 ## Règles d'écriture du code
 
-1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `programme`, `adaptation`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
+1. **Un fichier = un rôle.** Fichiers de **calcul** (`priorite`, `recurrence`, `rappels`, `cycle`, `agenda`, `moments`, `modeles`, `programme`, `adaptation`, `vacances`, `outils`) : jamais d'accès à l'écran ni au stockage → testables seuls. Fichiers **`ecran-…`** : l'affichage et les clics d'un écran, chacun branche ses boutons dans sa fonction `brancher()`.
 2. **Les données d'abord, l'écran ensuite** : on modifie `etat`, puis `sauverEtAfficher()` ; jamais de modification de l'écran « à la main ».
 3. **Le stockage passe uniquement par `js/stockage.js`** ; tout ce qui parle à Android, uniquement par `js/natif.js` (l'appli doit marcher sans lui dans un navigateur).
 4. **Tout ce qui se règle est dans `js/config.js`** (délais, seuils, textes répétés, couleurs). Les couleurs passent au CSS par une variable (`style="--c:…"`), le reste de l'apparence est dans `css/style.css`.
@@ -51,6 +51,7 @@ Les tests tournent à l'heure de Paris (`TZ=Europe/Paris`, fixé dans les fichie
 - **Une seule notification** (depuis tda-v51) : les rappels des tâches passent par `TacheDuMomentTDA.java` (programme `rappels`), pas par le plugin. Ne pas les reprogrammer dans `natif.js` (sinon ils s'empileraient de nouveau). Le plugin `@capacitor/local-notifications` ne sert plus qu'aux questions du cycle, au rappel de l'onglet 🤝 et à la notification de test ; ses boutons ouvrent toujours l'appli.
 - La page **⚙️ → 🛠 Développement** (`js/ecran-developpement.js`, blocs « DÉVELOPPEMENT » de `index.html`) est réservée aux tests : n'y mettre que des outils de test, et rien dont l'appli dépend (elle sera retirée, voir `DEPLOIEMENT.md`).
 - Une tâche avec le champ `aide` (onglet 🤝 Ensemble) est **hors de la liste du moment** : tout nouveau calcul de « ce qu'il faut faire maintenant » doit l'exclure comme `repartirTaches` (`ecran-liste.js`) et `tachesDuMoment` (`programme.js`).
+- **Vacances** : tout nouveau calcul ou affichage de « ce qu'il faut faire maintenant », et tout nouveau rappel, doit exclure les tâches en pause (`TDA.vacances.estEnPause`). Un médicament (champ `medicament`) n'est **jamais** en pause.
 - `pages/sw.js` efface l'ancienne version web chez ceux qui l'avaient : à supprimer dans quelques mois.
 - **Widget figé ou vide sur Xiaomi (HyperOS)** : souvent l'écran d'accueil qui ne prend plus les mises à jour (12/12 : réglé par un simple redémarrage du téléphone). Avant de toucher au code, regarder ⚙️ → 🛠 Développement → « 🧩 Widget » (dernier dessin réussi, dernier souci) : si l'appli dessine sans souci, faire redémarrer le téléphone.
 - **Aide « 🛟 Un souci ? »** (`aide.html`, lien « Aide » en bas de l'appli) : chaque souci réglé sur un téléphone (côté réglages ou téléphone, sans changement de code) y ajoute une question `<details>` avec sa solution simple, au tutoiement (demande de Max, 12/12).

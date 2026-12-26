@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v55',
+  VERSION: 'tda-v56',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -289,8 +289,19 @@ TDA.config = {
      à jour même appli fermée. Recalculé à chaque ouverture de l'appli. */
   PROGRAMME: {
     HEURES: 48,        // on prévoit les 48 prochaines heures
+    VACANCES_JOURS: 62, // ... et le début / la fin des vacances des 62 prochains jours
     MAX_ETAPES: 300,   // au plus 300 changements (Android garde tout en mémoire)
     MAX_RAPPELS: 400   // au plus 400 rappels à l'avance (comme l'ancienne limite d'Android)
+  },
+
+  /* ---------- Les périodes de vacances (voir js/vacances.js) ----------
+     Pendant une période, seules les tâches ⭐ Important sont gardées ; les
+     autres sont en pause (ni affichées, ni rappelées, jamais supprimées). */
+  VACANCES: {
+    // Une récurrente en pause qui revient au moins tous les N jours passe
+    // directement à sa prochaine date (pas de retard au retour) ; une plus
+    // rare (chaque mois, chaque année) attend le retour dans la liste.
+    SAUTER_SI_REVIENT_SOUS_JOURS: 7
   },
 
   /* ---------- Le verrouillage (appli Android) ----------

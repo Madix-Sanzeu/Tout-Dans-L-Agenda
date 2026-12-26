@@ -57,7 +57,7 @@ TDA.ecranDeveloppement = (function () {
   // Utile pour comprendre un rappel qui n'arrive pas.
   async function afficherRappelsEnAttente() {
     const zone = $('etat-attente-rappels');
-    const rappels = TDA.programme.calculer(etat.taches, etat.moments, true).rappels;
+    const rappels = TDA.programme.calculer(etat.taches, etat.moments, true, new Date(), etat.vacances).rappels;
     const lePremier = rappels[0]
       ? ` — prochain : ${dateLisible(new Date(rappels[0].quand).toISOString())} (« ${rappels[0].titre} — ${rappels[0].texte} »)`
       : '';
@@ -116,7 +116,7 @@ TDA.ecranDeveloppement = (function () {
   function afficherInfos() {
     const C = TDA.config;
     const maintenant = new Date();
-    const { etapes, titres } = TDA.programme.calculer(etat.taches, etat.moments, true, maintenant);
+    const { etapes, titres } = TDA.programme.calculer(etat.taches, etat.moments, true, maintenant, etat.vacances);
     const lignesProgramme = etapes.slice(0, 5).map(e => {
       const premiere = e.enCours || (e.ordre[0] && e.ordre[0][0]);
       return `  ${dateLisible(new Date(e.des).toISOString())} → ${premiere ? titres[premiere] : '(rien)'}${e.enCours ? ' ▶️' : ''}`;

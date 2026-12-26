@@ -134,15 +134,17 @@ TDA.adaptation = (function () {
 
   // Les rappels à programmer sur le téléphone (natif.js) : les prochaines
   // semaines, seulement s'il y a des tâches dans l'onglet 🤝.
-  // Chaque élément : { quand (texte ISO), nombre }.
-  function rappelsAVenir(taches, reglages, maintenant = new Date()) {
+  // Chaque élément : { quand (texte ISO), nombre }. Les tâches en pause ce
+  // jour-là (vacances.js) ne comptent pas ; aucune tâche = pas de rappel.
+  function rappelsAVenir(taches, reglages, maintenant = new Date(), vacances = []) {
     const r = reglageRappel(reglages);
-    const nombre = taches.filter(estAvecAide).length;
-    if (!r.actif || !nombre) return [];
+    if (!r.actif) return [];
     const liste = [];
     let quand = prochainRappel(r.jour, r.heure, maintenant);
     for (let i = 0; i < A().RAPPEL_AIDE.SEMAINES_A_L_AVANCE; i++) {
-      liste.push({ quand: quand.toISOString(), nombre });
+      const jour = quand;
+      const nombre = taches.filter(t => estAvecAide(t) && !TDA.vacances.estEnPause(t, vacances, jour)).length;
+      if (nombre) liste.push({ quand: quand.toISOString(), nombre });
       quand = new Date(quand.getFullYear(), quand.getMonth(), quand.getDate() + 7, quand.getHours(), quand.getMinutes());
     }
     return liste;

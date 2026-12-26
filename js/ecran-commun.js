@@ -21,6 +21,7 @@ TDA.ecran = (function () {
   const etat = {
     taches: [],          // la liste de toutes les tâches
     moments: [],         // les moments de vie (Travail, Perso...)
+    vacances: [],        // les périodes de vacances (voir vacances.js)
     voirTout: false,     // case "Tous les moments" cochée ?
     tacheEnEdition: null, // id de la tâche ouverte dans le formulaire (null = nouvelle)
     onglet: 'taches',     // l'onglet affiché : 'taches', 'agenda' ou 'aide' (🤝 Ensemble)

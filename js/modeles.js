@@ -187,7 +187,8 @@ TDA.modeles = (function () {
           jours: r.frequence === 'certains' ? r.jours : [],
           fin: lireFin(r, r.debut)
         };
-        const base = { titre: `Prendre ${r.nom}`, etiquettes: ['important'], moment: 'partout', duree: 5, echeance: null, etapes: [] };
+        const base = { titre: `Prendre ${r.nom}`, etiquettes: ['important'], moment: 'partout', duree: 5, echeance: null, etapes: [],
+                       medicament: true };   // jamais mis en pause pendant les vacances (vacances.js)
         return tachesParHeure(base, r.heures, regle, r.debut);
       }
     },

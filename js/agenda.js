@@ -61,14 +61,15 @@ TDA.agenda = (function () {
      [{ id, quand: millisecondes, icone: '📅' | '🔔' | '🔁', titre: '…' ou null }] : les tâches
      d'aujourd'hui (à venir) et des jours suivants (AGENDA.WIDGET_JOURS),
      au plus AGENDA.WIDGET_MAX_PAR_JOUR par jour. Les titres ne sont donnés
-     QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle. */
-  function pourWidget(taches, afficherTitres, maintenant = new Date()) {
+     QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle,
+     ni des tâches en pause ce jour-là (vacances.js). */
+  function pourWidget(taches, afficherTitres, maintenant = new Date(), vacances = []) {
     const fin = new Date(maintenant);
     fin.setDate(fin.getDate() + TDA.config.AGENDA.WIDGET_JOURS - 1);
     fin.setHours(23, 59, 59, 999);
     const parJour = elements(taches, maintenant, fin);
     return Object.keys(parJour).sort()
-      .flatMap(j => parJour[j].filter(e => !e.fait).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
+      .flatMap(j => parJour[j].filter(e => !e.fait && !TDA.vacances.estEnPause(e.tache, vacances, e.quand)).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
       .map(e => ({
         id: e.tache.id,     // pour retirer du widget une tâche cochée depuis la notification
         quand: e.quand.getTime(),

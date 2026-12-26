@@ -109,6 +109,7 @@ TDA.ecranSauvegarde = (function () {
     TDA.stockage.importer(donnees);
     etat.taches = TDA.stockage.lireTaches();
     etat.moments = TDA.stockage.lireMoments();
+    etat.vacances = TDA.stockage.lireVacances();
     TDA.natif.planifier(etat.taches); // reprogramme les rappels sur le téléphone
     $('dialogue-reglages').close();
     TDA.ecranListe.afficher();
