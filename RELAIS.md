@@ -229,6 +229,14 @@ Principe : des solutions dans l'appli, valables sur tous les téléphones. Canal
 - Reprise : **2 tâches par jour au plus** sur 7 jours, à la même heure ; la date de la tâche change vraiment, sauf « Laisser comme ça ». D'ici là, elle attend dans « Reportées ».
 - Carte du départ : 3 jours avant ; carte du retour : pendant 7 jours. Tous ces nombres sont dans `VACANCES` (`js/config.js`).
 
+### 💊 À faire, prochaine version — case « C'est un médicament » (accord de Max, 26/12)
+**Pourquoi** : Max pensait ses médicaments protégés pendant les vacances parce qu'ils sont en « N'importe quand ». Ce classement ne protège pas : il faut ⭐, la marque `medicament` ou « Garder ». Plan proposé :
+1. Formulaire d'une tâche : case « 💊 C'est un médicament », **toujours visible**, reliée au champ `medicament` (déjà coché pour ceux de l'assistant). Cochée : jamais en pause, et la case « Garder pendant les vacances » disparaît.
+2. « À voir avant de partir » : bouton « 💊 C'est un médicament » sur les récurrentes, pour poser la marque une fois pour toutes ; phrase qui dit que « N'importe quand » ne suffit pas.
+3. Page ⚙️ Vacances et `aide.html` : même précision, en une phrase.
+4. Calculs : rien à changer (`estGardee` lit déjà `medicament`) ; tests à ajouter (case cochée, décochée, copie d'une récurrente faite), instantané de l'écran, `VERSION`, `GUIDE.md`.
+5. APK, puis test sur le Xiaomi. À regrouper avec les retours de Max sur la v57.
+
 ### 🎓 À faire — tuto au premier démarrage (demande de Max, 29/11)
 3 à 5 écrans courts (tutoiement pro et amical), « Passer » toujours visible, « Revoir le tuto » dans ⚙️, une seule fois (marque dans `js/stockage.js`) ; peut demander les autorisations (notifications, alarmes à la minute près) au bon moment. Ajouter un écran sur la sauvegarde chiffrée (mot de passe + code de récupération). À valider avec Learnhavior. Nouveau fichier `js/tuto.js`. Plan en 5 points.
 
