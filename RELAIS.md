@@ -241,14 +241,8 @@ Principe : des solutions dans l'appli, valables sur tous les téléphones. Canal
 **Pourquoi** : la plupart des personnes ne savent pas dans quelle phase elles sont ; seules les règles se constatent. **Remplace le choix du 06/12** (une question chaque jour, tout le cycle). Plan proposé, à valider avant de coder :
 1. **Retirer la question quotidienne sur les phases** (`questionPhase` dans `js/cycle.js`) et sa notification de 9 h. Les phases folliculaire, ovulatoire et lutéale sont **estimées automatiquement**, toujours affichées « estimation ».
 2. **Deux moments de question seulement** : a) à la date prévue des règles : « Tes règles ont-elles commencé ? » (Oui / Pas encore) ; b) vers la fin habituelle des règles, et non plus dès le 2ᵉ jour : « Tes règles sont-elles finies ? » (Oui / Pas encore). Les réponses recalculent les estimations. Notifications programmées seulement ces jours-là (`notificationsAVenir`) ; texte discret inchangé.
-3. **Si les règles tardent** : proposition de Claude = chaque jour pendant 7 jours, puis tous les 3 jours. Les boutons « Mes règles ont commencé / sont finies » restent dans l'Agenda à tout moment.
-4. **Icône ⓘ** à côté de chaque phase (légende de l'Agenda, bloc « Ton cycle », détail du jour) → petite fenêtre. Brouillon des textes (`CYCLE.PHASES`, `config.js`), **à faire relire par Learnhavior** :
-   - 🌑 Menstruelle : les jours de règles. La muqueuse de l'utérus s'évacue. Le 1er jour des règles est le jour 1 du cycle.
-   - 🌒 Folliculaire : de la fin des règles à l'ovulation. Un ovule se prépare et les œstrogènes montent. C'est la phase dont la durée varie le plus.
-   - 🌕 Ovulatoire : quelques jours autour de l'ovulation, quand un ovaire libère un ovule.
-   - 🌘 Lutéale : de l'ovulation aux règles suivantes. La progestérone domine ; fatigue ou irritabilité possibles, pas chez tout le monde.
-   - En bas : « Dates estimées. Ni contraception, ni suivi de fertilité. »
-   - Précision : en médecine, la phase folliculaire commence dès le 1er jour des règles (Manuel MSD) ; l'appli sépare les règles pour être plus claire.
+3. **Si les règles tardent** : chaque jour pendant 7 jours, puis tous les 3 jours (✅ rythme validé par Max, 27/12). Les boutons « Mes règles ont commencé / sont finies » restent dans l'Agenda à tout moment.
+4. **Icône ⓘ** à côté de chaque phase (légende de l'Agenda, bloc « Ton cycle », détail du jour) → fenêtre avec « En bref », 3 ou 4 courts paragraphes et un exemple (demande de Max, 27/12). Textes : `TEXTES-PHASES-CYCLE.md`, **à faire valider par Learnhavior avant de les coder**. Prévoir une fenêtre qui défile et l'exemple mis en valeur.
 5. Tests du cycle et instantanés à mettre à jour (changement voulu), textes d'activation dans `index.html`, `GUIDE.md`, `VERSION`, APK. Les données déjà enregistrées restent valables.
 
 **Pour Learnhavior** : ces deux moments suffisent-ils ? Que faire quand les règles tardent ? Les textes des 4 phases conviennent-ils ? (Rend sans objet la question 5 du cycle et la question 1 du 06/12.)
