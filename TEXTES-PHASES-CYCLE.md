@@ -22,7 +22,7 @@ Dans un ovaire, un petit sac appelé follicule grandit, avec un ovule à l'inté
 
 Certaines personnes se sentent plus en forme pendant ces jours-là. D'autres ne remarquent aucune différence, et c'est tout aussi normal.
 
-**Exemple.** Tes règles se terminent le 5 : la phase folliculaire va environ du 6 au 13. C'est surtout elle qui rend un cycle plus court ou plus long. Avec un cycle de 32 jours, elle irait plutôt du 6 au 17.
+**Exemple.** Tes règles se terminent le 5 : la phase folliculaire va environ du 6 au 12. C'est surtout elle qui rend un cycle plus court ou plus long. Avec un cycle de 32 jours, elle irait plutôt du 6 au 16.
 
 En médecine, cette phase commence dès le premier jour des règles. L'appli sépare les deux, pour que ce soit plus simple à lire.
 
@@ -34,7 +34,7 @@ Un ovaire libère un ovule : c'est l'ovulation. Elle-même est très courte, env
 
 La plupart du temps, rien ne permet de la reconnaître à coup sûr. Certaines personnes sentent une petite douleur d'un côté du bas-ventre, qui dure de quelques minutes à quelques heures.
 
-**Exemple.** Tes règles commencent le 1er et ton cycle dure 28 jours : l'appli place cette phase autour du 14, 15 et 16. Un cycle plus long ou un mois inhabituel peut la décaler de plusieurs jours.
+**Exemple.** Tes règles commencent le 1er et ton cycle dure 28 jours : l'appli place cette phase les 13, 14 et 15. Un cycle plus long ou un mois inhabituel peut la décaler de plusieurs jours.
 
 Ne te sers jamais de cette date pour éviter ou prévoir une grossesse : c'est une estimation, pas une mesure.
 
@@ -46,7 +46,7 @@ Après l'ovulation, le corps produit surtout de la progestérone, une hormone qu
 
 Dans les derniers jours, certaines personnes ont les seins sensibles, le ventre gonflé, sont plus fatiguées, irritables ou tristes. On parle de syndrome prémenstruel. Il s'estompe en général avec l'arrivée des règles. Tout le monde ne le vit pas, ni à chaque cycle.
 
-**Exemple.** Avec un cycle de 28 jours commencé le 1er, cette phase va environ du 17 au 28. Si tu te sens à fleur de peau vers le 25, elle peut y être pour quelque chose, mais une mauvaise nuit ou une semaine chargée aussi.
+**Exemple.** Avec un cycle de 28 jours commencé le 1er, cette phase va environ du 16 au 28. Si tu te sens à fleur de peau vers le 25, elle peut y être pour quelque chose, mais une mauvaise nuit ou une semaine chargée aussi.
 
 Si ces jours-là te font beaucoup souffrir ou perturbent ta vie à chaque cycle, parles-en à un médecin : des solutions existent.
 
