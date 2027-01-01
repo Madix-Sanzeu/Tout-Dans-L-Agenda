@@ -157,7 +157,7 @@ TDA.adaptation = (function () {
       : 'Une tâche t\'attend. Tu cales un moment avec quelqu\'un ?';
   }
 
-  return { compterReport, aProposer, noterProposee, trouverBlocage, appliquer, planSiAlors,
+  return { compterReport, aProposer, noterProposee, trouverBlocage, appliquer,
            estAvecAide, mettreAvecAide, retirerAide, messageAide,
            reglageRappel, prochainRappel, rappelsAVenir, texteRappel };
 })();

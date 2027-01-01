@@ -75,13 +75,13 @@ TDA.ecranDeveloppement = (function () {
     }
   }
 
-  // "Envoyer une notification de test" : Android l'affiche dans 10 secondes.
+  // "Envoyer une notification de test" : Android l'affiche après TEST_NOTIFICATION_SECONDES.
   async function testerRappel() {
     const bouton = $('bouton-tester-rappel');
     bouton.disabled = true;
     try {
       await TDA.natif.tester();
-      afficherBandeau('Notification de test programmée : elle arrive dans 10 secondes. Tu peux fermer l\'appli.');
+      afficherBandeau(`Notification de test programmée : elle arrive dans ${TDA.config.TEST_NOTIFICATION_SECONDES} secondes. Tu peux fermer l'appli.`);
     } catch (e) {
       afficherBandeau('Test impossible : ' + e.message);
     }

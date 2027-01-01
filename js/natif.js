@@ -250,12 +250,13 @@ TDA.natif = (function () {
     return { nombre: attente.length, prochain };
   }
 
-  // TEST : une notification dans 10 secondes (fermez l'appli pour vérifier).
+  // TEST : une notification dans quelques secondes (TEST_NOTIFICATION_SECONDES ; fermez l'appli pour vérifier).
   async function tester() {
+    const quand = new Date(Date.now() + TDA.config.TEST_NOTIFICATION_SECONDES * 1000);
     await LN().schedule({
       notifications: [{
         id: ID_TEST, title: '⏰ Test : les rappels fonctionnent 🎉', body: 'Même appli fermée.',
-        channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }
+        channelId: CANAL, largeIcon: GRANDE_ICONE, schedule: { at: quand, allowWhileIdle: true }
       }]
     });
   }

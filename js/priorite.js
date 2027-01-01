@@ -89,11 +89,9 @@ TDA.priorite = (function () {
     // 2) Dans la même case : l'échéance la plus proche d'abord
     if (tache.echeance) {
       const reste = new Date(tache.echeance) - maintenant;
-      if (reste < 0)               ajouter(P.echeanceDepassee, '⏰ Échéance dépassée');
-      else if (reste < JOUR)       ajouter(P.echeance24h, '⏰ Échéance < 24 h');
-      else if (reste < 3 * JOUR)   ajouter(P.echeance3j, '⏰ Échéance < 3 j');
-      else if (reste < 7 * JOUR)   ajouter(P.echeance7j, '⏰ Cette semaine');
-      else if (reste < 30 * JOUR)  ajouter(P.echeance30j, '⏰ Ce mois-ci');
+      const palier = TDA.config.PALIERS_ECHEANCE.find(p => reste < p.jours * JOUR);
+      if (reste < 0)   ajouter(P.echeanceDepassee, '⏰ Échéance dépassée');
+      else if (palier) ajouter(P[palier.poids], palier.texte);
     }
 
     // 3) Départage : la plus facile ou la plus agréable d'abord

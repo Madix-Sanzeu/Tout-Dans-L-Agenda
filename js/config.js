@@ -31,7 +31,7 @@ TDA.config = {
      de l'écran, ex. « Version 1.27 · tda-v33 »).
      VERSION_APK : laissé vide ici ; GitHub y écrit lui-même le numéro de
      l'APK (« 1.27 ») au moment de la fabrication (voir android.yml). */
-  VERSION: 'tda-v57',
+  VERSION: 'tda-v58',
   VERSION_APK: '',
 
   /* ---------- Page « 🛠 Développement » des réglages (tests) ----------
@@ -75,7 +75,10 @@ TDA.config = {
     // on programme à l'avance sur le téléphone les prochaines dates :
     A_L_AVANCE_NOMBRE: 14,   // au plus 14 dates par tâche...
     A_L_AVANCE_JOURS: 31,    // ...dans les 31 prochains jours
-    INTERVALLE_MAX: 99       // « Tous les N jours / semaines… » : N au plus 99
+    INTERVALLE_MAX: 99,      // « Tous les N jours / semaines… » : N au plus 99
+    // Garde-fou : en cherchant la prochaine date, on s'arrête après 1 000
+    // essais, pour que l'appli ne puisse jamais rester bloquée.
+    ESSAIS_MAX: 1000
   },
 
   /* ---------- L'assistant « Rappel récurrent » (voir js/modeles.js) ----------
@@ -135,6 +138,20 @@ TDA.config = {
     parJourDAttente: 1,    // +1 point par jour d'ancienneté...
     attenteMax: 5          // ...plafonné à 5
   },
+
+  /* ---------- Les paliers d'échéance ----------
+     Du plus proche au plus lointain : la tâche reçoit les points du PREMIER
+     palier où elle entre (échéance dans moins de "jours" jours).
+     - poids : le nom du nombre de points dans POIDS, juste au-dessus.
+     - texte : la raison affichée à la personne.
+     Une seule liste pour deux usages : le score (priorite.js) et les moments
+     où la notification « tâche du moment » doit être recalculée (programme.js). */
+  PALIERS_ECHEANCE: [
+    { jours: 1,  poids: 'echeance24h', texte: '⏰ Échéance < 24 h' },
+    { jours: 3,  poids: 'echeance3j',  texte: '⏰ Échéance < 3 j' },
+    { jours: 7,  poids: 'echeance7j',  texte: '⏰ Cette semaine' },
+    { jours: 30, poids: 'echeance30j', texte: '⏰ Ce mois-ci' }
+  ],
 
   // Repères d'échéance proposés en un clic (« règle simple » de l'article).
   HORIZONS: [
@@ -322,6 +339,10 @@ TDA.config = {
 
   // Toutes les combien de millisecondes on vérifie les rappels (30 000 = 30 s).
   INTERVALLE_RAPPELS_MS: 30000,
+
+  // La notification de test (⚙️ → 🛠 Développement) arrive après ce délai.
+  // Si tu le changes, corrige aussi la phrase sous le bouton dans index.html.
+  TEST_NOTIFICATION_SECONDES: 10,
 
   // Combien de temps le petit bandeau de message reste affiché (5 000 = 5 s).
   BANDEAU_DUREE_MS: 5000,

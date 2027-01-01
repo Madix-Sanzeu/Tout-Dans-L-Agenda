@@ -145,7 +145,7 @@ Dans l'appli, le bouton « Pourquoi ? » d'une tâche affiche ce détail.
 - **Un verbe d'action** : c'est rappelé dans le formulaire.
 - **Les repères d'échéance** : boutons Aujourd'hui, Cette semaine, Semaine prochaine, Ce mois-ci, Plus tard.
 
-**Pour changer les règles :** ouvre `js/config.js` (sections `QUADRANTS`, `REGLES`, `POIDS`), change un nombre, enregistre, puis recharge la page.
+**Pour changer les règles :** ouvre `js/config.js` (sections `QUADRANTS`, `REGLES`, `POIDS`, `PALIERS_ECHEANCE`), change un nombre, enregistre, puis recharge la page.
 
 ---
 

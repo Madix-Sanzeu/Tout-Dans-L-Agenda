@@ -91,7 +91,7 @@ TDA.recurrence = (function () {
   function suivanteParJours(ancre, pas, apres) {
     let k = Math.max(0, Math.floor(ecartJours(ancre, apres) / pas));
     let c = ajouterJours(ancre, k * pas);
-    for (let securite = 0; c <= apres && securite < 1000; securite++) {
+    for (let securite = 0; c <= apres && securite < TDA.config.RECURRENCE.ESSAIS_MAX; securite++) {
       k++;
       c = ajouterJours(ancre, k * pas);
     }
@@ -103,7 +103,7 @@ TDA.recurrence = (function () {
     const ecartMois = (apres.getFullYear() - ancre.getFullYear()) * 12 + (apres.getMonth() - ancre.getMonth());
     let k = Math.max(0, Math.floor(ecartMois / pasMois));
     let c = ajouterMois(ancre, k * pasMois);
-    for (let securite = 0; c <= apres && securite < 1000; securite++) {
+    for (let securite = 0; c <= apres && securite < TDA.config.RECURRENCE.ESSAIS_MAX; securite++) {
       k++;
       c = ajouterMois(ancre, k * pasMois);
     }

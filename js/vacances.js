@@ -235,6 +235,6 @@ TDA.vacances = (function () {
     if (t.reporteJusqua) t.commenceeLe = null;
   }
 
-  return { periodesA, estGardee, estEnPause, bornes, sauterDate, momentsCoupes, aVoirAvant, ressembleAUnMedicament,
+  return { periodesA, estEnPause, bornes, sauterDate, momentsCoupes, aVoirAvant, ressembleAUnMedicament,
            periodeDeRetour, aReprendre, proposerJours, deplacer };
 })();

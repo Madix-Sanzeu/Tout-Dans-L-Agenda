@@ -95,8 +95,8 @@ TDA.programme = (function () {
     if (t.creeLe) instants.push(new Date(t.creeLe).getTime() + C.NOUVEAU_DUREE_HEURES * HEURE_MS);
     if (t.echeance) {
       const echeance = new Date(t.echeance).getTime();
-      // 0 = l'échéance elle-même ; puis les seuils de priorite.js (en jours)
-      const seuilsJours = [0, 1, 3, 7, 30, C.REGLES.urgentSiEcheanceSousJours, C.REGLES.grosseTacheEcheanceJours];
+      // 0 = l'échéance elle-même ; puis les paliers du score et les règles d'urgence (en jours)
+      const seuilsJours = [0, ...C.PALIERS_ECHEANCE.map(p => p.jours), C.REGLES.urgentSiEcheanceSousJours, C.REGLES.grosseTacheEcheanceJours];
       seuilsJours.forEach(j => instants.push(echeance - j * JOUR_MS));
     }
     return instants;

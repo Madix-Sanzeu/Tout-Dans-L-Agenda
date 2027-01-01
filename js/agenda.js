@@ -22,6 +22,14 @@ TDA.agenda = (function () {
   const proteger = TDA.outils.proteger;
   const heure = TDA.outils.heureFr;
 
+  // Le tout dernier instant d'une période de "nbJours" jours (premier jour compris).
+  function finDeLaPeriode(debut, nbJours) {
+    const fin = new Date(debut);
+    fin.setDate(fin.getDate() + nbJours - 1);
+    fin.setHours(23, 59, 59, 999);
+    return fin;
+  }
+
   /* ---------- 1. Les tâches, jour par jour ----------
      Renvoie { 'AAAA-MM-JJ': [{ tache, quand (Date), type, fait }] }
      pour les jours de "debut" à "fin" (Date, inclus). */
@@ -64,9 +72,7 @@ TDA.agenda = (function () {
      QUE si la personne l'a choisi dans les réglages. Jamais rien du cycle,
      ni des tâches en pause ce jour-là (vacances.js). */
   function pourWidget(taches, afficherTitres, maintenant = new Date(), vacances = []) {
-    const fin = new Date(maintenant);
-    fin.setDate(fin.getDate() + TDA.config.AGENDA.WIDGET_JOURS - 1);
-    fin.setHours(23, 59, 59, 999);
+    const fin = finDeLaPeriode(maintenant, TDA.config.AGENDA.WIDGET_JOURS);
     const parJour = elements(taches, maintenant, fin);
     return Object.keys(parJour).sort()
       .flatMap(j => parJour[j].filter(e => !e.fait && !TDA.vacances.estEnPause(e.tache, vacances, e.quand)).slice(0, TDA.config.AGENDA.WIDGET_MAX_PAR_JOUR))
@@ -270,9 +276,7 @@ TDA.agenda = (function () {
   function html(taches, cycle, vue) {
     const { debut, nbJours, titre, mois } = periode(vue);
     if (mois) vue = Object.assign({}, vue, { mois });
-    const fin = new Date(debut);
-    fin.setDate(fin.getDate() + nbJours - 1);
-    fin.setHours(23, 59, 59, 999);
+    const fin = finDeLaPeriode(debut, nbJours);
     const parJour = elements(taches, debut, fin);
 
     const jours = joursDeLaPeriode(debut, nbJours);

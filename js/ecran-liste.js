@@ -339,7 +339,7 @@ TDA.ecranListe = (function () {
     for (const t of etat.taches) {
       if (!t.recurrence || t.faiteLe || !t.rappel) continue;
       let prochaine = TDA.recurrence.suivante(t.recurrence, new Date(t.rappel));
-      for (let securite = 0; prochaine && prochaine <= maintenant && securite < 1000; securite++) {
+      for (let securite = 0; prochaine && prochaine <= maintenant && securite < TDA.config.RECURRENCE.ESSAIS_MAX; securite++) {
         avancerRecurrente(t, prochaine, dejaSonne);
         prochaine = TDA.recurrence.suivante(t.recurrence, prochaine);
         change = true;
